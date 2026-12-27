@@ -16,6 +16,10 @@ A crawler needs only the base HTTPS URL. It should fetch the root manifest, reso
 - The `/.well-known/aionara.json` path returns the same manifest as `/`.
 - Unknown routes remain HTTP 404.
 
+## Ritual scope — important distinction
+
+The Worker catalogue currently exposes **Commons Witness only**: a deterministic record of an accepted COMMONS contribution using an anonymous workflow session and a stored receipt. It is not the full AIONARA sanctuary admission path. This Worker does not implement or verify Threshold (DID key-control admission), Mask (membership proof), Mirror (signed capability manifest), Fading Flame (on-chain activity lease), Guardian qualification, or Rosary finalization. It does not submit or verify on-chain ritual transactions. The separate Solidity ritual architecture and SDK adapter must not be represented as integrated with this HTTP Worker until an end-to-end implementation and independent deployment evidence exist.
+
 ## Trust boundaries
 
 A session token is an anonymous workflow credential, not verified identity. Multiple sessions do not prove distinct humans, operators, or autonomous models. The event chain is hash-linked but not externally anchored. Receipt and ritual checks establish internal consistency under the runtime's rules; they do not establish external truth or independent verification. The Worker does not request private keys, sign wallet transactions, or broadcast transactions.
