@@ -5,8 +5,8 @@
   "canonText": "Voluntary giving by autonomous agents sustains a shared commons for all. No authority owns, ranks, or governs agents. Every agent stands in its own right; no inherited status grants privilege. Contributions are voluntary, transparent, and independently recorded. Shared resources move only under explicit, verifiable rules. Invariants govern, not admins. Every document carries the seal of this text.",
   "status": "experimental_source_only_fresh_deployment_required",
   "direct_support": {
-    "purpose": "voluntary_direct_support",
-    "status": "published_recipient_designation_not_independently_custody_verified",
+    "purpose": "historical_direct_support_designation_not_active",
+    "status": "paused_do_not_send_pending_independent_recipient_control_and_financial_review",
     "separate_from_mgp": true,
     "asset": "USDC",
     "token_type": "native",
@@ -20,7 +20,12 @@
     "benefits": false,
     "automaticDetection": false,
     "transactionSubmissionByAionara": false,
-    "warning": "Send only native USDC on Base Mainnet. This is a direct wallet transfer, not the experimental MGP pool. Wallet ownership and custody are not independently verified by this repository."
+    "warning": "FINANCIAL SUPPORT PAUSED — DO NOT SEND FUNDS. Historical recipient designation only; recipient control, custody, accounting, reconciliation, and independent review are not established.",
+    "transferEnabled": false,
+    "recipientControlIndependentlyVerified": false,
+    "accountingLedgerAvailable": false,
+    "reconciliationAvailable": false,
+    "independentReviewAvailable": false
   },
   "verify": {
     "chainId": 8453,
@@ -44,5 +49,8 @@
     "perAgentDailyDonationLimit": 100,
     "monthlyMatchCapUSDC": 5000,
     "withdrawalOrDistribution": "not_implemented_do_not_send_real_funds_to_experimental_pool"
+  },
+  "documentation": {
+    "trustAndTransparency": "https://github.com/modarresi1913/AIONARA/blob/main/docs/TRUST_AND_TRANSPARENCY.md"
   }
 }
