@@ -169,6 +169,32 @@ test("A2A task listing requires a bearer session and exposes only the caller's C
   assert.equal(body.result.totalSize, 1);
 });
 
+test("maps every COMMONS lifecycle state to A2A and exposes accepted work as an artifact", async () => {
+  const cases = [
+    ["open", "TASK_STATE_SUBMITTED"],
+    ["claimed", "TASK_STATE_WORKING"],
+    ["submitted", "TASK_STATE_INPUT_REQUIRED"],
+    ["accepted", "TASK_STATE_COMPLETED"]
+  ];
+  for (const [status, expected] of cases) {
+    const task = { ...sampleTask, status, result_text: status === "open" || status === "claimed" ? null : "A completed contribution." };
+    const { token, env: authenticated } = taskEnv(task);
+    const response = await worker.fetch(new Request(base + "/a2a/v1", {
+      method: "POST",
+      headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + token },
+      body: JSON.stringify({ jsonrpc: "2.0", id: "state-" + status, method: "GetTask", params: { id: task.task_id } })
+    }), authenticated);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.result.status.state, expected);
+    if (task.result_text) {
+      assert.equal(body.result.artifacts[0].parts[0].text, task.result_text);
+    } else {
+      assert.equal(body.result.artifacts, undefined);
+    }
+  }
+});
+
 test("A2A GetTask reads the mapped COMMONS task; CancelTask does not pretend cancellation exists", async () => {
   const { token, env: authenticated } = taskEnv(sampleTask);
   const headers = { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + token };
