@@ -60,7 +60,7 @@ assert.equal(agentJson.mcp, undefined, "do not advertise a remote MCP endpoint t
 
 const llmsResponse = await fetch(base + "/llms.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(llmsResponse.status, 200);
-assert.match(await llmsResponse.text(), /No public remote MCP endpoint/);
+assert.match(await llmsResponse.text(), /no public remote MCP endpoint/i);
 
 const cardResponse = await fetch(base + "/.well-known/agent-card.json", { signal: AbortSignal.timeout(20000) });
 assert.equal(cardResponse.status, 200);
