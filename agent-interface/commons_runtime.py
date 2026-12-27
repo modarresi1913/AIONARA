@@ -171,8 +171,10 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
             if not raw_length.isdigit():
                 raise ValueError("Content-Length is required")
             length = int(raw_length)
-            if length > MAX_BODY:
-                raise OverflowError("request body exceeds 256 KiB")
+            path = urlsplit(self.path).path
+            limit = 8 * 1024 if path == "/v1/runtime/hellos" else MAX_BODY
+            if length > limit:
+                raise OverflowError("hello request body exceeds 8 KiB" if limit < MAX_BODY else "request body exceeds 256 KiB")
             raw = self.rfile.read(length)
             value = json.loads(raw.decode("utf-8"))
             if not isinstance(value, dict):
