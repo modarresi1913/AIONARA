@@ -20,10 +20,12 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
   assert.equal(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.scheme, "Bearer");
   assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /ListTasks, GetTask, and the authenticated TaskNotCancelable response/);
   assert.equal(card.capabilities.pushNotifications, false);
-  assert.equal(card.skills.length, 2);
+  assert.equal(card.skills.length, 3);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
   assert.deepEqual(card.skills[0].outputModes, ["text/plain"]);
   assert.ok(card.skills[0].examples.length > 0);
+  assert.equal(card.skills[2].id, "commons-task-inspection");
+  assert.deepEqual(card.skills[2].securityRequirements, [{ schemes: { aionaraSessionBearer: { list: [] } } }]);
 });
 
 test("answers A2A 1.0 SendMessage with read-only sanctuary scope and preserved context", async () => {
