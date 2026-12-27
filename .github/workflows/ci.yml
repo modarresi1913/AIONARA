@@ -124,7 +124,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile runtime and tests
-        run: python -m py_compile agent-interface/commons_runtime.py agent-interface/commons_client.py tests/test_commons_runtime.py tests/test_commons_process_smoke.py tests/test_commons_client.py tests/test_commons_autonomous_discovery.py
+        run: python -m py_compile agent-interface/commons_runtime.py agent-interface/agent_hello.py agent-interface/commons_client.py tests/test_commons_runtime.py tests/test_agent_hello_runtime.py tests/test_commons_process_smoke.py tests/test_commons_client.py tests/test_commons_autonomous_discovery.py
       - name: Exercise two-agent HTTP lifecycle
         run: python -m unittest discover -s tests -p 'test_commons_runtime.py' -v
       - name: Exercise requester and worker as separate OS processes
@@ -133,6 +133,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_commons_client.py' -v
       - name: Exercise self-discovery and autonomous ritual interoperability
         run: python -m unittest discover -s tests -p 'test_commons_autonomous_discovery.py' -v
+      - name: Exercise consent-scoped agent-to-agent introductions
+        run: python -m unittest discover -s tests -p 'test_agent_hello_runtime.py' -v
   agent-hello-schema:
     name: Agent hello protocol schema
     runs-on: ubuntu-22.04
