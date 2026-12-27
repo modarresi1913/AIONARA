@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/modarresi1913/AIONARA/blob/main/commons/denial-receipt-v1.schema.json",
+  "title": "AIONARA COMMONS Denial Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt_id",
+    "policy_id",
+    "policy_sha256",
+    "scope",
+    "decision",
+    "actor_id",
+    "subject_id",
+    "issued_at",
+    "reason_code",
+    "denial_event",
+    "blocked_event_type",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "aionara.commons.denial-receipt/1.0"
+    },
+    "receipt_id": {
+      "type": "string",
+      "pattern": "^denial:[0-9a-f-]{36}$"
+    },
+    "policy_id": {
+      "const": "commons.task-authorization.v1"
+    },
+    "policy_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "scope": {
+      "enum": [
+        "task.claim",
+        "task.submit",
+        "task.accept"
+      ]
+    },
+    "decision": {
+      "const": "deny"
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "subject_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f-]{36}$"
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason_code": {
+      "enum": [
+        "requester_cannot_claim_own_task",
+        "task_not_open",
+        "only_assigned_worker_may_submit",
+        "task_not_claimed",
+        "only_requester_may_accept",
+        "task_not_submitted"
+      ]
+    },
+    "denial_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seq",
+        "event_id",
+        "event_hash"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "event_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "blocked_event_type": {
+      "enum": [
+        "task.claimed",
+        "task.submitted",
+        "task.accepted"
+      ]
+    },
+    "limitations": {
+      "const": [
+        "hash_chain_is_not_external_anchoring",
+        "proves_only_no_matching_event_in_supplied_log_snapshot",
+        "does_not_prove_absence_of_actions_outside_this_runtime"
+      ]
+    }
+  }
+}
