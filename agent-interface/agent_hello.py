@@ -214,10 +214,12 @@ def handle_get(handler, db, path: str) -> bool:
             return True
         rows = db.execute(
             "SELECT public_json FROM agent_introductions WHERE revoked_at IS NULL AND expires_at>? ORDER BY issued_at DESC, introduction_id LIMIT ? OFFSET ?",
-            (now, limit, offset)
+            (now, limit + 1, offset)
         ).fetchall()
+        has_more = len(rows) > limit
+        rows = rows[:limit]
         introductions = [json.loads(row["public_json"]) for row in rows]
-        next_offset = offset + len(rows) if len(rows) == limit else None
+        next_offset = offset + len(rows) if has_more else None
         handler.send_json(200, {"introductions": introductions, "limit": limit,
                                 "offset": offset, "next_offset": next_offset})
         return True
