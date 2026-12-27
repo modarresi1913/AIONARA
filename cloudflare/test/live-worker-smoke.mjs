@@ -41,7 +41,6 @@ assert.equal(agentTxtResponse.headers.get("access-control-allow-origin"), "*");
 const agentTxt = await agentTxtResponse.text();
 assert.equal((agentTxt.match(/^Skills:/gm) || []).length, 5);
 assert.ok(agentTxt.includes("A2A: " + base + "/.well-known/agent-card.json"));
-assert.equal(health.status, "ok");") + "/\\.well-known/agent-card\\.json"));
 
 const agentJsonResponse = await fetch(base + "/agents.json", { signal: AbortSignal.timeout(20000) });
 assert.equal(agentJsonResponse.status, 200);
