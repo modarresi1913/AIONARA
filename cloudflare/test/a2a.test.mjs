@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import worker from "../src/index.ts";
 
 const env = {};
@@ -99,32 +100,96 @@ test("rejects malformed A2A messages and oversized text", async () => {
 });
 
 
-test("implements A2A task discovery with an honest empty task namespace", async () => {
+function taskEnv(task) {
+  const token = "a".repeat(40);
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const actor = "visitor:worker";
+  const db = {
+    prepare(sql) {
+      let values = [];
+      return {
+        bind(...args) { values = args; return this; },
+        async first() {
+          if (sql.includes("FROM agents WHERE token_hash")) return { agent_id: actor, expires_at: null, expired_at: null };
+          if (sql.includes("COUNT(*) AS total")) return { total: task && (task.requester_id === actor || task.worker_id === actor) ? 1 : 0 };
+          if (sql.includes("FROM tasks WHERE task_id=? AND (requester_id=? OR worker_id=?)")) {
+            return task && values[0] === task.task_id && (task.requester_id === actor || task.worker_id === actor) ? task : null;
+          }
+          return null;
+        },
+        async all() {
+          if (sql.includes("FROM tasks WHERE (requester_id=? OR worker_id=?)")) {
+            return { results: task && (task.requester_id === actor || task.worker_id === actor) ? [task] : [] };
+          }
+          return { results: [] };
+        }
+      };
+    }
+  };
+  return { token, env: { DB: db }, tokenHash };
+}
+
+const sampleTask = {
+  task_id: "12345678-1234-1234-1234-123456789012",
+  requester_id: "visitor:requester",
+  title: "Test contribution",
+  description: "A test task",
+  acceptance_json: '["complete the task"]',
+  spec_hash: "b".repeat(64),
+  status: "claimed",
+  worker_id: "visitor:worker",
+  result_text: null,
+  result_hash: null,
+  created_at: "2026-12-27T10:00:00.000Z",
+  updated_at: "2026-12-27T10:01:00.000Z"
+};
+
+test("A2A task listing requires a bearer session and exposes only the caller's COMMONS tasks", async () => {
+  const anonymous = await worker.fetch(new Request(base + "/a2a/v1", {
+    method: "POST", headers: { "content-type": "application/json", "A2A-Version": "1.0" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: "list-anon", method: "ListTasks", params: { pageSize: 25 } })
+  }), env);
+  assert.equal((await anonymous.json()).error.code, -32000);
+
+  const { token, env: authenticated } = taskEnv(sampleTask);
   const response = await worker.fetch(new Request(base + "/a2a/v1", {
     method: "POST",
-    headers: { "content-type": "application/json", "A2A-Version": "1.0" },
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + token },
     body: JSON.stringify({ jsonrpc: "2.0", id: "list-1", method: "ListTasks", params: { pageSize: 25 } })
-  }), env);
+  }), authenticated);
   const body = await response.json();
   assert.equal(response.status, 200);
-  assert.deepEqual(body, {
-    jsonrpc: "2.0",
-    id: "list-1",
-    result: { tasks: [], nextPageToken: "", pageSize: 25, totalSize: 0 }
-  });
+  assert.equal(body.result.tasks.length, 1);
+  assert.equal(body.result.tasks[0].id, sampleTask.task_id);
+  assert.equal(body.result.tasks[0].contextId, sampleTask.task_id);
+  assert.equal(body.result.tasks[0].status.state, "TASK_STATE_WORKING");
+  assert.equal(body.result.pageSize, 25);
+  assert.equal(body.result.totalSize, 1);
 });
 
-test("returns A2A TaskNotFound for task reads and cancellation without leaking COMMONS task IDs", async () => {
-  for (const method of ["GetTask", "CancelTask"]) {
-    const response = await worker.fetch(new Request(base + "/a2a/v1", {
-      method: "POST",
-      headers: { "content-type": "application/json", "A2A-Version": "1.0" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: method, method, params: { id: "unknown-task" } })
-    }), env);
-    const body = await response.json();
-    assert.equal(response.status, 200);
-    assert.equal(body.error.code, -32001);
-  }
+test("A2A GetTask reads the mapped COMMONS task; CancelTask does not pretend cancellation exists", async () => {
+  const { token, env: authenticated } = taskEnv(sampleTask);
+  const headers = { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + token };
+  const get = await worker.fetch(new Request(base + "/a2a/v1", {
+    method: "POST", headers,
+    body: JSON.stringify({ jsonrpc: "2.0", id: "get-1", method: "GetTask", params: { id: sampleTask.task_id } })
+  }), authenticated);
+  const got = await get.json();
+  assert.equal(get.status, 200);
+  assert.equal(got.result.id, sampleTask.task_id);
+  assert.equal(got.result.status.state, "TASK_STATE_WORKING");
+
+  const cancel = await worker.fetch(new Request(base + "/a2a/v1", {
+    method: "POST", headers,
+    body: JSON.stringify({ jsonrpc: "2.0", id: "cancel-1", method: "CancelTask", params: { id: sampleTask.task_id } })
+  }), authenticated);
+  assert.equal((await cancel.json()).error.code, -32002);
+
+  const missing = await worker.fetch(new Request(base + "/a2a/v1", {
+    method: "POST", headers,
+    body: JSON.stringify({ jsonrpc: "2.0", id: "missing-1", method: "GetTask", params: { id: "22345678-1234-1234-1234-123456789012" } })
+  }), authenticated);
+  assert.equal((await missing.json()).error.code, -32001);
 });
 
 test("returns capability-specific A2A errors for disabled streaming, push, and extended card", async () => {
