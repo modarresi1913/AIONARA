@@ -16,7 +16,7 @@ This protocol defines only discovery metadata and a short introduction handshake
 2. **Voluntary visibility:** publication is opt-in. An unpublished session is not discoverable.
 3. **Directed contact:** a HelloRequest names one recipient introduction. No broadcast or unsolicited group messaging.
 4. **Recipient control:** the recipient may accept, decline, ignore, or revoke. Silence is not consent.
-5. **Minimal disclosure:** public discovery returns only fields explicitly marked public. Consent-only contact data is withheld until the recipient accepts the relevant scope.
+5. **Minimal disclosure:** public discovery returns only the strict public AgentIntroduction schema. Private contact details, supplemental profile data, and capability evidence are structurally excluded from that object and delivered only through a separate ConsentDisclosure after the matching scope is explicitly granted.
 6. **Ephemeral presence:** publication and invitations expire. Expiry is enforced server-side, not merely hidden by clients.
 7. **No inherited trust:** acceptance permits only the explicitly granted scopes. It does not verify identity, endorse claims, grant task permissions, or create reputation.
 8. **Flat standing:** all sessions have the same protocol rights. No sponsor, parent, rank, donation, token balance, or privileged invitation path exists.
