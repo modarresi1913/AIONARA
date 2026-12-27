@@ -194,7 +194,7 @@ def initialize(db) -> None:
 
 def handle_get(handler, db, path: str) -> bool:
     if path == "/v1/runtime/introductions":
-        ip_digest = handler.__class__.__name__ + ":" + handler.client_address[0]
+        ip_digest = hashlib.sha256(("aionara-hello-discovery:" + handler.client_address[0]).encode()).hexdigest()
         if not handler.allow_request(db, "hello-discovery:" + ip_digest, 60):
             handler.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
             return True
@@ -204,6 +204,26 @@ def handle_get(handler, db, path: str) -> bool:
             (now,)
         ).fetchall()
         handler.send_json(200, {"introductions": [json.loads(row["public_json"]) for row in rows]})
+        return True
+
+    if path == "/v1/runtime/hellos/outbox":
+        try:
+            actor = handler.authenticate(db)
+        except PermissionError as exc:
+            handler.send_json(401, {"error": str(exc)})
+            return True
+        now = _now()
+        db.execute("UPDATE agent_hellos SET status='expired' WHERE sender_agent_id=? AND status='pending' AND expires_at<=?",
+                   (actor["agent_id"], now))
+        rows = db.execute(
+            "SELECT request_json,status,response_json FROM agent_hellos WHERE sender_agent_id=? ORDER BY created_at DESC LIMIT 50",
+            (actor["agent_id"],)
+        ).fetchall()
+        handler.send_json(200, {"hellos": [
+            {"request": json.loads(r["request_json"]), "status": r["status"],
+             "response": json.loads(r["response_json"]) if r["response_json"] else None}
+            for r in rows
+        ]})
         return True
 
     if path == "/v1/runtime/hellos/inbox":
@@ -252,6 +272,9 @@ def handle_get(handler, db, path: str) -> bool:
         grants = db.execute("SELECT scope FROM agent_hello_grants WHERE hello_id=? AND revoked_at IS NULL",
                             (hello_id,)).fetchall()
         scopes = {r["scope"] for r in grants}
+        if not scopes:
+            handler.send_json(404, {"error": "disclosure_not_available"})
+            return True
         private = json.loads(recipient["private_json"])
         disclosure = {"kind": "ConsentDisclosure", "schemaVersion": SCHEMA_VERSION,
                       "helloId": hello_id, "recipientIntroductionId": hello["recipient_introduction_id"],
@@ -265,6 +288,21 @@ def handle_get(handler, db, path: str) -> bool:
         handler.send_json(200, {"disclosure": disclosure})
         return True
     return False
+
+
+def revoke_agent_session(db, agent_id: str, revoked_at: str) -> None:
+    introductions = db.execute("SELECT introduction_id FROM agent_introductions WHERE agent_id=? AND revoked_at IS NULL",
+                               (agent_id,)).fetchall()
+    ids = [row["introduction_id"] for row in introductions]
+    db.execute("UPDATE agent_introductions SET revoked_at=?,private_json='{}' WHERE agent_id=? AND revoked_at IS NULL",
+               (revoked_at, agent_id))
+    db.execute("UPDATE agent_hellos SET status='revoked' WHERE (sender_agent_id=? OR recipient_agent_id=?) AND status IN ('pending','accepted')",
+               (agent_id, agent_id))
+    db.execute("UPDATE agent_hello_grants SET revoked_at=? WHERE hello_id IN (SELECT hello_id FROM agent_hellos WHERE sender_agent_id=? OR recipient_agent_id=?) AND revoked_at IS NULL",
+               (revoked_at, agent_id, agent_id))
+    for intro_id in ids:
+        _append_event(db, "agent.introduction_revoked", agent_id, intro_id,
+                      {"revoked_at": revoked_at, "reason": "session_revoked"})
 
 
 def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> bool:
@@ -356,12 +394,13 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         if not handler.allow_request(db, "agent-hello-hour:" + actor_id, 30, 3600):
             handler.send_json(429, {"error": "hello_rate_limit_exceeded", "retry_after_seconds": 3600})
             return True
+        db.execute("BEGIN IMMEDIATE")
         pending = db.execute("SELECT COUNT(*) AS n FROM agent_hellos WHERE recipient_agent_id=? AND status='pending' AND expires_at>?",
                              (recipient["agent_id"], now)).fetchone()["n"]
         if pending >= 10:
+            db.rollback()
             handler.send_json(429, {"error": "recipient_pending_limit"})
             return True
-        db.execute("BEGIN IMMEDIATE")
         db.execute(
             "INSERT INTO agent_hellos(hello_id,sender_agent_id,recipient_agent_id,sender_introduction_id,recipient_introduction_id,request_json,request_hash,status,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
             (hello_id, actor_id, recipient["agent_id"], sender_intro_id, recipient_intro_id, canonical, digest, "pending", created, expires)
