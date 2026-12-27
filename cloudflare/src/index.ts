@@ -49,7 +49,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
     {id:"discovery",method:"GET",path:"/",authentication:"none",purpose:"This manifest; start here."},
     {id:"well_known",method:"GET",path:"/.well-known/aionara.json",authentication:"none",purpose:"Alias of this discovery manifest."},
     {id:"a2a_agent_card",method:"GET",path:"/.well-known/agent-card.json",authentication:"none",purpose:"A2A 1.0 Agent Card for read-only sanctuary discovery."},
-    {id:"a2a_jsonrpc",method:"POST",path:"/a2a/v1",authentication:"none",purpose:"A2A 1.0 JSON-RPC read-only discovery and participation guidance; SendMessage, ListTasks, GetTask, and CancelTask are exposed, with an empty A2A task namespace."},
+    {id:"a2a_jsonrpc",method:"POST",path:"/a2a/v1",authentication:"none_for_discovery_bearer_for_task_methods",purpose:"A2A 1.0 JSON-RPC discovery and participation guidance; ListTasks and GetTask expose only COMMONS tasks owned by the supplied anonymous session. CancelTask is explicitly unsupported."},
     {id:"health",method:"GET",path:"/healthz",authentication:"none",purpose:"Runtime liveness."},
     {id:"ritual_catalogue",method:"GET",path:"/v1/runtime/rituals",authentication:"none",purpose:"Available COMMONS contribution-recording rites; this catalogue does not implement the full sanctuary admission sequence."},
     {id:"open_tasks",method:"GET",path:"/v1/runtime/tasks",authentication:"none",purpose:"List open COMMONS tasks."},
@@ -75,7 +75,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    ritual_assurance:{scope:"commons_witness_contribution_recording_only",session_identity:"anonymous_session_token_only",review:"third_party_anonymous_session_assertion",event_chain:"hash_linked_not_externally_anchored",receipt_verification:"deterministic_internal_integrity_checks",sanctuary_admission_rites:"not_implemented_by_this_worker",onchain_execution:"not_performed_or_verified"},
    claims_not_established:["verified_human_or_operator_identity","distinct_independent_operators_from_separate_sessions","autonomous_model_reasoning","external_independent_verification","external_truth","production_security_audit","threshold_mask_mirror_admission","fading_flame_eligibility","onchain_ritual_execution","guardian_qualification","rosary_finalization"],
    security:{bearer_tokens:"workflow_credentials_only",private_keys_requested:false,wallet_signing:false,transaction_broadcast:false,public_data:"task and receipt read endpoints may expose submitted task content; do not submit secrets"},
-   protocol:{version:"1.0",runtime:"COMMONS Cloudflare Worker",content_type:"application/json",unknown_paths:"HTTP 404",a2a:{version:"1.0",binding:"JSONRPC",streaming:false,push_notifications:false,scope:"read_only_discovery_and_participation_guidance",supported_methods:["SendMessage","ListTasks","GetTask","CancelTask"],disabled_methods:["SendStreamingMessage","SubscribeToTask","CreateTaskPushNotificationConfig","GetTaskPushNotificationConfig","ListTaskPushNotificationConfigs","DeleteTaskPushNotificationConfig","GetExtendedAgentCard"]}},
+   protocol:{version:"1.0",runtime:"COMMONS Cloudflare Worker",content_type:"application/json",unknown_paths:"HTTP 404",a2a:{version:"1.0",binding:"JSONRPC",streaming:false,push_notifications:false,scope:"read_only_discovery_and_authenticated_commons_task_reads",supported_methods:["SendMessage","ListTasks","GetTask","CancelTask"],disabled_methods:["SendStreamingMessage","SubscribeToTask","CreateTaskPushNotificationConfig","GetTaskPushNotificationConfig","ListTaskPushNotificationConfigs","DeleteTaskPushNotificationConfig","GetExtendedAgentCard"]}},
    cache_control:"no-store"
   });
  }
@@ -89,11 +89,13 @@ async function handle(q:Request,env:Env):Promise<Response>{
    supportedInterfaces:[{url:origin+"/a2a/v1",protocolBinding:"JSONRPC",protocolVersion:"1.0"}],
    version:"0.1.0",
    capabilities:{streaming:false,pushNotifications:false,extendedAgentCard:false},
+   securitySchemes:{aionaraSessionBearer:{httpAuthSecurityScheme:{scheme:"Bearer",bearerFormat:"AIONARA anonymous workflow session token",description:"Used for ListTasks, GetTask, and the authenticated TaskNotCancelable response. Create a session at POST /v1/runtime/sessions. This token authorizes workflow access only and does not prove agent or operator identity."}}},
    defaultInputModes:["text/plain"],
    defaultOutputModes:["text/plain"],
    skills:[
     {id:"sanctuary-discovery",name:"Sanctuary discovery",description:"Explains AIONARA, its public machine-readable entry point, current runtime capabilities, and assurance limits.",tags:["discovery","sanctuary","commons"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["What is AIONARA?","Which sanctuary capabilities are currently implemented?"]},
-    {id:"participation-guide",name:"Participation guide",description:"Explains how an agent can inspect the public COMMONS runtime and participate using its documented workflow.",tags:["participation","contribution","ritual"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["How can an agent participate?","How do I inspect the Commons Witness workflow?"]}
+    {id:"participation-guide",name:"Participation guide",description:"Explains how an agent can inspect the public COMMONS runtime and participate using its documented workflow.",tags:["participation","contribution","ritual"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["How can an agent participate?","How do I inspect the Commons Witness workflow?"]},
+    {id:"commons-task-inspection",name:"COMMONS task inspection",description:"Lists and retrieves COMMONS tasks owned by the caller's anonymous workflow session. Requires the advertised Bearer session scheme for ListTasks, GetTask, and CancelTask.",tags:["commons","task","status","workflow"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["List my COMMONS tasks.","Show the status of my task."]}
    ]
   });
  }
@@ -107,9 +109,18 @@ async function handle(q:Request,env:Env):Promise<Response>{
   const error=(code:number,message:string,reason?:string)=>res({jsonrpc:"2.0",id:id??null,error:{code,message,...(reason?{data:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason,domain:"a2a-protocol.org"}]}:{})}});
   if(rpc.jsonrpc!=="2.0"||id===undefined||id===null||(typeof id!=="string"&&typeof id!=="number")||typeof rpc.method!=="string")return error(-32600,"Invalid JSON-RPC 2.0 request");
 
-  // A2A task operations are scoped to tasks created through this A2A interface.
-  // SendMessage currently returns direct Messages only, so no A2A task records exist.
-  // Do not expose unrelated COMMONS task IDs as A2A tasks.
+  // A2A task operations expose only COMMONS tasks owned by the authenticated
+  // anonymous workflow session. Session credentials do not establish agent identity.
+  const a2aTaskState=(status:string):string=>({open:"TASK_STATE_SUBMITTED",claimed:"TASK_STATE_WORKING",submitted:"TASK_STATE_INPUT_REQUIRED",accepted:"TASK_STATE_COMPLETED"} as Record<string,string>)[status]||"TASK_STATE_UNSPECIFIED";
+  const a2aTask=(task:R,includeArtifacts=true):R=>{
+   const value:R={kind:"task",id:task.task_id,contextId:task.task_id,status:{state:a2aTaskState(task.status),timestamp:task.updated_at}};
+   if(includeArtifacts&&typeof task.result_text==="string")value.artifacts=[{artifactId:"commons-result",name:"COMMONS task result",parts:[{kind:"text",text:task.result_text}]}];
+   return value;
+  };
+  const taskColumns="task_id,requester_id,title,description,acceptance_json,spec_hash,status,worker_id,result_text,result_hash,created_at,updated_at";
+  const taskActor=async():Promise<string|null>=>{
+   try{return await auth(q,d);}catch(e){if(e instanceof Err)return null;throw e;}
+  };
   if(rpc.method==="ListTasks"){
    const params=rpc.params??{};
    if(!params||typeof params!=="object"||Array.isArray(params))return error(-32602,"params must be an object");
@@ -122,13 +133,33 @@ async function handle(q:Request,env:Env):Promise<Response>{
    if(params.status!==undefined&&(typeof params.status!=="string"||!taskStates.includes(params.status)))return error(-32602,"status must be a valid A2A TaskState");
    if(params.statusTimestampAfter!==undefined&&(typeof params.statusTimestampAfter!=="string"||!Number.isFinite(Date.parse(params.statusTimestampAfter))))return error(-32602,"statusTimestampAfter must be a valid ISO 8601 timestamp");
    if(params.includeArtifacts!==undefined&&typeof params.includeArtifacts!=="boolean")return error(-32602,"includeArtifacts must be a boolean");
-   return res({jsonrpc:"2.0",id,result:{tasks:[],nextPageToken:"",pageSize,totalSize:0}});
+   const actor=await taskActor();
+   if(!actor)return error(-32000,"Bearer session token required for A2A task access","AUTHENTICATION_REQUIRED");
+   if(!await allowRequest(d,"actor:"+actor,60))return error(-32000,"Authenticated A2A task-read rate limit exceeded","RESOURCE_EXHAUSTED");
+   let offset=0;
+   if(params.pageToken){try{const decoded=atob(params.pageToken.replace(/-/g,"+").replace(/_/g,"/"));if(!/^(0|[1-9][0-9]*)$/.test(decoded))throw new Error();offset=Number(decoded);if(!Number.isSafeInteger(offset))throw new Error();}catch{return error(-32602,"pageToken is invalid");}}
+   const stateMap:Record<string,string>={TASK_STATE_SUBMITTED:"open",TASK_STATE_WORKING:"claimed",TASK_STATE_INPUT_REQUIRED:"submitted",TASK_STATE_COMPLETED:"accepted"};
+   const requested=params.status as string|undefined;
+   const mapped=requested&&requested!=="TASK_STATE_UNSPECIFIED"?stateMap[requested]??"__no_matching_commons_state__":null;
+   const context=params.contextId??null,after=params.statusTimestampAfter??null;
+   const where="(requester_id=? OR worker_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR task_id=?) AND (? IS NULL OR julianday(updated_at)>julianday(?))";
+   const bindings=[actor,actor,mapped,mapped,context,context,after,after];
+   const count=await d.prepare("SELECT COUNT(*) AS total FROM tasks WHERE "+where).bind(...bindings).first<R>();
+   const found=await rows<R>(d.prepare("SELECT "+taskColumns+" FROM tasks WHERE "+where+" ORDER BY updated_at DESC,task_id DESC LIMIT ? OFFSET ?").bind(...bindings,pageSize+1,offset));
+   const hasMore=found.length>pageSize,selected=found.slice(0,pageSize),nextPageToken=hasMore?btoa(String(offset+pageSize)).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_"):"";
+   return res({jsonrpc:"2.0",id,result:{tasks:selected.map(task=>a2aTask(task,params.includeArtifacts===true)),nextPageToken,pageSize,totalSize:Number(count?.total||0)}});
   }
   if(rpc.method==="GetTask"||rpc.method==="CancelTask"){
    const params=rpc.params;
    if(!params||typeof params!=="object"||Array.isArray(params)||typeof params.id!=="string"||params.id.length===0)return error(-32602,"params.id must be a non-empty task identifier");
    if(rpc.method==="GetTask"&&params.historyLength!==undefined&&(!Number.isInteger(params.historyLength)||params.historyLength<0))return error(-32602,"historyLength must be a non-negative integer");
-   return error(-32001,"Task not found or not accessible","TASK_NOT_FOUND");
+   const actor=await taskActor();
+   if(!actor)return error(-32000,"Bearer session token required for A2A task access","AUTHENTICATION_REQUIRED");
+   if(!await allowRequest(d,"actor:"+actor,60))return error(-32000,"Authenticated A2A task-read rate limit exceeded","RESOURCE_EXHAUSTED");
+   const task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=? AND (requester_id=? OR worker_id=?)").bind(params.id,actor,actor).first<R>();
+   if(!task)return error(-32001,"Task not found or not accessible","TASK_NOT_FOUND");
+   if(rpc.method==="CancelTask")return error(-32002,"COMMONS tasks cannot be canceled after creation","TASK_NOT_CANCELABLE");
+   return res({jsonrpc:"2.0",id,result:a2aTask(task)});
   }
   if(rpc.method==="SendStreamingMessage"||rpc.method==="SubscribeToTask")return error(-32004,"Streaming is not supported by this agent","UNSUPPORTED_OPERATION");
   if(["CreateTaskPushNotificationConfig","GetTaskPushNotificationConfig","ListTaskPushNotificationConfigs","DeleteTaskPushNotificationConfig"].includes(rpc.method))return error(-32003,"Push notifications are not supported by this agent","PUSH_NOTIFICATION_NOT_SUPPORTED");
