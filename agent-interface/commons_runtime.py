@@ -212,6 +212,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     (expired_at, row["agent_id"])
                 ).rowcount
                 if changed == 1:
+                    revoke_agent_session(db, row["agent_id"], expired_at)
                     append_event(db, "visitor.session_expired", row["agent_id"], row["agent_id"],
                                  {"expires_at": datetime.fromtimestamp(int(row["expires_at"]), timezone.utc).isoformat(),
                                   "observed_at": expired_at})
