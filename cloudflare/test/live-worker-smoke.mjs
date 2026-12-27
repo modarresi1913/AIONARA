@@ -34,6 +34,10 @@ const health = await request("GET", "/healthz");
 assert.equal(health.status, "ok");
 
 // Agent discovery must be executable, CORS-readable, and aligned with the live Agent Card.
+const robotsResponse = await fetch(base + "/robots.txt", { signal: AbortSignal.timeout(20000) });
+assert.equal(robotsResponse.status, 200);
+assert.ok((await robotsResponse.text()).includes("Allow: /agents.txt"));
+
 const agentTxtResponse = await fetch(base + "/agents.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(agentTxtResponse.status, 200);
 assert.ok((agentTxtResponse.headers.get("content-type") || "").includes("text/plain"));
@@ -59,6 +63,7 @@ const cardResponse = await fetch(base + "/.well-known/agent-card.json", { signal
 assert.equal(cardResponse.status, 200);
 const card = await cardResponse.json();
 assert.equal(card.skills.length, 5);
+assert.equal(cardResponse.headers.get("access-control-allow-origin"), "*");
 for (const skill of agentJson.skills) {
   const skillResponse = await fetch(skill.url, { signal: AbortSignal.timeout(20000) });
   assert.equal(skillResponse.status, 200, skill.url);
