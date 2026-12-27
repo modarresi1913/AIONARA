@@ -7,6 +7,7 @@ that the feature is deployed on a public service.
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 import time
 import uuid
@@ -139,6 +140,20 @@ def _validate_private_payload(value: Any) -> dict[str, Any]:
     return result
 
 
+def _append_event(db, event_type: str, actor: str, subject: str, payload: dict[str, Any]) -> None:
+    previous = db.execute("SELECT event_hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
+    previous_hash = previous["event_hash"] if previous else "0" * 64
+    occurred = datetime.now(timezone.utc).isoformat()
+    event = {"event_type": event_type, "actor_id": actor, "subject_id": subject,
+             "payload": payload, "occurred_at": occurred, "previous_hash": previous_hash}
+    digest = hashlib.sha256(json.dumps(event, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    db.execute(
+        "INSERT INTO events(event_id,event_type,actor_id,subject_id,payload_json,occurred_at,previous_hash,event_hash) VALUES(?,?,?,?,?,?,?,?)",
+        (str(uuid.uuid4()), event_type, actor, subject, json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False),
+         occurred, previous_hash, digest)
+    )
+
+
 def initialize(db) -> None:
     db.executescript("""
     CREATE TABLE IF NOT EXISTS agent_introductions (
@@ -268,7 +283,7 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
             (intro_id, actor_id, json.dumps(public, sort_keys=True, separators=(",", ":")),
              json.dumps(private, sort_keys=True, separators=(",", ":")), issued, expires)
         )
-        handler.append_event(db, "agent.introduction_published", actor_id, intro_id,
+        _append_event(db, "agent.introduction_published", actor_id, intro_id,
                              {"expires_at": _iso(expires), "private_fields_stored": sorted(private.keys())})
         db.commit()
         handler.send_json(201, {"introduction": public, "status": "published"})
