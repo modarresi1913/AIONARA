@@ -125,7 +125,7 @@ def initialize(db_path: Path) -> None:
             db.execute("ALTER TABLE agents ADD COLUMN expired_at TEXT")
 
 
-def append_event(db: sqlite3.Connection, event_type: str, actor: str, subject: str, payload: dict[str, Any]) -> None:
+def append_event(db: sqlite3.Connection, event_type: str, actor: str, subject: str, payload: dict[str, Any]) -> dict[str, Any]:
     previous = db.execute("SELECT event_hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
     previous_hash = previous["event_hash"] if previous else "0" * 64
     occurred = utc_now()
