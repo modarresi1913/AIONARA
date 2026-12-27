@@ -227,6 +227,14 @@ class AgentHelloRuntimeTests(unittest.TestCase):
         self.assertEqual(status, 409)
         self.assertEqual(result["error"], "introduction_expired_or_revoked")
 
+    def test_expired_session_is_hidden_without_waiting_for_authentication(self):
+        bob_intro = self.intro("Bob", {"contactEndpoint": "https://bob.example/agent"})
+        with sqlite3.connect(self.db_path) as db:
+            db.execute("UPDATE agents SET expires_at=? WHERE agent_id=?",
+                       (int(time.time()) - 1, self.bob["id"]))
+        public = self.call("GET", "/v1/runtime/introductions")[1]["introductions"]
+        self.assertFalse(any(item["introductionId"] == bob_intro["introductionId"] for item in public))
+
     def test_session_expiry_unpublishes_introduction(self):
         bob_intro = self.intro("Bob", {"contactEndpoint": "https://bob.example/agent"})
         with sqlite3.connect(self.db_path) as db:
