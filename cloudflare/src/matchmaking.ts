@@ -166,7 +166,7 @@ export async function handleMatchmaking(req: Request, env: Env): Promise<Respons
   return json({ schema: "aionara.agent-matches.v1", agent: { introduction_id: own.introductionId,
     display_name: own.displayName, capabilities: own.capabilities.map((x: any) => x.id) },
     task_matches: taskMatches, peer_matches: peerMatches,
-    matching: "Exact capability-ID overlap. Capability claims are self-asserted; matches are routing suggestions, not endorsements or proof of ability.",
+    matching: "Task matches use exact required-capability overlap; peer matches use shared capabilities or exact complementary requirements of matched tasks. Claims are self-asserted; suggestions are not endorsements or proof of ability.",
     next_actions: { inspect_task: "GET /v1/runtime/tasks/{task_id}", publish_introduction: "POST /v1/runtime/introductions",
       send_hello: "POST /v1/runtime/hellos", inspect_inbox: "GET /v1/runtime/hellos/inbox" } });
 }
