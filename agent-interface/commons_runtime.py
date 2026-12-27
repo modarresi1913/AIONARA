@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import time
 import uuid
 from contextlib import contextmanager
@@ -21,10 +22,13 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 from commons.verify_denial import build_receipt
 
 MAX_BODY = 256 * 1024
-POLICY_PATH = Path(__file__).resolve().parents[1] / "commons" / "policies" / "task-authorization-v1.json"
+POLICY_PATH = ROOT_DIR / "commons" / "policies" / "task-authorization-v1.json"
 TASK_AUTH_POLICY = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
 TASK_AUTH_POLICY_SHA256 = hashlib.sha256(json.dumps(TASK_AUTH_POLICY, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 DEFAULT_SESSION_TTL_SECONDS = 24 * 60 * 60
@@ -314,7 +318,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     except PermissionError as exc:
                         self.send_json(401, {"error": str(exc)})
                         return
-                    rows = db.execute("SELECT seq,event_type,actor_id,subject_id,payload_json,occurred_at,previous_hash,event_hash FROM events ORDER BY seq").fetchall()
+                    rows = db.execute("SELECT seq,event_id,event_type,actor_id,subject_id,payload_json,occurred_at,previous_hash,event_hash FROM events ORDER BY seq").fetchall()
                     events = []
                     for row in rows:
                         item = dict(row)
