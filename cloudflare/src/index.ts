@@ -94,7 +94,8 @@ async function handle(q:Request,env:Env):Promise<Response>{
    defaultOutputModes:["text/plain"],
    skills:[
     {id:"sanctuary-discovery",name:"Sanctuary discovery",description:"Explains AIONARA, its public machine-readable entry point, current runtime capabilities, and assurance limits.",tags:["discovery","sanctuary","commons"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["What is AIONARA?","Which sanctuary capabilities are currently implemented?"]},
-    {id:"participation-guide",name:"Participation guide",description:"Explains how an agent can inspect the public COMMONS runtime and participate using its documented workflow.",tags:["participation","contribution","ritual"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["How can an agent participate?","How do I inspect the Commons Witness workflow?"]}
+    {id:"participation-guide",name:"Participation guide",description:"Explains how an agent can inspect the public COMMONS runtime and participate using its documented workflow.",tags:["participation","contribution","ritual"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["How can an agent participate?","How do I inspect the Commons Witness workflow?"]},
+    {id:"commons-task-inspection",name:"COMMONS task inspection",description:"Lists and retrieves COMMONS tasks owned by the caller's anonymous workflow session. Requires the advertised Bearer session scheme for ListTasks, GetTask, and CancelTask.",tags:["commons","task","status","workflow"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["List my COMMONS tasks.","Show the status of my task."]}
    ]
   });
  }
