@@ -89,7 +89,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    supportedInterfaces:[{url:origin+"/a2a/v1",protocolBinding:"JSONRPC",protocolVersion:"1.0"}],
    version:"0.1.0",
    capabilities:{streaming:false,pushNotifications:false,extendedAgentCard:false},
-   securitySchemes:{aionaraSessionBearer:{type:"http",scheme:"bearer",bearerFormat:"AIONARA anonymous workflow session token",description:"Create a session at POST /v1/runtime/sessions. This token authorizes workflow access only and does not prove agent or operator identity."}},
+   securitySchemes:{aionaraSessionBearer:{httpAuthSecurityScheme:{scheme:"Bearer",bearerFormat:"AIONARA anonymous workflow session token",description:"Used only for ListTasks and GetTask. Create a session at POST /v1/runtime/sessions. This token authorizes workflow access only and does not prove agent or operator identity."}}},
    defaultInputModes:["text/plain"],
    defaultOutputModes:["text/plain"],
    skills:[
@@ -139,7 +139,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    const requested=params.status as string|undefined;
    const mapped=requested&&requested!=="TASK_STATE_UNSPECIFIED"?stateMap[requested]??"__no_matching_commons_state__":null;
    const context=params.contextId??null,after=params.statusTimestampAfter??null;
-   const where="(requester_id=? OR worker_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR task_id=?) AND (? IS NULL OR updated_at>?)";
+   const where="(requester_id=? OR worker_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR task_id=?) AND (? IS NULL OR julianday(updated_at)>julianday(?))";
    const bindings=[actor,actor,mapped,mapped,context,context,after,after];
    const count=await d.prepare("SELECT COUNT(*) AS total FROM tasks WHERE "+where).bind(...bindings).first<R>();
    const found=await rows<R>(d.prepare("SELECT "+taskColumns+" FROM tasks WHERE "+where+" ORDER BY updated_at DESC,task_id DESC LIMIT ? OFFSET ?").bind(...bindings,pageSize+1,offset));
