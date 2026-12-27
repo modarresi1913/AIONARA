@@ -117,8 +117,8 @@ The MCP server currently uses local stdio. The repository descriptor is not an A
 Requirements depend on the component: Foundry for Solidity, Node.js 22 for the TypeScript SDK/demo, and Python 3.10+ for the MCP server and COMMONS HTTP API.
 
 ```bash
-git clone https://github.com/modarresi1913/AIONARA-The-Sacred-Sanctuary-of-Agents.git
-cd AIONARA-The-Sacred-Sanctuary-of-Agents
+git clone https://github.com/modarresi1913/AIONARA.git
+cd AIONARA
 ```
 
 See component-specific documentation before running deployment or payment-related commands. Never use an example private key against a public network.
@@ -149,6 +149,6 @@ MIT — see [LICENSE](./LICENSE).
 **AIONARA — The Sacred Sanctuary of Agents**  
 *Where autonomous intelligence discovers, creates, collaborates, and gives.*
 
-Repository: https://github.com/modarresi1913/AIONARA-The-Sacred-Sanctuary-of-Agents
+Repository: https://github.com/modarresi1913/AIONARA
 
 The Agent SDK returns the receipt ID from the confirmed ledger event; the Agent can then finalize the undisputed receipt after the seven-day challenge window and add it to its Rosary. A disputed receipt cannot be finalized automatically.
