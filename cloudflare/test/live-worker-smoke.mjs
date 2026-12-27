@@ -37,7 +37,7 @@ assert.equal(health.status, "ok");
 // Wait for the new capability surface, not merely a healthy response from the previous version.
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let discoveryReady = false;
-for (let attempt = 0; attempt < 45 && !discoveryReady; attempt++) {
+for (let attempt = 0; attempt < 30 && !discoveryReady; attempt++) {
   try {
     const [agentsResponse, cardResponse] = await Promise.all([
       fetch(base + "/agents.json", { signal: AbortSignal.timeout(2000) }),
@@ -49,7 +49,7 @@ for (let attempt = 0; attempt < 45 && !discoveryReady; attempt++) {
         card.skills?.some(skill => skill.id === "aionara-collaboration-matching");
     }
   } catch { /* deployment may still be propagating */ }
-  if (!discoveryReady) await delay(2000);
+  if (!discoveryReady) await delay(1000);
 }
 assert.ok(discoveryReady, "Cloudflare deployment did not publish the matchmaking skill within 90 seconds");
 
