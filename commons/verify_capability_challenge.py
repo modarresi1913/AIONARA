@@ -19,6 +19,7 @@ from typing import Any
 SCHEMA_VERSION = "aionara.capability-challenge/1.0"
 RUNNER = "aionara.safe-json-checks/1"
 MAX_ARTIFACT_BYTES = 5 * 1024 * 1024
+MAX_INPUT_BYTES = 1024 * 1024
 MAX_CHECKS = 50
 HEX64 = re.compile(r"^[a-f0-9]{64}$")
 
@@ -31,8 +32,34 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def reject_nonstandard_constant(value: str) -> None:
+    raise ValueError(f"non-standard JSON numeric constant is forbidden: {value}")
+
+
 def load_json(path: Path) -> Any:
-    return json.loads(path.read_text(encoding="utf-8"))
+    require(path.stat().st_size <= MAX_INPUT_BYTES, "JSON input exceeds 1 MiB limit")
+    return json.loads(path.read_text(encoding="utf-8"), parse_constant=reject_nonstandard_constant)
+
+
+def json_equal(actual: Any, expected: Any) -> bool:
+    """Compare JSON values without Python's bool-is-an-int coercion."""
+    if isinstance(actual, bool) or isinstance(expected, bool):
+        return type(actual) is bool and type(expected) is bool and actual is expected
+    if actual is None or expected is None:
+        return actual is None and expected is None
+    if isinstance(actual, (int, float)) and isinstance(expected, (int, float)):
+        return actual == expected
+    if isinstance(actual, str) or isinstance(expected, str):
+        return type(actual) is str and type(expected) is str and actual == expected
+    if isinstance(actual, list) or isinstance(expected, list):
+        return (isinstance(actual, list) and isinstance(expected, list)
+                and len(actual) == len(expected)
+                and all(json_equal(a, e) for a, e in zip(actual, expected)))
+    if isinstance(actual, dict) or isinstance(expected, dict):
+        return (isinstance(actual, dict) and isinstance(expected, dict)
+                and actual.keys() == expected.keys()
+                and all(json_equal(actual[key], expected[key]) for key in actual))
+    return type(actual) is type(expected) and actual == expected
 
 
 def require(condition: bool, message: str) -> None:
@@ -149,7 +176,7 @@ def verify_challenge(challenge: dict[str, Any], manifest: dict[str, Any], artifa
                 value = load_json(path)
                 actual = json_pointer(value, check["json_pointer"])
                 result.update({"json_pointer": check["json_pointer"], "actual": actual, "expected": check["expected"]})
-                require(actual == check["expected"], "JSON Pointer value does not equal expected value")
+                require(json_equal(actual, check["expected"]), "JSON Pointer value does not equal expected value")
             result["status"] = "pass"
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             result["error"] = str(exc)
