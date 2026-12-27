@@ -402,6 +402,12 @@ test("A2A version negotiation preserves JSON-RPC request id and returns HTTP 200
 
 const A2A_EXTENSION = "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-commons-task-actions-v1.md";
 
+function canonicalJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (value && typeof value === "object") return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+  return JSON.stringify(value);
+}
+
 function actionEnv() {
   const tokens = { requester: "r".repeat(40), worker: "w".repeat(40) };
   const agents = new Map(Object.entries(tokens).map(([id, token]) => [
@@ -410,6 +416,7 @@ function actionEnv() {
   ]));
   const tasks = new Map();
   const events = [];
+  const receipts = new Map();
   let rate = 0;
   const db = {
     prepare(sql) {
@@ -420,7 +427,8 @@ function actionEnv() {
         async first() {
           if (sql.includes("FROM agents WHERE token_hash")) return agents.get(values[0]) || null;
           if (sql.includes("INSERT INTO rate_limits")) return { request_count: ++rate };
-          if (sql.includes("SELECT event_hash FROM events")) return events.length ? { event_hash: events.at(-1) } : null;
+          if (sql.includes("SELECT event_hash FROM events")) return events.length ? { event_hash: events.at(-1).event_hash } : null;
+          if (sql.includes("SELECT receipt_json,receipt_hash FROM receipts WHERE receipt_id=?")) return receipts.get(values[0]) || null;
           if (sql.includes("FROM tasks WHERE task_id=?")) return tasks.get(values[0]) || null;
           return null;
         },
@@ -449,15 +457,16 @@ function actionEnv() {
           const task = tasks.get(task_id);
           if (task?.status === "submitted" && task.requester_id === requester_id) Object.assign(task, { status: "accepted", updated_at });
         } else if (sql.startsWith("INSERT INTO receipts")) {
-          // The A2A task response exposes the accepted task's artifact; receipt persistence is covered by the COMMONS integration suite.
+          const [receipt_id, task_id, receipt_json, receipt_hash] = values;
+          receipts.set(receipt_id, { receipt_json, receipt_hash, task_id });
         } else if (sql.includes("INSERT INTO events")) {
-          events.push(values[7]);
+          events.push({ event_type: values[1], actor_id: values[2], subject_id: values[3], payload_json: values[4], event_hash: values[7] });
         }
       }
       return statements.map(() => ({ meta: { changes: 1 } }));
     }
   };
-  return { tokens, db, env: { DB: db }, tasks };
+  return { tokens, db, env: { DB: db }, tasks, receipts, events };
 }
 
 function actionRequest(token, id, actionMetadata, extensions = true) {
@@ -523,7 +532,8 @@ test("A2A Commons Task Actions creates idempotent tasks and rejects unauthentica
 });
 
 test("A2A Commons Task Actions reuses the COMMONS claim-submit-accept lifecycle", async () => {
-  const { tokens, env: authenticated } = actionEnv();
+  const actionState = actionEnv();
+  const { tokens, env: authenticated, events, receipts } = actionState;
   const create = await worker.fetch(actionRequest(tokens.requester, "create-flow", {
     action: "create", title: "Lifecycle contribution", description: "Exercise the COMMONS lifecycle.", acceptanceCriteria: ["Return a result"]
   }), authenticated);
@@ -540,6 +550,19 @@ test("A2A Commons Task Actions reuses the COMMONS claim-submit-accept lifecycle"
 
   const accept = await worker.fetch(actionRequest(tokens.requester, "accept-flow", { action: "accept", taskId }), authenticated);
   assert.equal((await accept.json()).result.task.status.state, "TASK_STATE_COMPLETED");
+
+  const acceptedEvent = events.find((event) => event.event_type === "task.accepted" && event.subject_id === taskId);
+  assert.ok(acceptedEvent, "acceptance must append a task.accepted event");
+  const receiptId = JSON.parse(acceptedEvent.payload_json).receipt_id;
+  assert.ok(receipts.has(receiptId), "acceptance must persist a receipt row");
+  const receiptResponse = await worker.fetch(new Request(base + "/v1/runtime/receipts/" + receiptId), authenticated);
+  const receiptBody = await receiptResponse.json();
+  assert.equal(receiptResponse.status, 200);
+  assert.equal(receiptBody.receipt.task_id, taskId);
+  assert.equal(receiptBody.receipt.status, "requester_accepted");
+  assert.equal(receiptBody.receipt.identity_assurance, "anonymous_session_token_only");
+  const recomputed = createHash("sha256").update(canonicalJson(receiptBody.receipt)).digest("hex");
+  assert.equal(receiptBody.receipt_sha256, recomputed, "stored receipt digest must match canonical receipt JSON");
 
   const replay = await worker.fetch(actionRequest(tokens.requester, "accept-flow", { action: "accept", taskId }), authenticated);
   assert.equal((await replay.json()).result.task.status.state, "TASK_STATE_COMPLETED");
