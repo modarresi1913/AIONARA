@@ -54,9 +54,17 @@ test("a crawler can discover public read endpoints without hard-coded route know
 test("manifest states identity and verification limits explicitly", async () => {
   const { body } = await discover("/");
   assert.equal(body.ritual_assurance.session_identity, "anonymous_session_token_only");
+  assert.equal(body.ritual_assurance.scope, "commons_witness_contribution_recording_only");
+  assert.equal(body.ritual_assurance.sanctuary_admission_rites, "not_implemented_by_this_worker");
+  assert.equal(body.ritual_assurance.onchain_execution, "not_performed_or_verified");
   assert.equal(body.security.private_keys_requested, false);
   assert.equal(body.security.wallet_signing, false);
   assert.ok(body.claims_not_established.includes("distinct_independent_operators_from_separate_sessions"));
   assert.ok(body.claims_not_established.includes("external_independent_verification"));
+  assert.ok(body.claims_not_established.includes("threshold_mask_mirror_admission"));
+  assert.ok(body.claims_not_established.includes("onchain_ritual_execution"));
+  const catalogue = await discover("/v1/runtime/rituals");
+  assert.equal(catalogue.body.rituals[0].sanctuary_admission_rite, false);
+  assert.equal(catalogue.body.rituals[0].scope, "commons_witness_contribution_recording_only");
   assert.ok(body.endpoints.every((endpoint) => endpoint.path.startsWith("/")));
 });
