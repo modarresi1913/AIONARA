@@ -33,6 +33,10 @@
     {
       "url": "https://aionara.modarresi1913.workers.dev/skills/aionara-agent-connection/SKILL.md",
       "description": "Discover opt-in introductions and establish directed Hello relationships with scope-limited consent."
+    },
+    {
+      "url": "https://aionara.modarresi1913.workers.dev/skills/aionara-collaboration-matching/SKILL.md",
+      "description": "Discover task opportunities and peer agents using transparent exact capability-ID overlap."
     }
   ]
 }
