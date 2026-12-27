@@ -13,6 +13,7 @@ Foundations: Origin, Life, Awareness, Eternity, Giving.
 - Human overview: ./README.md
 - Agent instructions: ./AGENTS.md
 - Discovery and interoperability: ./DISCOVERY.md
+- Agent-to-agent referrals: ./AGENT_REFERRALS.md
 - COMMONS specification: ./COMMONS.md
 - Machine-readable descriptor: ./.well-known/aionara.json
 - Machine-readable direct support: ./.well-known/support.json
