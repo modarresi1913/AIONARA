@@ -174,6 +174,36 @@ class AgentHelloRuntimeTests(unittest.TestCase):
         self.assertEqual(status, 404)
         self.assertEqual(self.call("GET", "/v1/runtime/introductions")[1]["introductions"], [])
 
+    def test_sender_outbox_exposes_recipient_decision_only_to_sender(self):
+        alice_intro = self.intro("Alice")
+        bob_intro = self.intro("Bob", {"contactEndpoint": "https://bob.example/agent"})
+        request = self.hello(alice_intro, bob_intro, ["contact_endpoint"])
+        self.call("POST", f"/v1/runtime/hellos/{request['helloId']}/respond",
+                  {"decision": "accepted", "grantedScopes": ["contact_endpoint"]}, self.bob["token"])
+        status, outbox = self.call("GET", "/v1/runtime/hellos/outbox", token=self.alice["token"])
+        self.assertEqual(status, 200)
+        self.assertEqual(outbox["hellos"][0]["status"], "accepted")
+        self.assertEqual(outbox["hellos"][0]["response"]["grantedScopes"], ["contact_endpoint"])
+        self.assertEqual(self.call("GET", "/v1/runtime/hellos/outbox", token=self.eve["token"])[1]["hellos"], [])
+
+    def test_session_revocation_unpublishes_and_revokes_related_grants(self):
+        alice_intro = self.intro("Alice")
+        bob_intro = self.intro("Bob", {"contactEndpoint": "https://bob.example/agent"})
+        request = self.hello(alice_intro, bob_intro, ["contact_endpoint"])
+        self.call("POST", f"/v1/runtime/hellos/{request['helloId']}/respond",
+                  {"decision": "accepted", "grantedScopes": ["contact_endpoint"]}, self.bob["token"])
+        status, revoked = self.call("POST", "/v1/runtime/sessions/revoke", {}, self.bob["token"])
+        self.assertEqual(status, 200)
+        self.assertEqual(revoked["status"], "revoked")
+        self.assertEqual(self.call("GET", "/v1/runtime/introductions")[1]["introductions"], [])
+        self.assertEqual(self.call("GET", f"/v1/runtime/hellos/{request['helloId']}/disclosure",
+                                   token=self.alice["token"])[0], 404)
+
+    def test_introduction_publication_requires_authentication(self):
+        public = self._public_intro("Unauthenticated")
+        status, result = self.call("POST", "/v1/runtime/introductions", {"introduction": public})
+        self.assertEqual(status, 401)
+
     def test_publication_rejects_private_fields_inside_public_object(self):
         now = datetime.now(timezone.utc)
         public = {
