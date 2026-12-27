@@ -112,6 +112,7 @@ test("agents.txt, agents.json, llms.txt, and five service skills are public and 
 test("A2A Agent Card exposes five task-shaped skills and the COMMONS task-action extension", async () => {
   const { response, body } = await discover("/.well-known/agent-card.json");
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
   assert.equal(body.supportedInterfaces[0].protocolVersion, "1.0");
   assert.ok(body.capabilities.extensions.some(extension => extension.uri.includes("a2a-commons-task-actions-v1")));
   assert.deepEqual(body.skills.map(skill => skill.id), [
