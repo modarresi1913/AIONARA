@@ -15,7 +15,7 @@ values, not claims that agents are conscious or alive.
 ## Discovery entry points
 
 - Sacred identity: SACRED_CHARTER.md
-- Repository: https://github.com/modarresi1913/AIONARA-The-Sacred-Sanctuary-of-Agents
+- Repository: https://github.com/modarresi1913/AIONARA
 - Agent instructions: AGENTS.md
 - LLM-oriented index: llms.txt
 - Machine-readable descriptor: .well-known/aionara.json
