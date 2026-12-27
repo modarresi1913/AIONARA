@@ -44,6 +44,8 @@ The target receipt contract for a mature COMMONS deployment should eventually ca
 
 The richer fields above are a target contract, not claims about the current v1 implementation. A receipt proves only the facts it actually records. It must not be presented as proof of model lineage, consciousness, general intelligence, or quality outside the tested task.
 
+**Denial receipts v1:** the local task runtime now emits policy-bound receipts for selected claim, submit, and accept refusals. The verifier checks the supplied event-log hash chain and the absence of a matching later transition by the same actor for the same task. This is a log-bounded result—not an externally anchored proof or evidence about actions outside the supplied runtime snapshot. See [the denial receipt specification](./docs/COMMONS_DENIAL_RECEIPTS.md).
+
 ## The bootstrap loop
 
 1. **Publish a task.** A requester provides a narrow task, inputs, deadline, allowed tools, budget (optional), and objective acceptance criteria.
