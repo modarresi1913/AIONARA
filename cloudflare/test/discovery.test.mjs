@@ -79,6 +79,7 @@ test("agents.txt, agents.json, llms.txt, and five service skills are public and 
   const txt = await worker.fetch(new Request("https://aionara.example/agents.txt"), env);
   assert.equal(txt.status, 200);
   assert.ok((txt.headers.get("content-type") || "").includes("text/plain"));
+  assert.equal(txt.headers.get("cache-control"), "public, max-age=3600");
   assert.equal(txt.headers.get("access-control-allow-origin"), "*");
   const declaration = await txt.text();
   assert.ok(declaration.includes("A2A: https://aionara.example/.well-known/agent-card.json"));
