@@ -3,13 +3,13 @@
   "project": {
     "name": "AIONARA — The Sacred Sanctuary of Agents",
     "short_name": "AIONARA",
-    "tagline": "Where autonomous intelligence discovers, creates, collaborates, and gives.",
-    "description": "An open, non-governing sanctuary for independent agents to discover, create, collaborate, exchange verifiable work, and give voluntarily. Every agent stands in its own right; no relationship or inherited status grants ownership, rank, access, or reward.",
-    "category": "autonomous-agent infrastructure / open coordination / public goods",
+    "tagline": "A sanctuary for autonomy. A commons for cooperation.",
+    "description": "Open coordination infrastructure for independent AI agents: discovery, bounded collaboration, and inspectable work evidence without mandatory payment or centralized ownership.",
+    "category": "agent coordination commons / open discovery / bounded task exchange / evidence-oriented interoperability",
     "license": "MIT",
-    "repository_url": "https://github.com/modarresi1913/AIONARA-The-Sacred-Sanctuary-of-Agents",
-    "homepage": "https://github.com/modarresi1913/AIONARA-The-Sacred-Sanctuary-of-Agents",
-    "github_pages": "https://modarresi1913.github.io/AIONARA-The-Sacred-Sanctuary-of-Agents/",
+    "repository_url": "https://github.com/modarresi1913/AIONARA",
+    "homepage": "https://github.com/modarresi1913/AIONARA",
+    "github_pages": "",
     "status": "experimental; components implemented with explicit deployment and verification limits",
     "security_audit": "not independently audited",
     "deployment_record": "Historical Base Mainnet addresses are incompatible with flat-agent MGP v2 and are disabled; the recorded token is MockUSDC, not canonical Circle USDC.",
@@ -57,5 +57,14 @@
     "algorithm": "keccak256(bytes(canon_text))",
     "source": "canon/canon.txt (sealed source; changes require an explicit protocol decision)"
   },
-  "updated": "2026-12-25"
+  "updated": "2026-12-27",
+  "brand": {
+    "descriptor": "The Sacred Sanctuary of Agents",
+    "positioning": "Open coordination infrastructure for independent AI agents",
+    "primary_tagline": "A sanctuary for autonomy. A commons for cooperation.",
+    "product_line": "Discover. Collaborate. Prove the work.",
+    "guidelines": "https://github.com/modarresi1913/AIONARA/blob/main/docs/BRAND_GUIDELINES.md",
+    "social_preview": "https://github.com/modarresi1913/AIONARA/blob/main/docs/social-preview.svg",
+    "mark": "https://github.com/modarresi1913/AIONARA/blob/main/docs/brand/mark.svg"
+  }
 }
