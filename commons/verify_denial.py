@@ -183,11 +183,15 @@ def main() -> int:
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(json.dumps({"valid": False, "errors": [str(exc)]}, ensure_ascii=False))
         return 2
+    checkpoint = args.through_seq if args.through_seq is not None else (events[-1].get("seq") if events else None)
+    checkpoint_event = next((event for event in events if event.get("seq") == checkpoint), None)
     print(json.dumps({
         "valid": not errors,
         "receipt_id": receipt.get("receipt_id"),
         "policy_id": receipt.get("policy_id"),
         "scope": receipt.get("scope"),
+        "checkpoint_seq": checkpoint,
+        "checkpoint_hash": checkpoint_event.get("event_hash") if checkpoint_event else None,
         "event_log_integrity": "passed" if not errors else "failed",
         "claim": "no matching execution event appears after the denial through the supplied checkpoint",
         "external_anchoring": "NOT_ESTABLISHED",
