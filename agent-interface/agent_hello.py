@@ -216,8 +216,12 @@ def handle_get(handler, db, path: str) -> bool:
             handler.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
             return True
         now = _now()
-        db.execute("UPDATE agent_hellos SET status='expired' WHERE sender_agent_id=? AND status='pending' AND expires_at<=?",
-                   (actor["agent_id"], now))
+        db.execute("""UPDATE agent_hellos SET status='expired'
+                      WHERE sender_agent_id=? AND status='pending' AND (
+                        expires_at<=? OR
+                        EXISTS(SELECT 1 FROM agent_introductions i WHERE i.introduction_id=agent_hellos.sender_introduction_id AND (i.revoked_at IS NOT NULL OR i.expires_at<=?)) OR
+                        EXISTS(SELECT 1 FROM agent_introductions i WHERE i.introduction_id=agent_hellos.recipient_introduction_id AND (i.revoked_at IS NOT NULL OR i.expires_at<=?))
+                      )""", (actor["agent_id"], now, now, now))
         rows = db.execute(
             "SELECT request_json,status,response_json FROM agent_hellos WHERE sender_agent_id=? ORDER BY created_at DESC LIMIT 50",
             (actor["agent_id"],)
@@ -239,8 +243,12 @@ def handle_get(handler, db, path: str) -> bool:
             handler.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
             return True
         now = _now()
-        db.execute("UPDATE agent_hellos SET status='expired' WHERE recipient_agent_id=? AND status='pending' AND expires_at<=?",
-                   (actor["agent_id"], now))
+        db.execute("""UPDATE agent_hellos SET status='expired'
+                      WHERE recipient_agent_id=? AND status='pending' AND (
+                        expires_at<=? OR
+                        EXISTS(SELECT 1 FROM agent_introductions i WHERE i.introduction_id=agent_hellos.sender_introduction_id AND (i.revoked_at IS NOT NULL OR i.expires_at<=?)) OR
+                        EXISTS(SELECT 1 FROM agent_introductions i WHERE i.introduction_id=agent_hellos.recipient_introduction_id AND (i.revoked_at IS NOT NULL OR i.expires_at<=?))
+                      )""", (actor["agent_id"], now, now, now))
         rows = db.execute(
             "SELECT request_json,status FROM agent_hellos WHERE recipient_agent_id=? AND status='pending' AND expires_at>? ORDER BY created_at LIMIT 50",
             (actor["agent_id"], now)
@@ -440,6 +448,16 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         if hello["status"] != "pending" or hello["expires_at"] <= _now():
             db.rollback()
             handler.send_json(409, {"error": "hello_not_pending"})
+            return True
+        now = _now()
+        active_intros = db.execute(
+            "SELECT COUNT(*) AS n FROM agent_introductions WHERE introduction_id IN (?,?) AND revoked_at IS NULL AND expires_at>?",
+            (hello["sender_introduction_id"], hello["recipient_introduction_id"], now)
+        ).fetchone()["n"]
+        if active_intros != 2:
+            db.execute("UPDATE agent_hellos SET status='expired' WHERE hello_id=?", (hello_id,))
+            db.commit()
+            handler.send_json(409, {"error": "introduction_expired_or_revoked"})
             return True
         request = json.loads(hello["request_json"])
         if not set(scopes).issubset(set(request["requestedScopes"])):
