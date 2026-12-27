@@ -1,5 +1,7 @@
 """End-to-end tests for consent-scoped agent introductions in COMMONS."""
 import json
+import sqlite3
+import time
 import sys
 import threading
 import unittest
@@ -198,6 +200,32 @@ class AgentHelloRuntimeTests(unittest.TestCase):
         self.assertEqual(self.call("GET", "/v1/runtime/introductions")[1]["introductions"], [])
         self.assertEqual(self.call("GET", f"/v1/runtime/hellos/{request['helloId']}/disclosure",
                                    token=self.alice["token"])[0], 404)
+
+    def test_expired_introduction_cannot_receive_consent(self):
+        alice_intro = self.intro("Alice")
+        bob_intro = self.intro("Bob", {"contactEndpoint": "https://bob.example/agent"})
+        request = self.hello(alice_intro, bob_intro, ["contact_endpoint"])
+        with sqlite3.connect(self.db_path) as db:
+            db.execute("UPDATE agent_introductions SET expires_at=? WHERE introduction_id=?",
+                       (int(time.time()) - 1, bob_intro["introductionId"]))
+        status, result = self.call("POST", f"/v1/runtime/hellos/{request['helloId']}/respond",
+                                   {"decision": "accepted", "grantedScopes": ["contact_endpoint"]},
+                                   self.bob["token"])
+        self.assertEqual(status, 409)
+        self.assertEqual(result["error"], "introduction_expired_or_revoked")
+
+    def test_session_expiry_unpublishes_introduction(self):
+        bob_intro = self.intro("Bob", {"contactEndpoint": "https://bob.example/agent"})
+        with sqlite3.connect(self.db_path) as db:
+            db.execute("UPDATE agents SET expires_at=? WHERE agent_id=?",
+                       (int(time.time()) - 1, self.bob["id"]))
+        status, result = self.call("POST", "/v1/runtime/tasks",
+                                   {"title": "Must fail", "description": "expired", "acceptance_criteria": ["deny"]},
+                                   self.bob["token"])
+        self.assertEqual(status, 401)
+        self.assertEqual(result["error"], "session expired")
+        public = self.call("GET", "/v1/runtime/introductions")[1]["introductions"]
+        self.assertFalse(any(item["introductionId"] == bob_intro["introductionId"] for item in public))
 
     def test_introduction_publication_requires_authentication(self):
         public = self._public_intro("Unauthenticated")
