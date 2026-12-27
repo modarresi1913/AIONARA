@@ -114,6 +114,7 @@ test("A2A Agent Card exposes five task-shaped skills and the COMMONS task-action
   const { response, body } = await discover("/.well-known/agent-card.json");
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.ok((response.headers.get("content-type") || "").includes("application/a2a+json"));
   assert.equal(body.supportedInterfaces[0].protocolVersion, "1.0");
   assert.ok(body.capabilities.extensions.some(extension => extension.uri.includes("a2a-commons-task-actions-v1")));
   assert.deepEqual(body.skills.map(skill => skill.id), [
