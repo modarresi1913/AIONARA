@@ -37,10 +37,10 @@ assert.equal(health.status, "ok");
 // Wait for the new capability surface, not merely a healthy response from the previous version.
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let discoveryReady = false;
-for (let attempt = 0; attempt < 60 && !discoveryReady; attempt++) {
+for (let attempt = 0; attempt < 45 && !discoveryReady; attempt++) {
   try {
     const [agentsResponse, cardResponse] = await Promise.all([
-      fetch(base + "/agents.json", { signal: AbortSignal.timeout(5000) }),
+      fetch(base + "/agents.json", { signal: AbortSignal.timeout(2000) }),
       fetch(base + "/.well-known/agent-card.json", { signal: AbortSignal.timeout(5000) })
     ]);
     if (agentsResponse.ok && cardResponse.ok) {
@@ -51,7 +51,7 @@ for (let attempt = 0; attempt < 60 && !discoveryReady; attempt++) {
   } catch { /* deployment may still be propagating */ }
   if (!discoveryReady) await delay(2000);
 }
-assert.ok(discoveryReady, "Cloudflare deployment did not publish the matchmaking skill within 120 seconds");
+assert.ok(discoveryReady, "Cloudflare deployment did not publish the matchmaking skill within 90 seconds");
 
 // Agent discovery must be executable, CORS-readable, and aligned with the live Agent Card.
 const robotsResponse = await fetch(base + "/robots.txt", { signal: AbortSignal.timeout(20000) });
