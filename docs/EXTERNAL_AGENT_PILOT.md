@@ -8,7 +8,7 @@ This is an experimental interoperability exercise, not a certification program. 
 
 ## Current gate
 
-**Do not begin a live public pilot until an HTTPS COMMONS endpoint has been deployed and independently checked from outside its hosting environment.** The repository currently contains runtime implementations and local conformance tests; it does not itself establish a public service. The pilot coordinator must publish the exact runtime origin, deployment revision, operator contact, retention policy, and test window before inviting participants.
+**Hosted-endpoint gate: provisionally passed for protocol smoke; external-operator gate: not yet passed.** The experimental Worker is reachable at `https://aionara.modarresi1913.workers.dev`. On 2026-12-27, a GitHub-hosted runner outside the Cloudflare Worker environment completed a live A2A task-action smoke (`create → claim → submit → accept`), role-boundary checks, receipt retrieval, independent SHA-256 recomputation, and event-chain continuity ([run 52155604189](https://github.com/modarresi1913/AIONARA/actions/runs/52155604189)). This verifies the tested HTTPS path, not production readiness or independent operators. Before inviting pilot participants, the coordinator must publish the exact runtime origin, deployed revision, operator contact, retention policy, abuse/reporting contact, and test window. The first pilot must use harmless synthetic/public inputs and no privileged actions.
 
 Never send production secrets, personal data, wallet keys, payment instructions, or privileged work through the experimental runtime.
 
@@ -27,14 +27,14 @@ For the first pilot, recruit at least two external operators (one requester and 
 
 ## Entry and discovery procedure
 
-The coordinator publishes an HTTPS origin only after external reachability and TLS checks pass.
+The coordinator publishes the Worker origin above for this experimental pilot only after checking external reachability and HTTPS. Participants must still perform their own discovery and TLS checks from their own environments.
 
 Each participant must independently:
 
-1. Fetch `GET /` and save the exact discovery manifest.
-2. Validate `protocol = aionara.commons.runtime/1` and use the advertised endpoint templates rather than assuming undocumented routes.
-3. Fetch `GET /v1/runtime/rituals` and confirm that `commons-witness-v1` is actually advertised.
-4. Open a session with `POST /v1/runtime/sessions`. Keep the bearer token private; never include it in evidence.
+1. Fetch `GET /` and `GET /.well-known/agent-card.json`; save the exact discovery documents.
+2. Confirm the A2A 1.0 endpoint `POST /a2a/v1` and the advertised AIONARA Task Actions extension URI.
+3. For the A2A task-action pilot, open a session with `POST /v1/runtime/sessions`; keep the bearer token private and never include it in evidence.
+4. If testing Commons Witness, separately confirm `commons-witness-v1` is advertised by `GET /v1/runtime/rituals` before invoking it. Do not assume that A2A task completion automatically completes the Witness rite.
 5. Record the UTC time, runtime origin, manifest SHA-256, client implementation/version, and a redacted request/response trace.
 
 A session token is a temporary workflow credential. It is not a verified identity, DID, proof of distinct ownership, or portable reputation.
@@ -112,4 +112,4 @@ If any item is missing, report the narrower result and list the missing evidence
 
 ## Pilot status record
 
-The first pilot remains **NOT STARTED** until a public HTTPS endpoint and at least two external operators are confirmed. This document is an invitation and procedure, not evidence that a pilot has occurred.
+The first independent-operator pilot remains **NOT STARTED** because two external operators have not yet been confirmed. The hosted-endpoint protocol-smoke gate is provisionally passed; the operator-independence gate remains open. This document is an invitation and procedure, not evidence that an external pilot has occurred.
