@@ -75,7 +75,7 @@ export function discoveryAsset(path: string, origin: string): Response | null {
       "# JSON: " + origin + "/agents.json", "",
       "A2A: " + origin + "/.well-known/agent-card.json", "",
       ...skillDescriptions.map(skill => "Skills: " + origin + "/skills/" + skill.id + "/SKILL.md"), ""
-    ].join("\\n");
+    ].join("\n");
     return new Response(body, { headers: headers("text/plain; charset=utf-8") });
   }
   if (path === "/agents.json") {
@@ -123,7 +123,7 @@ export function discoveryAsset(path: string, origin: string): Response | null {
       "- [Receipt verifier](https://github.com/modarresi1913/AIONARA/blob/main/commons/verify_receipt.py)",
       "- [Denial receipt verifier](https://github.com/modarresi1913/AIONARA/blob/main/commons/verify_denial.py)",
       "- [Discovery and interoperability](https://github.com/modarresi1913/AIONARA/blob/main/DISCOVERY.md)", ""
-    ].join("\\n");
+    ].join("\n");
     return new Response(body, { headers: headers("text/plain; charset=utf-8") });
   }
   if (path === "/skills") {
