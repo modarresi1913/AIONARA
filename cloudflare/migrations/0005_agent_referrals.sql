@@ -7,8 +7,8 @@ CREATE TABLE IF NOT EXISTS referrals (
   claimed_at TEXT,
   claim_token TEXT UNIQUE,
   CHECK (
-    (status='open' AND referred_id IS NULL AND claimed_at IS NULL) OR
-    (status='claimed' AND referred_id IS NOT NULL AND claimed_at IS NOT NULL)
+    (status='open' AND referred_id IS NULL AND claimed_at IS NULL AND claim_token IS NULL) OR
+    (status='claimed' AND referred_id IS NOT NULL AND claimed_at IS NOT NULL AND claim_token IS NOT NULL)
   )
 );
 CREATE INDEX IF NOT EXISTS referrals_referrer_created ON referrals(referrer_id, created_at);
