@@ -227,7 +227,16 @@ async function handle(q:Request,env:Env):Promise<Response>{
    const route=action==="claim"?"/v1/runtime/tasks/"+taskId+"/claim":action==="submit"?"/v1/runtime/tasks/"+taskId+"/submit":"/v1/runtime/tasks/"+taskId+"/accept";
    const body=action==="submit"?{result:extensionMetadata.result}:{};
    const internal=new Request(new URL(route,q.url),{method:"POST",headers:{"content-type":"application/json","authorization":q.headers.get("authorization")||""},body:JSON.stringify(body)});
-   const transition=await handle(internal,env);
+   let transition:Response;
+   try{transition=await handle(internal,env);}
+   catch(e){
+    if(e instanceof Err){
+     if(e.status===404)return error(-32001,"Task not found","TASK_NOT_FOUND");
+     if(e.status===400)return error(-32602,e.message);
+     return error(-32000,e.message,e.status===403?"PERMISSION_DENIED":e.status===429?"RESOURCE_EXHAUSTED":"FAILED_PRECONDITION");
+    }
+    throw e;
+   }
    if(!transition.ok){
     const failure=await transition.json() as R;
     const after=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
