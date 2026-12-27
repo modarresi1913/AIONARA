@@ -79,7 +79,7 @@
       "authorization_expiry_seconds": 3600
     }
   },
-  "status": "live_cloudflare_worker_agent_hello_and_read_only_a2a",
+  "status": "live_cloudflare_worker_agent_hello_and_commons_task_actions",
   "updated": "2026-12-28",
   "identity": {
     "name_meaning": "A project-defined sacred commitment to protect the conditions for independent intelligence to originate, create, learn, cooperate, and give while remaining autonomous; no historical or religious etymology is claimed.",
