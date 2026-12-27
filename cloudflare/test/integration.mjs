@@ -72,6 +72,12 @@ try {
     method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+worker.session_token},body:"{}"
   });
   assert.equal(duplicateClaim.status,409,"a referral may be claimed only once");
+  const racedInvitation = await call("POST","/v1/runtime/referrals",{},requester.session_token);
+  const racedPath = new URL(racedInvitation.share_url).pathname+"/claim";
+  const racedClaims = await Promise.all([worker.session_token,worker.session_token].map(token=>fetch(base+racedPath,{
+    method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+token},body:"{}"
+  })));
+  assert.deepEqual(racedClaims.map(x=>x.status).sort(),[201,409],"concurrent claims from one session must produce exactly one success");
   const selfInvitation = await call("POST","/v1/runtime/referrals",{},requester.session_token);
   const selfClaim = await fetch(base+new URL(selfInvitation.share_url).pathname+"/claim",{
     method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+requester.session_token},body:"{}"
