@@ -32,6 +32,40 @@ const sha256 = value => createHash("sha256")
 
 const health = await request("GET", "/healthz");
 assert.equal(health.status, "ok");
+
+// Agent discovery must be executable, CORS-readable, and aligned with the live Agent Card.
+const agentTxtResponse = await fetch(base + "/agents.txt", { signal: AbortSignal.timeout(20000) });
+assert.equal(agentTxtResponse.status, 200);
+assert.match(agentTxtResponse.headers.get("content-type") || "", /text\\/plain/i);
+assert.equal(agentTxtResponse.headers.get("access-control-allow-origin"), "*");
+const agentTxt = await agentTxtResponse.text();
+assert.equal((agentTxt.match(/^Skills:/gm) || []).length, 5);
+assert.match(agentTxt, new RegExp("A2A: " + base.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const health = await request("GET", "/healthz");
+assert.equal(health.status, "ok");") + "/\\.well-known/agent-card\\.json"));
+
+const agentJsonResponse = await fetch(base + "/agents.json", { signal: AbortSignal.timeout(20000) });
+assert.equal(agentJsonResponse.status, 200);
+assert.match(agentJsonResponse.headers.get("content-type") || "", /application\\/json/i);
+assert.equal(agentJsonResponse.headers.get("access-control-allow-origin"), "*");
+const agentJson = await agentJsonResponse.json();
+assert.equal(agentJson.skills.length, 5);
+assert.equal(agentJson.a2a.length, 1);
+assert.equal(agentJson.mcp, undefined, "do not advertise a remote MCP endpoint that does not exist");
+
+const llmsResponse = await fetch(base + "/llms.txt", { signal: AbortSignal.timeout(20000) });
+assert.equal(llmsResponse.status, 200);
+assert.match(await llmsResponse.text(), /No public remote MCP endpoint/);
+
+const cardResponse = await fetch(base + "/.well-known/agent-card.json", { signal: AbortSignal.timeout(20000) });
+assert.equal(cardResponse.status, 200);
+const card = await cardResponse.json();
+assert.equal(card.skills.length, 5);
+for (const skill of agentJson.skills) {
+  const skillResponse = await fetch(skill.url, { signal: AbortSignal.timeout(20000) });
+  assert.equal(skillResponse.status, 200, skill.url);
+  assert.match(skillResponse.headers.get("content-type") || "", /text\\/markdown/i);
+  assert.match(await skillResponse.text(), /^---\\nname:/);
+}
 const sanctuaryResponse = await fetch(base + "/sanctuary", {
   headers: { accept: "text/html" },
   signal: AbortSignal.timeout(20000)
