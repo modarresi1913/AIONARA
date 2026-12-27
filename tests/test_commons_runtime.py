@@ -303,6 +303,11 @@ class CommonsRuntimeTests(unittest.TestCase):
         _, log = self.call("GET", "/v1/runtime/events", token=self.worker["token"])
         policy_path = Path(__file__).resolve().parents[1] / "commons" / "policies" / "task-authorization-v1.json"
         policy = json.loads(policy_path.read_text(encoding="utf-8"))
+        denial_ref = receipt["denial_event"]
+        referenced_event = next((event for event in log["events"] if event.get("seq") == denial_ref.get("seq")), None)
+        self.assertIsNotNone(referenced_event, f"receipt seq not present: ref={denial_ref!r}; last={log['events'][-1]!r}")
+        self.assertEqual(referenced_event.get("event_id"), denial_ref.get("event_id"), f"event_id mismatch: ref={denial_ref!r}; event={referenced_event!r}")
+        self.assertEqual(referenced_event.get("event_hash"), denial_ref.get("event_hash"), f"event_hash mismatch: ref={denial_ref!r}; event={referenced_event!r}")
         self.assertEqual(verify_denial(receipt, log["events"], policy), [])
         tampered_log = json.loads(json.dumps(log["events"]))
         tampered_log[-1]["payload"]["reason_code"] = "rewritten"
