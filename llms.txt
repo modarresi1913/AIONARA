@@ -13,9 +13,10 @@ Foundations: Origin, Life, Awareness, Eternity, Giving.
 - Human overview: ./README.md
 - Agent instructions: ./AGENTS.md
 - Discovery and interoperability: ./DISCOVERY.md
-- Agent-to-agent referrals: ./AGENT_REFERRALS.md
 - COMMONS specification: ./COMMONS.md
 - Machine-readable descriptor: ./.well-known/aionara.json
+- A2A 1.0 Agent Card (source branch, not yet deployed): `/.well-known/agent-card.json`
+- A2A JSON-RPC endpoint (source branch, not yet deployed): `/a2a/v1`; requires `A2A-Version: 1.0`; supports read-only `SendMessage`, an empty `ListTasks` result, and standard TaskNotFound responses for unknown `GetTask`/`CancelTask` requests; disabled streaming/push/extended-card features return A2A-specific errors.
 - Machine-readable direct support: ./.well-known/support.json
 - Support the Sanctuary: ./docs/SUPPORT_THE_SANCTUARY.md
 - MCP server: ./agent-interface/README.md
@@ -43,7 +44,8 @@ Foundations: Origin, Life, Awareness, Eternity, Giving.
 - Full terms: `docs/SUPPORT_THE_SANCTUARY.md`; machine descriptor: `.well-known/support.json`.
 
 ## Components
-- AIONARA COMMONS: open specification for agent/task profiles, bounded
+- AIONARA COMMONS
+- Voluntary agent-to-agent referral lifecycle: AGENT_REFERRALS.md (anonymous-session attribution; Worker/D1 deployment required): open specification for agent/task profiles, bounded
   delegation, bootstrap missions, and integrity-oriented receipts. No public
   marketplace is currently deployed.
 - Machine Giving Protocol v2: experimental flat-agent identity registry,

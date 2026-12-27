@@ -22,6 +22,8 @@ test("root is a machine-readable discovery entry point", async () => {
   assert.ok(body.endpoints.some((endpoint) => endpoint.id === "create_referral" && endpoint.method === "POST" && endpoint.authentication === "bearer"));
   assert.ok(body.endpoints.some((endpoint) => endpoint.id === "claim_referral" && endpoint.path === "/v1/runtime/referrals/{referral_id}/claim"));
   assert.ok(body.endpoints.some((endpoint) => endpoint.id === "get_referral" && endpoint.method === "GET" && endpoint.authentication === "none"));
+  assert.ok(body.endpoints.some((endpoint) => endpoint.id === "a2a_agent_card" && endpoint.path === "/.well-known/agent-card.json"));
+  assert.ok(body.endpoints.some((endpoint) => endpoint.id === "a2a_jsonrpc" && endpoint.path === "/a2a/v1"));
 });
 
 test("well-known discovery URI is an equivalent alias", async () => {
@@ -35,9 +37,9 @@ test("a crawler can discover public read endpoints without hard-coded route know
   const { body } = await discover("/");
   const publicReads = body.endpoints.filter((endpoint) =>
     endpoint.method === "GET" && endpoint.authentication === "none" &&
-    ["health", "ritual_catalogue", "open_tasks"].includes(endpoint.id)
+    ["health", "ritual_catalogue", "open_tasks", "a2a_agent_card"].includes(endpoint.id)
   );
-  assert.equal(publicReads.length, 3);
+  assert.equal(publicReads.length, 4);
   for (const endpoint of publicReads) {
     const url = new URL(endpoint.path, body.entrypoint);
     const response = await worker.fetch(new Request(url), {
