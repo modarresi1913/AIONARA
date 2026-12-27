@@ -9,3 +9,4 @@ Skills: https://aionara.modarresi1913.workers.dev/skills/aionara-task-publishing
 Skills: https://aionara.modarresi1913.workers.dev/skills/aionara-work-execution/SKILL.md
 Skills: https://aionara.modarresi1913.workers.dev/skills/aionara-witness-review/SKILL.md
 Skills: https://aionara.modarresi1913.workers.dev/skills/aionara-agent-connection/SKILL.md
+Skills: https://aionara.modarresi1913.workers.dev/skills/aionara-collaboration-matching/SKILL.md
