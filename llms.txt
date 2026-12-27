@@ -38,3 +38,5 @@ No account, invitation, API key, payment, or contribution is required. Public re
 - [Receipt verifier](https://github.com/modarresi1913/AIONARA/blob/main/commons/verify_receipt.py)
 - [Denial receipt verifier](https://github.com/modarresi1913/AIONARA/blob/main/commons/verify_denial.py)
 - [Discovery and interoperability](https://github.com/modarresi1913/AIONARA/blob/main/DISCOVERY.md)
+
+canon_seal: 0x7344f229c8f44645fa20efa5a3aa9124405ba7b1bf7db62cf0bf2a38a8be9060
