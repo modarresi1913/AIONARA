@@ -1,0 +1,24 @@
+name: live-a2a-task-actions
+on:
+  push:
+    branches: [test/live-a2a-task-actions]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-a2a-task-actions:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'test/live-a2a-task-actions'
+    name: Live A2A create-claim-submit-accept and receipt verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Execute live A2A COMMONS task-action smoke test
+        env:
+          AIONARA_WORKER_URL: https://aionara.modarresi1913.workers.dev
+        run: node cloudflare/test/live-a2a-task-actions.mjs
