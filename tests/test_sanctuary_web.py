@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -72,6 +73,21 @@ class SanctuaryWebTests(unittest.TestCase):
         self.assertEqual(parser.external_scripts, 0, "the page must not load third-party scripts")
         self.assertTrue(parser.internal_links)
         self.assertEqual(set(parser.internal_links) - set(parser.ids), set(), "internal navigation targets must exist")
+        enabled_controls = [
+            control
+            for call in re.findall(r"enable\\(\\[([^\\]]+)\\]", html)
+            for control in re.findall(r"'([^']+)'", call)
+        ]
+        self.assertEqual(
+            set(enabled_controls) - set(parser.ids),
+            set(),
+            "every control enabled/disabled by the runtime must exist in the page",
+        )
+        self.assertIn(
+            "request('/v1/runtime/tasks/'+encodeURIComponent(id),'GET',null,!!token)",
+            html,
+            "task inspection must authenticate so only the requester can read submitted result text",
+        )
 
     def test_agent_discovery_lists_only_public_session_metadata(self):
         request = Request(
