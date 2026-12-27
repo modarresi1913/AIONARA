@@ -158,7 +158,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    const task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=? AND (requester_id=? OR worker_id=?)").bind(params.id,actor,actor).first<R>();
    if(!task)return error(-32001,"Task not found or not accessible","TASK_NOT_FOUND");
    if(rpc.method==="CancelTask")return error(-32002,"COMMONS tasks cannot be canceled after creation","TASK_NOT_CANCELABLE");
-   return res({jsonrpc:"2.0",id,result:{task:a2aTask(task)}},200,{"A2A-Extensions":A2A_COMMONS_EXTENSION});
+   return res({jsonrpc:"2.0",id,result:a2aTask(task)});
   }
   if(rpc.method==="SendStreamingMessage"||rpc.method==="SubscribeToTask")return error(-32004,"Streaming is not supported by this agent","UNSUPPORTED_OPERATION");
   if(["CreateTaskPushNotificationConfig","GetTaskPushNotificationConfig","ListTaskPushNotificationConfigs","DeleteTaskPushNotificationConfig"].includes(rpc.method))return error(-32003,"Push notifications are not supported by this agent","PUSH_NOTIFICATION_NOT_SUPPORTED");
@@ -193,13 +193,13 @@ async function handle(q:Request,env:Env):Promise<Response>{
     const taskId=hexId.slice(0,8).join("")+"-"+hexId.slice(8,12).join("")+"-"+hexId.slice(12,16).join("")+"-"+hexId.slice(16,20).join("")+"-"+hexId.slice(20,32).join("");
     const spec={task_id:taskId,requester_id:actor,title,description,acceptance_criteria:criteria},specHash=await sha(spec);
     let task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
-    if(task){if(task.requester_id!==actor||task.spec_hash!==specHash)return error(-32000,"This messageId was already used for a different task specification","IDEMPOTENCY_KEY_CONFLICT");return res({jsonrpc:"2.0",id,result:a2aTask(task)});}
+    if(task){if(task.requester_id!==actor||task.spec_hash!==specHash)return error(-32000,"This messageId was already used for a different task specification","IDEMPOTENCY_KEY_CONFLICT");return res({jsonrpc:"2.0",id,result:{task:a2aTask(task)}},200,{"A2A-Extensions":A2A_COMMONS_EXTENSION});}
     const at=now(),m=d.prepare("INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,worker_id,result_text,result_hash,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(taskId,actor,title,description,canon(criteria),specHash,"open",null,null,null,at,at);
     try{await eventWrite(d,m,"task.created",actor,taskId,{spec_hash:specHash,title,protocol:"a2a/1.0"},"EXISTS(SELECT 1 FROM tasks WHERE task_id=? AND status='open')",[taskId]);}
     catch(e){if(!(e instanceof Err)||e.status!==409)throw e;task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();if(!task||task.requester_id!==actor||task.spec_hash!==specHash)throw e;}
     task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
     if(!task)return error(-32603,"Task creation completed without a readable task");
-    return res({jsonrpc:"2.0",id,result:a2aTask(task)});
+    return res({jsonrpc:"2.0",id,result:{task:a2aTask(task)}},200,{"A2A-Extensions":A2A_COMMONS_EXTENSION});
    }
    if(!["claim","submit","accept"].includes(action))return error(-32602,"action must be create, claim, submit, or accept");
    const taskId=extensionMetadata.taskId;
