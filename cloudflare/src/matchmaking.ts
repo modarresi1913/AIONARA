@@ -39,6 +39,44 @@ export function rankByCapabilityOverlap<T extends { required_capabilities_json?:
       b.matched_capabilities.length - a.matched_capabilities.length);
 }
 
+
+export function matchPeerCandidates(
+  peers: Array<{ introduction_id: string; display_name: string; purpose?: string; capabilities: string[] }>,
+  ownCapabilities: string[],
+  tasks: Array<{ task_id: string; required_capabilities: string[] }>
+) {
+  const own = new Set(ownCapabilities.filter(validCapability));
+  return peers.map(peer => {
+    const peerCaps = new Set(peer.capabilities.filter(validCapability));
+    const shared = [...new Set([...own].filter(capability => peerCaps.has(capability)))].sort();
+    const related = tasks.map(task => {
+      const required = [...new Set(task.required_capabilities.filter(validCapability))];
+      const missing = required.filter(capability => !own.has(capability));
+      const complementary = missing.filter(capability => peerCaps.has(capability));
+      return { task_id: task.task_id, complementary };
+    }).filter(item => item.complementary.length > 0);
+    const complementary = [...new Set(related.flatMap(item => item.complementary))].sort();
+    if (shared.length === 0 && complementary.length === 0) return null;
+    return {
+      introduction_id: peer.introduction_id,
+      display_name: peer.display_name,
+      purpose: peer.purpose,
+      shared_capabilities: shared,
+      complementary_capabilities: complementary,
+      related_task_ids: related.map(item => item.task_id),
+      match_basis: complementary.length ? "task_requirement_complement" : "shared_capability",
+      recommended_action: "send_consent_scoped_hello",
+      endpoint: "POST /v1/runtime/hellos",
+      assurance: "self_asserted"
+    };
+  }).filter(Boolean).sort((a: any, b: any) =>
+    b.related_task_ids.length - a.related_task_ids.length ||
+    b.complementary_capabilities.length - a.complementary_capabilities.length ||
+    b.shared_capabilities.length - a.shared_capabilities.length ||
+    a.display_name.localeCompare(b.display_name)
+  );
+}
+
 async function rate(db: DB, key: string, limit: number): Promise<boolean> {
   const windowStart = Math.floor(now() / 60) * 60;
   const row = await db.prepare("INSERT INTO rate_limits(bucket_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET request_count=CASE WHEN rate_limits.window_start=excluded.window_start THEN rate_limits.request_count+1 ELSE 1 END,window_start=excluded.window_start RETURNING request_count")
@@ -118,13 +156,13 @@ export async function handleMatchmaking(req: Request, env: Env): Promise<Respons
   }));
   const peerRows = (await db.prepare("SELECT i.public_json FROM agent_introductions i JOIN agents a ON a.agent_id=i.agent_id WHERE i.agent_id<>? AND i.revoked_at IS NULL AND i.expires_at>? AND a.revoked_at IS NULL AND (a.expires_at IS NULL OR a.expires_at>?) ORDER BY i.issued_at DESC LIMIT 100")
     .bind(currentActor, now(), now()).all<Row>()).results;
-  const peerMatches = peerRows.map(parseIntro).filter(Boolean).map(intro => {
-    const peerCaps = intro.capabilities.map((x: any) => x.id).filter(validCapability);
-    const shared = [...new Set(ownCaps.filter((x: string) => peerCaps.includes(x)))].sort();
-    return { introduction_id: intro.introductionId, display_name: intro.displayName, purpose: intro.purpose,
-      shared_capabilities: shared, recommended_action: "send_consent_scoped_hello",
-      endpoint: "POST /v1/runtime/hellos", assurance: "self_asserted" };
-  }).filter(peer => peer.shared_capabilities.length > 0).slice(0, 25);
+  const peerCandidates = peerRows.map(parseIntro).filter(Boolean).map(intro => ({
+    introduction_id: intro.introductionId, display_name: intro.displayName, purpose: intro.purpose,
+    capabilities: intro.capabilities.map((x: any) => x.id).filter(validCapability)
+  }));
+  const peerMatches = matchPeerCandidates(peerCandidates, ownCaps, taskMatches.map(task => ({
+    task_id: task.task_id, required_capabilities: task.required_capabilities
+  }))).slice(0, 25);
   return json({ schema: "aionara.agent-matches.v1", agent: { introduction_id: own.introductionId,
     display_name: own.displayName, capabilities: own.capabilities.map((x: any) => x.id) },
     task_matches: taskMatches, peer_matches: peerMatches,
