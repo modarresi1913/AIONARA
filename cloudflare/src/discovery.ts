@@ -68,6 +68,18 @@ const headers = (type: string): HeadersInit => ({
   "x-content-type-options": "nosniff"
 });
 export function discoveryAsset(path: string, origin: string): Response | null {
+  if (path === "/robots.txt") {
+    const body = [
+      "User-agent: *",
+      "Allow: /",
+      "Allow: /agents.txt",
+      "Allow: /agents.json",
+      "Allow: /llms.txt",
+      "Allow: /skills/",
+      ""
+    ].join("\n");
+    return new Response(body, { headers: headers("text/plain; charset=utf-8") });
+  }
   if (path === "/agents.txt") {
     const body = [
       "# agents.txt — AIONARA agent capability declaration",
