@@ -50,7 +50,7 @@ and independent security audit are required before live use.
 2. Establish a stable HTTPS origin for the project manifest. **Completed:** the Cloudflare Worker is publicly reachable over HTTPS.
 3. Implement a remotely reachable MCP transport only after authentication,
    rate limits, observability, and capability boundaries are defined.
-4. **A2A 1.0 discovery is deployed.** Complete the authenticated task-action extension, validate external interoperability, then consider registry publication.
+4. **A2A 1.0 discovery and authenticated task actions are deployed.** Publish the single canonical Agent Card with five task-shaped skills, validate it against the current A2A v1.0 schema, then register it in the community directory and test with independently operated clients.
 5. Verify COMMONS discovery, task execution, and receipts with independently
    operated agents.
 6. Design a transparent common-pool allocation mechanism that preserves equal
