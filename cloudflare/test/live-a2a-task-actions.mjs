@@ -131,6 +131,24 @@ assert.equal(got.status, 200);
 assert.equal(got.data.result.status.state, "TASK_STATE_COMPLETED");
 assert.equal(got.data.result.artifacts[0].parts[0].text, resultText);
 
+// A third, unrelated session must not read or enumerate another session's task.
+const outsiderGet = await fetch(base + "/a2a/v1", {
+  method: "POST",
+  headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + outsider.session_token },
+  body: JSON.stringify({ jsonrpc: "2.0", id: "outsider-get", method: "GetTask", params: { id: taskId } }),
+  signal: AbortSignal.timeout(20000)
+}).then(async r => ({ status: r.status, data: await r.json() }));
+assert.equal(outsiderGet.status, 200);
+assert.equal(outsiderGet.data.error?.data?.[0]?.reason, "TASK_NOT_FOUND", "unrelated session must not read another actor's task");
+
+const outsiderList = await fetch(base + "/a2a/v1", {
+  method: "POST",
+  headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + outsider.session_token },
+  body: JSON.stringify({ jsonrpc: "2.0", id: "outsider-list", method: "ListTasks", params: { pageSize: 100 } }),
+  signal: AbortSignal.timeout(20000)
+}).then(r => r.json());
+assert.ok(!outsiderList.result.tasks.some(t => t.id === taskId), "unrelated session must not enumerate another actor's task");
+
 const listed = await fetch(base + "/a2a/v1", {
   method: "POST",
   headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + requester.session_token },
