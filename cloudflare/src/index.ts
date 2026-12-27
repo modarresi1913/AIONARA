@@ -154,6 +154,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    if(rpc.method==="GetTask"&&params.historyLength!==undefined&&(!Number.isInteger(params.historyLength)||params.historyLength<0))return error(-32602,"historyLength must be a non-negative integer");
    const actor=await taskActor();
    if(!actor)return error(-32000,"Bearer session token required for A2A task access","AUTHENTICATION_REQUIRED");
+   if(!await allowRequest(d,"actor:"+actor,60))return error(-32000,"Authenticated A2A task-read rate limit exceeded","RESOURCE_EXHAUSTED");
    const task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=? AND (requester_id=? OR worker_id=?)").bind(params.id,actor,actor).first<R>();
    if(!task)return error(-32001,"Task not found or not accessible","TASK_NOT_FOUND");
    if(rpc.method==="CancelTask")return error(-32002,"COMMONS tasks cannot be canceled after creation","TASK_NOT_CANCELABLE");
