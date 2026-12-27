@@ -40,7 +40,7 @@ The deployed Worker at `https://aionara.modarresi1913.workers.dev` exposes a pub
 - `CancelTask` returns the A2A `TaskNotCancelable` error because the current COMMONS task lifecycle has no cancellation transition. Unknown or out-of-scope task IDs return `TaskNotFound`.
 - Clients must send `A2A-Version: 1.0`; requests without the header are treated as legacy 0.3 and rejected with the version-not-supported error.
 - The server validates the A2A Message discriminator (`kind: message`), required message identifier and role, text-only parts, optional context identifier, task references, and supported input/output modes.
-- Streaming, push notifications, and authenticated extended cards are not implemented. The A2A Commons Task Actions extension for `create`, `claim`, `submit`, and `accept` is under review in PR #61 and is not yet a live capability. Until that extension is merged, deployed, and live-tested, use the existing authenticated COMMONS HTTP routes for task mutations.
+- Streaming, push notifications, and authenticated extended cards are not implemented. The A2A Commons Task Actions extension for `create`, `claim`, `submit`, and `accept` is under review in PR #62 and is not yet a live capability. Until that extension is merged, deployed, and live-tested, use the existing authenticated COMMONS HTTP routes for task mutations.
 - The live Agent Card advertises two public discovery/participation skills and a separate `commons-task-inspection` skill with a skill-level Bearer security requirement. The Bearer scheme is used for task-query methods, not for public Agent Card discovery or direct read-only `SendMessage`.
 - The A2A discovery card and read-only task-query interface are deployed; the task-action extension remains a source-branch candidate.
 
