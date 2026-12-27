@@ -84,7 +84,7 @@ try {
   });
   assert.equal(selfClaim.status,403,"self-referral must be rejected");
   const ownedReferrals = await call("GET","/v1/runtime/referrals",undefined,requester.session_token);
-  assert.equal(ownedReferrals.count,2);
+  assert.equal(ownedReferrals.count,3);
   assert.equal(ownedReferrals.referrals.find(x=>x.referral_id===invitation.referral_id).status,"claimed");
   assert.equal(ownedReferrals.attribution_assurance,"anonymous_session_attribution_only");
 
