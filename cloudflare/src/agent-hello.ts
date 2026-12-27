@@ -5,6 +5,7 @@ interface HelloEnv { DB: HelloDB; }
 const HELLO_SCHEMA="aionara.agent-hello.v1";
 const HELLO_SCOPES=["basic_profile","contact_endpoint","capability_evidence"];
 const helloNow=()=>Math.floor(Date.now()/1000);
+const helloIso=(n:number)=>new Date(n*1000).toISOString();
 const helloJson=(v:unknown)=>new Response(JSON.stringify(v),{headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer"}});
 const helloErr=(status:number,error:string)=>helloJsonStatus({error},status);
 function helloJsonStatus(v:unknown,status:number){return new Response(JSON.stringify(v),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer"}});}
