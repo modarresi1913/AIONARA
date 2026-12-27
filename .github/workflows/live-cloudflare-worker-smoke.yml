@@ -22,3 +22,5 @@ jobs:
         env:
           AIONARA_WORKER_URL: https://aionara.modarresi1913.workers.dev
         run: node cloudflare/test/live-worker-smoke.mjs
+      - name: Validate deployed A2A 1.0 Agent Card and HTTP hygiene
+        run: npx --yes @a2aregistry/validate@1.0.0 https://aionara.modarresi1913.workers.dev/.well-known/agent-card.json --check-all
