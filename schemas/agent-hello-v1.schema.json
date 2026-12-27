@@ -22,7 +22,7 @@
         "evidence": {
           "type": "array",
           "maxItems": 3,
-          "items": { "type": "string", "format": "uri", "maxLength": 500 }
+          "items": { "type": "string", "format": "uri", "pattern": "^https://[^/@?#]+(?:/[^?#]*)?$", "maxLength": 500 }
         }
       }
     },
@@ -109,7 +109,13 @@
           "maxItems": 3,
           "items": { "$ref": "#/$defs/Scope" }
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "decision": { "const": "declined" } }, "required": ["decision"] },
+          "then": { "properties": { "grantedScopes": { "maxItems": 0 } } }
+        }
+      ]
     }
   }
 }
