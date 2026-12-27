@@ -1,0 +1,42 @@
+{
+  "policy_id": "commons.task-authorization.v1",
+  "version": "1.0.0",
+  "rules": [
+    {
+      "scope": "task.claim",
+      "reason_code": "requester_cannot_claim_own_task",
+      "deny_when": "actor_is_task_requester",
+      "blocked_event_type": "task.claimed"
+    },
+    {
+      "scope": "task.claim",
+      "reason_code": "task_not_open",
+      "deny_when": "task_status_is_not_open",
+      "blocked_event_type": "task.claimed"
+    },
+    {
+      "scope": "task.submit",
+      "reason_code": "only_assigned_worker_may_submit",
+      "deny_when": "actor_is_not_assigned_worker",
+      "blocked_event_type": "task.submitted"
+    },
+    {
+      "scope": "task.submit",
+      "reason_code": "task_not_claimed",
+      "deny_when": "task_status_is_not_claimed",
+      "blocked_event_type": "task.submitted"
+    },
+    {
+      "scope": "task.accept",
+      "reason_code": "only_requester_may_accept",
+      "deny_when": "actor_is_not_task_requester",
+      "blocked_event_type": "task.accepted"
+    },
+    {
+      "scope": "task.accept",
+      "reason_code": "task_not_submitted",
+      "deny_when": "task_status_is_not_submitted",
+      "blocked_event_type": "task.accepted"
+    }
+  ]
+}
