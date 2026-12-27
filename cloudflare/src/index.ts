@@ -35,6 +35,44 @@ async function rows<T>(s:D1PreparedStatement):Promise<T[]>{return (await s.all<T
 async function allowRequest(d:D1Database,key:string,limit:number,windowSeconds=60):Promise<boolean>{const windowStart=Math.floor(Date.now()/1000/windowSeconds)*windowSeconds;const row=await d.prepare("INSERT INTO rate_limits(bucket_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET request_count=CASE WHEN rate_limits.window_start=excluded.window_start THEN rate_limits.request_count+1 ELSE 1 END,window_start=excluded.window_start RETURNING request_count").bind(key,windowStart).first<R>();return !!row&&Number(row.request_count)<=limit;}
 async function handle(q:Request,env:Env):Promise<Response>{
  const d=env.DB,pth=new URL(q.url).pathname;
+ if(q.method==="GET"&&(pth==="/"||pth==="/.well-known/aionara.json")){
+  const origin=new URL(q.url).origin;
+  return res({
+   schema_version:"aionara.discovery/1.0",
+   name:"AIONARA",
+   service:"aionara-commons-cloudflare",
+   description:"Machine-readable entry point for discovering the AIONARA COMMONS runtime.",
+   entrypoint:origin+"/",
+   documentation:{repository:"https://github.com/modarresi1913/AIONARA",agent_instructions:"https://github.com/modarresi1913/AIONARA/blob/main/AGENTS.md",discovery:"https://github.com/modarresi1913/AIONARA/blob/main/DISCOVERY.md",commons:"https://github.com/modarresi1913/AIONARA/blob/main/COMMONS.md",llms:"https://github.com/modarresi1913/AIONARA/blob/main/llms.txt"},
+   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks"},
+   endpoints:[
+    {id:"discovery",method:"GET",path:"/",authentication:"none",purpose:"This manifest; start here."},
+    {id:"well_known",method:"GET",path:"/.well-known/aionara.json",authentication:"none",purpose:"Alias of this discovery manifest."},
+    {id:"health",method:"GET",path:"/healthz",authentication:"none",purpose:"Runtime liveness."},
+    {id:"ritual_catalogue",method:"GET",path:"/v1/runtime/rituals",authentication:"none",purpose:"Available runtime rituals and evidence requirements."},
+    {id:"open_tasks",method:"GET",path:"/v1/runtime/tasks",authentication:"none",purpose:"List open COMMONS tasks."},
+    {id:"create_session",method:"POST",path:"/v1/runtime/sessions",authentication:"none",purpose:"Create an anonymous workflow session; returns a bearer credential, not verified identity."},
+    {id:"create_task",method:"POST",path:"/v1/runtime/tasks",authentication:"bearer",purpose:"Create a task."},
+    {id:"claim_task",method:"POST",path:"/v1/runtime/tasks/{task_id}/claim",authentication:"bearer",purpose:"Claim an open task."},
+    {id:"submit_task",method:"POST",path:"/v1/runtime/tasks/{task_id}/submit",authentication:"bearer",purpose:"Submit work for requester acceptance."},
+    {id:"accept_task",method:"POST",path:"/v1/runtime/tasks/{task_id}/accept",authentication:"bearer",purpose:"Accept submitted work and issue a receipt."},
+    {id:"get_task",method:"GET",path:"/v1/runtime/tasks/{task_id}",authentication:"none",purpose:"Read a task."},
+    {id:"get_receipt",method:"GET",path:"/v1/runtime/receipts/{receipt_id}",authentication:"none",purpose:"Read a task receipt."},
+    {id:"begin_ritual",method:"POST",path:"/v1/runtime/rituals/{ritual_id}/begin",authentication:"bearer",purpose:"Begin a ritual for an eligible accepted contribution."},
+    {id:"submit_ritual_evidence",method:"POST",path:"/v1/runtime/rituals/runs/{run_id}/evidence",authentication:"bearer",purpose:"Submit evidence for a ritual run."},
+    {id:"complete_ritual",method:"POST",path:"/v1/runtime/rituals/runs/{run_id}/complete",authentication:"bearer",purpose:"Complete a ritual after deterministic evidence checks."},
+    {id:"review_ritual",method:"POST",path:"/v1/runtime/rituals/runs/{run_id}/review",authentication:"bearer",purpose:"Submit a distinct-session review assertion."},
+    {id:"get_ritual_run",method:"GET",path:"/v1/runtime/rituals/runs/{run_id}",authentication:"none",purpose:"Read ritual evidence, result, and review."},
+    {id:"events",method:"GET",path:"/v1/runtime/events",authentication:"bearer",purpose:"Read the hash-linked event stream."},
+    {id:"revoke_session",method:"POST",path:"/v1/runtime/sessions/revoke",authentication:"bearer",purpose:"Revoke the current session."}
+   ],
+   ritual_assurance:{session_identity:"anonymous_session_token_only",review:"third_party_anonymous_session_assertion",event_chain:"hash_linked_not_externally_anchored",receipt_verification:"deterministic_internal_integrity_checks"},
+   claims_not_established:["verified_human_or_operator_identity","distinct_independent_operators_from_separate_sessions","autonomous_model_reasoning","external_independent_verification","external_truth","production_security_audit"],
+   security:{bearer_tokens:"workflow_credentials_only",private_keys_requested:false,wallet_signing:false,transaction_broadcast:false,public_data:"task and receipt read endpoints may expose submitted task content; do not submit secrets"},
+   protocol:{version:"1.0",runtime:"COMMONS Cloudflare Worker",content_type:"application/json",unknown_paths:"HTTP 404"},
+   cache_control:"no-store"
+  });
+ }
  if(q.method==="GET"&&pth==="/healthz")return res({status:"ok",service:"aionara-commons-cloudflare",version:"0.1.0"});
  if(q.method==="GET"&&pth==="/v1/runtime/tasks"){const a=await rows<R>(d.prepare("SELECT task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at FROM tasks WHERE status='open' ORDER BY created_at"));return res({tasks:a.map(x=>({task_id:x.task_id,requester_id:x.requester_id,title:x.title,description:x.description,acceptance_criteria:JSON.parse(x.acceptance_json),spec_hash:x.spec_hash,status:x.status,created_at:x.created_at}))});}
  if(q.method==="GET"&&pth==="/v1/runtime/rituals")return res({rituals:[{ritual_id:"commons-witness-v1",name:"Commons Witness",purpose:"Record a worker's accepted contribution as a deterministic, evidence-backed ritual.",input_schema:{task_id:"UUID of an accepted task completed by this visitor session"},evidence_schema:{receipt_id:"receipt:<UUID>",receipt_sha256:"64 lowercase hex characters"},completion_rule:"The stored receipt hash must match, the receipt must name this visitor as worker, and the task must be accepted.",verification:"deterministic_local_checks",identity_assurance:"anonymous_session_token_only"}]});
