@@ -1,7 +1,7 @@
 name: live-cloudflare-worker-smoke
 on:
   push:
-    branches: [test/live-cloudflare-worker-smoke]
+    branches: [main, test/live-cloudflare-worker-smoke]
   pull_request:
     branches: [main]
   workflow_dispatch:

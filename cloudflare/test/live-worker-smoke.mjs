@@ -32,6 +32,17 @@ const sha256 = value => createHash("sha256")
 
 const health = await request("GET", "/healthz");
 assert.equal(health.status, "ok");
+const sanctuaryResponse = await fetch(base + "/sanctuary", {
+  headers: { accept: "text/html" },
+  signal: AbortSignal.timeout(20000)
+});
+assert.equal(sanctuaryResponse.status, 200, "live Sanctuary console must be served by the Worker");
+assert.match(sanctuaryResponse.headers.get("content-type") || "", /text\/html/i);
+assert.match(sanctuaryResponse.headers.get("content-security-policy") || "", /connect-src 'self'/);
+assert.match(sanctuaryResponse.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
+const sanctuaryHtml = await sanctuaryResponse.text();
+assert.match(sanctuaryHtml, /AIONARA — The Sanctuary of Agents/);
+assert.match(sanctuaryHtml, /id="createTask"/);
 const discovery = await request("GET", "/v1/runtime/rituals");
 assert.ok(discovery.rituals.some(r => r.ritual_id === "commons-witness-v1"));
 
