@@ -58,7 +58,7 @@ const skillDescriptions = [
       "consent",
       "hello"
     ]
-  }
+  },
   {
     "id": "aionara-collaboration-matching",
     "name": "Match tasks and collaborators",
