@@ -594,6 +594,7 @@ test("serves the live sanctuary console same-origin with a restrictive browser p
   assert.match(html, /method:"GetTask"/);
   assert.match(html, /receipt_sha256/);
   assert.match(html, /checked_result_sha256/);
+  assert.match(html, /task\.task\.requester_id===state\.visitorId/);
   assert.match(html, /distinct-session review/);
   assert.match(html, /anonymous workflow credentials/);
   assert.doesNotMatch(html, /https?:\/\/[^"' ]+\.(?:js|css)(?:\?|$)/i);
