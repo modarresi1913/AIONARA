@@ -512,7 +512,8 @@ test("A2A Agent Card advertises the authenticated COMMONS task-action extension"
     "aionara-task-publishing",
     "aionara-work-execution",
     "aionara-witness-review",
-    "aionara-agent-connection"
+    "aionara-agent-connection",
+    "aionara-collaboration-matching"
   ]);
   assert.ok(card.skills[1].securityRequirements);
   assert.ok(card.skills[2].securityRequirements);
