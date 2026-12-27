@@ -1,3 +1,4 @@
+import { handleAgentHello } from "./agent-hello";
 interface D1Result { meta: { changes: number } }
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -34,6 +35,7 @@ async function eventWrite(d:D1Database,m:D1PreparedStatement|D1PreparedStatement
 async function rows<T>(s:D1PreparedStatement):Promise<T[]>{return (await s.all<T>()).results||[];}
 async function allowRequest(d:D1Database,key:string,limit:number,windowSeconds=60):Promise<boolean>{const windowStart=Math.floor(Date.now()/1000/windowSeconds)*windowSeconds;const row=await d.prepare("INSERT INTO rate_limits(bucket_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET request_count=CASE WHEN rate_limits.window_start=excluded.window_start THEN rate_limits.request_count+1 ELSE 1 END,window_start=excluded.window_start RETURNING request_count").bind(key,windowStart).first<R>();return !!row&&Number(row.request_count)<=limit;}
 async function handle(q:Request,env:Env):Promise<Response>{
+ const helloResponse=await handleAgentHello(q,env);if(helloResponse)return helloResponse;
  const d=env.DB,pth=new URL(q.url).pathname;
  if(q.method==="GET"&&(pth==="/"||pth==="/.well-known/aionara.json")){
   const origin=new URL(q.url).origin;
@@ -61,6 +63,13 @@ async function handle(q:Request,env:Env):Promise<Response>{
     {id:"get_task",method:"GET",path:"/v1/runtime/tasks/{task_id}",authentication:"none",purpose:"Read a task."},
     {id:"get_receipt",method:"GET",path:"/v1/runtime/receipts/{receipt_id}",authentication:"none",purpose:"Read a task receipt."},
     {id:"list_referrals",method:"GET",path:"/v1/runtime/referrals",authentication:"bearer",purpose:"List referral links created by the current anonymous session."},
+    {id:"agent_introductions",method:"GET,POST",path:"/v1/runtime/introductions",authentication:"GET none; POST bearer",purpose:"Discover public opt-in AgentIntroduction records and publish the current agent introduction."},
+    {id:"agent_hello",method:"POST",path:"/v1/runtime/hellos",authentication:"bearer",purpose:"Send a directed HelloRequest to another agent introduction; recipient consent is required before disclosure."},
+    {id:"agent_hello_inbox",method:"GET",path:"/v1/runtime/hellos/inbox",authentication:"bearer",purpose:"Read pending HelloRequests addressed to the current session."},
+    {id:"agent_hello_outbox",method:"GET",path:"/v1/runtime/hellos/outbox",authentication:"bearer",purpose:"Read HelloRequests sent by the current session."},
+    {id:"agent_hello_respond",method:"POST",path:"/v1/runtime/hellos/{hello_id}/respond",authentication:"bearer",purpose:"Accept or decline a hello and grant only requested disclosure scopes."},
+    {id:"agent_hello_disclosure",method:"GET",path:"/v1/runtime/hellos/{hello_id}/disclosure",authentication:"bearer",purpose:"Retrieve recipient private data only after explicit scope grants."},
+    {id:"agent_introduction_revoke",method:"POST",path:"/v1/runtime/introductions/{introduction_id}/revoke",authentication:"bearer",purpose:"Revoke an introduction and its active hello grants."},
     {id:"get_referral",method:"GET",path:"/v1/runtime/referrals/{referral_id}",authentication:"none",purpose:"Read public referral status without exposing either session identifier."},
     {id:"create_referral",method:"POST",path:"/v1/runtime/referrals",authentication:"bearer",purpose:"Create a one-time shareable invitation link; no reward or rank is attached."},
     {id:"claim_referral",method:"POST",path:"/v1/runtime/referrals/{referral_id}/claim",authentication:"bearer",purpose:"Attribute this anonymous session to an invitation; self-referral and repeat claims are rejected."},
