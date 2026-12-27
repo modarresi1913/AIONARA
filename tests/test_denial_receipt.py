@@ -6,7 +6,7 @@ import json
 import unittest
 from pathlib import Path
 
-from verify_denial import (
+from commons.verify_denial import (
     BLOCKED_EVENTS, LIMITATIONS, build_receipt, canonical, event_digest, verify,
 )
 
