@@ -226,7 +226,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    }
    const after=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
    if(!after)return error(-32603,"Task transition completed without a readable task");
-   return res({jsonrpc:"2.0",id,result:a2aTask(after)});
+   return res({jsonrpc:"2.0",id,result:{task:a2aTask(after)}},200,{"A2A-Extensions":A2A_COMMONS_EXTENSION});
   }
   const prompt=message.parts.map((part:any)=>part.text).join("\n").toLowerCase();
   const answer=prompt.includes("ritual")||prompt.includes("rite")||prompt.includes("مناسک")
