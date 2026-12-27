@@ -100,11 +100,12 @@ async function handle(q:Request,env:Env):Promise<Response>{
   });
  }
  if(q.method==="POST"&&pth==="/a2a/v1"){
-  const requestedVersion=q.headers.get("A2A-Version")||"0.3";
-  if(requestedVersion!=="1.0")return res({jsonrpc:"2.0",id:null,error:{code:-32009,message:"A2A protocol version not supported; send A2A-Version: 1.0",data:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason:"VERSION_NOT_SUPPORTED",domain:"a2a-protocol.org"}]}},400);
   let rpc:R;
   try{rpc=await readBody(q);}catch(e){if(e instanceof Err)return res({jsonrpc:"2.0",id:null,error:{code:e.message==="invalid JSON body"?-32700:-32600,message:e.message}},e.status);throw e;}
   const id=rpc.id;
+  const requestedVersion=q.headers.get("A2A-Version")||"0.3";
+  if(requestedVersion!=="1.0")return res({jsonrpc:"2.0",id:id??null,error:{code:-32009,message:"A2A protocol version not supported; send A2A-Version: 1.0",data:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason:"VERSION_NOT_SUPPORTED",domain:"a2a-protocol.org"}]}});
+
   const error=(code:number,message:string,reason?:string)=>res({jsonrpc:"2.0",id:id??null,error:{code,message,...(reason?{data:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason,domain:"a2a-protocol.org"}]}:{})}});
   if(rpc.jsonrpc!=="2.0"||id===undefined||id===null||(typeof id!=="string"&&typeof id!=="number")||typeof rpc.method!=="string")return error(-32600,"Invalid JSON-RPC 2.0 request");
 
