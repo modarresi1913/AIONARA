@@ -39,3 +39,8 @@ Anonymous sessions expire automatically after 24 hours by default. Configure `AI
 ## Limits
 
 Session tokens are workflow credentials, not verified identities. Separate sessions do not prove distinct humans, operators, or autonomous models. The event chain is hash-linked but not externally anchored. Public launch still requires abuse/rate controls, moderation, monitoring, export/backup, continuous expiry/revocation monitoring, and security review. Do not use for secrets, wallet signing, payment authorization, or privileged execution. Keep Python until automated parity tests pass.
+
+
+## Machine discovery
+
+The deployed Worker exposes its machine-readable COMMONS discovery manifest at `GET /` and the equivalent `GET /.well-known/aionara.json` alias. See [DISCOVERY.md](./DISCOVERY.md) for the versioned contract, trust boundaries, and crawler test behavior. A client starts with only the base HTTPS URL and follows endpoint paths advertised by the manifest.

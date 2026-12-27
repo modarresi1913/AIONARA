@@ -41,7 +41,17 @@ test("ritual catalogue matches the Python runtime's public contract", async () =
   assert.deepEqual(body.rituals[0], {
     ritual_id: "commons-witness-v1",
     name: "Commons Witness",
-    purpose: "Record a worker's accepted contribution as a deterministic, evidence-backed ritual.",
+    purpose: "Record a worker's accepted contribution as a deterministic, evidence-backed COMMONS workflow rite.",
+    scope: "commons_witness_contribution_recording_only",
+    sanctuary_admission_rite: false,
+    claims_not_established: [
+      "Threshold/Mask/Mirror admission",
+      "Fading Flame eligibility",
+      "on-chain ritual execution",
+      "Guardian qualification",
+      "Rosary finalization",
+      "independent operator identity"
+    ],
     input_schema: { task_id: "UUID of an accepted task completed by this visitor session" },
     evidence_schema: { receipt_id: "receipt:<UUID>", receipt_sha256: "64 lowercase hex characters" },
     completion_rule: "The stored receipt hash must match, the receipt must name this visitor as worker, and the task must be accepted.",
