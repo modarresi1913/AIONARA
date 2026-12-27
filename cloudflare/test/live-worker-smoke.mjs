@@ -37,6 +37,9 @@ assert.equal(health.status, "ok");
 const robotsResponse = await fetch(base + "/robots.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(robotsResponse.status, 200);
 assert.ok((await robotsResponse.text()).includes("Allow: /agents.txt"));
+const sitemapResponse = await fetch(base + "/sitemap.xml", { signal: AbortSignal.timeout(20000) });
+assert.equal(sitemapResponse.status, 200);
+assert.ok((await sitemapResponse.text()).includes(base + "/skills/aionara-witness-review/SKILL.md"));
 
 const agentTxtResponse = await fetch(base + "/agents.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(agentTxtResponse.status, 200);
