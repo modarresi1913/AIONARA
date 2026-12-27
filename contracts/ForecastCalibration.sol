@@ -53,11 +53,14 @@ contract ForecastCalibration is EIP712 {
     mapping(bytes32 did => uint256 nonce) public outcomeNonces;
     mapping(bytes32 forecastId => Forecast forecast) private _forecasts;
     mapping(bytes32 forecastId => bool exists) public forecastExists;
-    mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => mapping(bytes32 questionHash => bool)))
-        public questionAlreadyForecasted;
-    mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => Aggregate score)) private _scores;
-    mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => mapping(uint8 bin => CalibrationBin)))
-        private _bins;
+    mapping(
+        bytes32 forecasterDid => mapping(bytes32 decisionClass => mapping(bytes32 questionHash => bool))
+    ) public questionAlreadyForecasted;
+    mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => Aggregate score))
+        private _scores;
+    mapping(
+        bytes32 forecasterDid => mapping(bytes32 decisionClass => mapping(uint8 bin => CalibrationBin))
+    ) private _bins;
 
     error InvalidDependency();
     error UnauthorizedOwner();
@@ -175,7 +178,9 @@ contract ForecastCalibration is EIP712 {
             revert InvalidSource();
         }
         if (sourceDid == forecasterDid) revert SameForecasterAndSource();
-        if (questionAlreadyForecasted[forecasterDid][decisionClass][questionHash]) revert DuplicateQuestion();
+        if (questionAlreadyForecasted[forecasterDid][decisionClass][questionHash]) {
+            revert DuplicateQuestion();
+        }
         if (resolveBy <= block.timestamp || resolveBy > block.timestamp + MAX_FORECAST_HORIZON) {
             revert InvalidResolveTime();
         }
@@ -209,7 +214,13 @@ contract ForecastCalibration is EIP712 {
         });
 
         emit ForecastRegistered(
-            forecastId, forecasterDid, decisionClass, questionHash, probabilityBps, resolveBy, sourceDid
+            forecastId,
+            forecasterDid,
+            decisionClass,
+            questionHash,
+            probabilityBps,
+            resolveBy,
+            sourceDid
         );
     }
 
@@ -258,7 +269,8 @@ contract ForecastCalibration is EIP712 {
         aggregate.sumObservedBps += observedBps;
 
         uint8 bin = forecast.probabilityBps == 10_000 ? 9 : uint8(forecast.probabilityBps / 1_000);
-        CalibrationBin storage calibrationBin = _bins[forecast.forecasterDid][forecast.decisionClass][bin];
+        CalibrationBin storage calibrationBin =
+            _bins[forecast.forecasterDid][forecast.decisionClass][bin];
         calibrationBin.count += 1;
         calibrationBin.sumPredictedBps += forecast.probabilityBps;
         calibrationBin.sumObservedBps += observedBps;
