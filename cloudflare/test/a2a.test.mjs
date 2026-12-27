@@ -592,6 +592,8 @@ test("serves the live sanctuary console same-origin with a restrictive browser p
   assert.match(html, /\/v1\/runtime\/hellos\/inbox/);
   assert.match(html, /\/v1\/runtime\/tasks/);
   assert.match(html, /receipt_sha256/);
+  assert.match(html, /checked_result_sha256/);
+  assert.match(html, /distinct-session review/);
   assert.match(html, /anonymous workflow credentials/);
   assert.doesNotMatch(html, /https?:\/\/[^"' ]+\.(?:js|css)(?:\?|$)/i);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
