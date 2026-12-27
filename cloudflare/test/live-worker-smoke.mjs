@@ -64,6 +64,7 @@ assert.match(await llmsResponse.text(), /No public remote MCP endpoint/);
 
 const cardResponse = await fetch(base + "/.well-known/agent-card.json", { signal: AbortSignal.timeout(20000) });
 assert.equal(cardResponse.status, 200);
+assert.ok((cardResponse.headers.get("content-type") || "").includes("application/a2a+json"));
 const card = await cardResponse.json();
 assert.equal(card.skills.length, 5);
 assert.equal(cardResponse.headers.get("access-control-allow-origin"), "*");
