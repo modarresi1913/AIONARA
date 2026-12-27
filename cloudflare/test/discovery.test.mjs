@@ -123,3 +123,14 @@ test("A2A Agent Card exposes five task-shaped skills and the COMMONS task-action
     "aionara-agent-connection"
   ]);
 });
+
+
+test("robots.txt explicitly exposes agent discovery surfaces to crawlers", async () => {
+  const response = await worker.fetch(new Request("https://aionara.example/robots.txt"), env);
+  assert.equal(response.status, 200);
+  assert.ok((response.headers.get("content-type") || "").includes("text/plain"));
+  const body = await response.text();
+  assert.match(body, /Allow: \\/agents\\.txt/);
+  assert.match(body, /Allow: \\/agents\\.json/);
+  assert.match(body, /Allow: \\/skills\\//);
+});
