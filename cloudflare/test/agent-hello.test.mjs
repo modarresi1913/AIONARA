@@ -47,7 +47,7 @@ test("Agent Hello writes require an authenticated workflow session", async () =>
   assert.deepEqual(await response.json(), { error: "Bearer token required" });
 });
 
-test("Agent Hello routes reject unknown content types after authentication", async () => {
+test("Agent Hello publication rejects an invalid or revoked session before parsing payload", async () => {
   const response = await worker.fetch(new Request("https://aionara.test/v1/runtime/introductions", {
     method: "POST",
     headers: { "content-type": "text/plain", authorization: "Bearer " + "x".repeat(40) },
