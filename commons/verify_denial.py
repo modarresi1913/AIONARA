@@ -55,10 +55,15 @@ def event_digest(event: dict[str, Any]) -> str:
 
 
 def build_receipt(policy: dict[str, Any], event: dict[str, Any], scope: str, reason_code: str) -> dict[str, Any]:
+    if policy.get("policy_id") != POLICY_ID:
+        raise ValueError("unsupported policy_id")
     if scope not in BLOCKED_EVENTS:
         raise ValueError("unsupported denial scope")
-    if reason_code not in {rule["reason_code"] for rule in policy["rules"] if rule["scope"] == scope}:
-        raise ValueError("reason_code is not defined for this scope")
+    matching_rules = [rule for rule in policy["rules"] if rule.get("scope") == scope]
+    if not any(rule.get("reason_code") == reason_code
+               and rule.get("blocked_event_type") == BLOCKED_EVENTS[scope]
+               for rule in matching_rules):
+        raise ValueError("reason_code or blocked event is not defined for this scope")
     if event.get("event_type") != "authorization.denied":
         raise ValueError("receipt must reference an authorization.denied event")
     payload = event.get("payload", {})
@@ -107,14 +112,15 @@ def verify(receipt: dict[str, Any], events: list[dict[str, Any]], policy: dict[s
 
     rules = [r for r in policy.get("rules", []) if r.get("scope") == scope]
     reason = receipt.get("reason_code")
-    if not any(r.get("reason_code") == reason for r in rules):
-        errors.append("reason_code is not defined by the supplied policy")
+    if not any(r.get("reason_code") == reason
+               and r.get("blocked_event_type") == BLOCKED_EVENTS[scope]
+               for r in rules):
+        errors.append("reason_code or blocked event is not defined by the supplied policy")
 
     if not events:
         return errors + ["event log is empty"]
     ordered = sorted(events, key=lambda item: item.get("seq", -1))
-    max_seq = ordered[-1].get("seq")
-    checkpoint = max_seq if through_seq is None else through_seq
+    checkpoint = ordered[-1].get("seq") if through_seq is None else through_seq
     if not isinstance(checkpoint, int) or checkpoint < 1:
         return errors + ["through_seq must be a positive integer"]
     selected = [event for event in ordered if isinstance(event.get("seq"), int) and event["seq"] <= checkpoint]
@@ -141,6 +147,8 @@ def verify(receipt: dict[str, Any], events: list[dict[str, Any]], policy: dict[s
         previous = calculated
 
     ref = receipt.get("denial_event", {})
+    if not isinstance(ref, dict):
+        return errors + ["denial_event reference must be an object"]
     denial = next((e for e in selected if e.get("seq") == ref.get("seq")), None)
     if denial is None:
         errors.append("referenced denial event is absent from the supplied log")
@@ -153,6 +161,7 @@ def verify(receipt: dict[str, Any], events: list[dict[str, Any]], policy: dict[s
         errors.append("denial actor or subject mismatch")
     payload = denial.get("payload", {})
     if (payload.get("denial_receipt_id") != receipt.get("receipt_id")
+            or receipt.get("issued_at") != denial.get("occurred_at")
             or payload.get("policy_id") != POLICY_ID
             or payload.get("policy_sha256") != expected_policy_hash
             or payload.get("scope") != scope
