@@ -219,6 +219,29 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
             with database(db_path) as db:
+                if path in ("/sanctuary", "/sanctuary/", "/sanctuary/index.html"):
+                    page = Path(__file__).resolve().parents[1] / "sanctuary" / "index.html"
+                    try:
+                        content = page.read_bytes()
+                    except OSError:
+                        self.send_json(404, {"error": "sanctuary_page_not_found"})
+                        return
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(content)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Referrer-Policy", "no-referrer")
+                    self.send_header(
+                        "Content-Security-Policy",
+                        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                        "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
+                        "form-action 'self'; frame-ancestors 'none'"
+                    )
+                    self.send_header("X-Frame-Options", "DENY")
+                    self.end_headers()
+                    self.wfile.write(content)
+                    return
                 if path == "/":
                     self.send_json(200, {
                         "service": "AIONARA COMMONS",
