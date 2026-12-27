@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent-interface"))
 from commons_runtime import make_handler
+from commons.verify_denial import verify as verify_denial
 
 
 class CommonsRuntimeTests(unittest.TestCase):
@@ -75,6 +76,30 @@ class CommonsRuntimeTests(unittest.TestCase):
         status, fetched = self.call("GET", f"/v1/runtime/receipts/{accepted['receipt']['receipt_id']}")
         self.assertEqual(status, 200)
         self.assertEqual(fetched["receipt_sha256"], accepted["receipt_sha256"])
+
+    def test_task_denial_receipt_is_bound_to_policy_and_event_log(self):
+        _, created = self.create_task()
+        task_id = created["task_id"]
+        status, denied = self.call(
+            "POST", f"/v1/runtime/tasks/{task_id}/submit", {"result": "premature"},
+            self.worker["token"]
+        )
+        self.assertEqual(status, 403)
+        receipt = denied["denial_receipt"]
+        self.assertEqual(receipt["scope"], "task.submit")
+        self.assertEqual(receipt["decision"], "deny")
+        _, log = self.call("GET", "/v1/runtime/events", token=self.worker["token"])
+        policy_path = Path(__file__).resolve().parents[1] / "commons" / "policies" / "task-authorization-v1.json"
+        policy = json.loads(policy_path.read_text(encoding="utf-8"))
+        self.assertEqual(verify_denial(receipt, log["events"], policy), [])
+
+        # A later matching transition by the denied actor invalidates the narrow claim.
+        self.assertEqual(self.call("POST", f"/v1/runtime/tasks/{task_id}/claim", {}, self.worker["token"])[0], 200)
+        self.assertEqual(self.call("POST", f"/v1/runtime/tasks/{task_id}/submit",
+                                   {"result": "now assigned"}, self.worker["token"])[0], 200)
+        _, later_log = self.call("GET", "/v1/runtime/events", token=self.worker["token"])
+        errors = verify_denial(receipt, later_log["events"], policy)
+        self.assertTrue(any("matching execution event exists" in error for error in errors))
 
     def test_atomic_claim_allows_only_one_worker(self):
         _, created = self.create_task()
