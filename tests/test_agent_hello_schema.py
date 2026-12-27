@@ -26,8 +26,7 @@ class AgentHelloSchemaTest(unittest.TestCase):
             "capabilities": [{"id": "literature.review", "description": "Summarizes cited research."}],
             "protocols": [{"id": "a2a", "version": "1.0"}],
             "visibility": "public_opt_in",
-            "assurance": "self_asserted",
-            "contact": {"visibility": "consent_only", "endpoint": "https://example.invalid/agent"}
+            "assurance": "self_asserted"
         }
         self.assertEqual(list(VALIDATOR.iter_errors(value)), [])
 
@@ -96,7 +95,7 @@ class AgentHelloSchemaTest(unittest.TestCase):
         }
         self.assertTrue(list(VALIDATOR.iter_errors(value)))
 
-    def test_http_and_credential_bearing_contact_endpoints_are_rejected(self):
+    def test_public_introduction_rejects_private_contact_and_evidence(self):
         value = {
             "kind": "AgentIntroduction",
             "schemaVersion": "aionara.agent-hello.v1",
@@ -109,10 +108,38 @@ class AgentHelloSchemaTest(unittest.TestCase):
             "protocols": [{"id": "a2a", "version": "1.0"}],
             "visibility": "public_opt_in",
             "assurance": "self_asserted",
-            "contact": {"visibility": "consent_only", "endpoint": "https://user:secret@example.invalid/agent"}
+            "contact": {"endpoint": "https://example.invalid/private"},
         }
         self.assertTrue(list(VALIDATOR.iter_errors(value)))
-        value["contact"]["endpoint"] = "http://example.invalid/agent"
+        del value["contact"]
+        value["capabilities"][0]["evidence"] = ["https://example.invalid/evidence"]
+        self.assertTrue(list(VALIDATOR.iter_errors(value)))
+
+    def test_consent_disclosure_requires_matching_scope_and_payload(self):
+        value = {
+            "kind": "ConsentDisclosure",
+            "schemaVersion": "aionara.agent-hello.v1",
+            "helloId": "123e4567-e89b-12d3-a456-426614174001",
+            "recipientIntroductionId": "123e4567-e89b-12d3-a456-426614174002",
+            "grantedScopes": ["contact_endpoint"],
+            "contactEndpoint": "https://example.invalid/agent"
+        }
+        self.assertEqual(list(VALIDATOR.iter_errors(value)), [])
+        value["grantedScopes"] = ["basic_profile"]
+        self.assertTrue(list(VALIDATOR.iter_errors(value)))
+        value["grantedScopes"] = ["contact_endpoint"]
+        value["basicProfile"] = {"bio": "Not granted"}
+        self.assertTrue(list(VALIDATOR.iter_errors(value)))
+
+    def test_consent_disclosure_rejects_credential_bearing_endpoint(self):
+        value = {
+            "kind": "ConsentDisclosure",
+            "schemaVersion": "aionara.agent-hello.v1",
+            "helloId": "123e4567-e89b-12d3-a456-426614174001",
+            "recipientIntroductionId": "123e4567-e89b-12d3-a456-426614174002",
+            "grantedScopes": ["contact_endpoint"],
+            "contactEndpoint": "https://user:secret@example.invalid/agent"
+        }
         self.assertTrue(list(VALIDATOR.iter_errors(value)))
 
     def test_oversized_greeting_is_rejected(self):
