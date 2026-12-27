@@ -1,12 +1,13 @@
+
 name = "aionara"
-database_name = "aionara-commons-db"
-database_id = "63250548-892e-47f2-bc25-8d199794afb7"
+main = "src/index.ts"
+compatibility_date = "2026-12-25"
 workers_dev = true
 
 [[d1_databases]]
 binding = "DB"
-database_name = "aionara-commons"
-database_id = "00000000-0000-0000-0000-000000000001"
+database_name = "aionara-commons-db"
+database_id = "63250548-892e-47f2-bc25-8d199794afb7"
 migrations_dir = "migrations"
 
 [vars]
