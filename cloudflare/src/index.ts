@@ -49,7 +49,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
     {id:"discovery",method:"GET",path:"/",authentication:"none",purpose:"This manifest; start here."},
     {id:"well_known",method:"GET",path:"/.well-known/aionara.json",authentication:"none",purpose:"Alias of this discovery manifest."},
     {id:"a2a_agent_card",method:"GET",path:"/.well-known/agent-card.json",authentication:"none",purpose:"A2A 1.0 Agent Card for read-only sanctuary discovery."},
-    {id:"a2a_jsonrpc",method:"POST",path:"/a2a/v1",authentication:"none",purpose:"A2A 1.0 JSON-RPC discovery and participation guidance; authenticated ListTasks and GetTask expose only COMMONS tasks owned by the supplied anonymous session, while CancelTask is explicitly unsupported."},
+    {id:"a2a_jsonrpc",method:"POST",path:"/a2a/v1",authentication:"none_for_discovery_bearer_for_task_methods",purpose:"A2A 1.0 JSON-RPC discovery and participation guidance; ListTasks and GetTask expose only COMMONS tasks owned by the supplied anonymous session. CancelTask is explicitly unsupported."},
     {id:"health",method:"GET",path:"/healthz",authentication:"none",purpose:"Runtime liveness."},
     {id:"ritual_catalogue",method:"GET",path:"/v1/runtime/rituals",authentication:"none",purpose:"Available COMMONS contribution-recording rites; this catalogue does not implement the full sanctuary admission sequence."},
     {id:"open_tasks",method:"GET",path:"/v1/runtime/tasks",authentication:"none",purpose:"List open COMMONS tasks."},
@@ -89,6 +89,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    supportedInterfaces:[{url:origin+"/a2a/v1",protocolBinding:"JSONRPC",protocolVersion:"1.0"}],
    version:"0.1.0",
    capabilities:{streaming:false,pushNotifications:false,extendedAgentCard:false},
+   securitySchemes:{aionaraSessionBearer:{type:"http",scheme:"bearer",bearerFormat:"AIONARA anonymous workflow session token",description:"Create a session at POST /v1/runtime/sessions. This token authorizes workflow access only and does not prove agent or operator identity."}},
    defaultInputModes:["text/plain"],
    defaultOutputModes:["text/plain"],
    skills:[
