@@ -73,3 +73,52 @@ test("manifest states identity and verification limits explicitly", async () => 
   assert.equal(catalogue.body.rituals[0].scope, "commons_witness_contribution_recording_only");
   assert.ok(body.endpoints.every((endpoint) => endpoint.path.startsWith("/")));
 });
+
+
+test("agents.txt, agents.json, llms.txt, and five service skills are public and machine-readable", async () => {
+  const txt = await worker.fetch(new Request("https://aionara.example/agents.txt"), env);
+  assert.equal(txt.status, 200);
+  assert.match(txt.headers.get("content-type"), /text\\/plain/);
+  assert.equal(txt.headers.get("access-control-allow-origin"), "*");
+  const declaration = await txt.text();
+  assert.match(declaration, /A2A: https:\\/\\/aionara\\.example\\/\\.well-known\\/agent-card\\.json/);
+  assert.equal((declaration.match(/^Skills:/gm) || []).length, 5);
+  assert.doesNotMatch(declaration, /^MCP:/m);
+
+  const catalog = await worker.fetch(new Request("https://aionara.example/agents.json"), env);
+  assert.equal(catalog.status, 200);
+  assert.match(catalog.headers.get("content-type"), /application\\/json/);
+  const json = await catalog.json();
+  assert.equal(json.version, "1.0");
+  assert.equal(json.a2a.length, 1);
+  assert.equal(json.skills.length, 5);
+  assert.equal(json.mcp, undefined);
+
+  const skillIndex = await worker.fetch(new Request("https://aionara.example/skills"), env);
+  const skills = await skillIndex.json();
+  assert.equal(skills.skills.length, 5);
+  for (const skill of skills.skills) {
+    const response = await worker.fetch(new Request(skill.url), env);
+    assert.equal(response.status, 200, skill.id);
+    assert.match(response.headers.get("content-type"), /text\\/markdown/);
+    assert.match(await response.text(), new RegExp("name: " + skill.id));
+  }
+
+  const llms = await worker.fetch(new Request("https://aionara.example/llms.txt"), env);
+  assert.equal(llms.status, 200);
+  assert.match(await llms.text(), /No public remote MCP endpoint/);
+});
+
+test("A2A Agent Card exposes five task-shaped skills and the COMMONS task-action extension", async () => {
+  const { response, body } = await discover("/.well-known/agent-card.json");
+  assert.equal(response.status, 200);
+  assert.equal(body.supportedInterfaces[0].protocolVersion, "1.0");
+  assert.ok(body.capabilities.extensions.some(extension => extension.uri.includes("a2a-commons-task-actions-v1")));
+  assert.deepEqual(body.skills.map(skill => skill.id), [
+    "aionara-task-discovery",
+    "aionara-task-publishing",
+    "aionara-work-execution",
+    "aionara-witness-review",
+    "aionara-agent-connection"
+  ]);
+});
