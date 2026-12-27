@@ -11,7 +11,7 @@ async function discover(path = "/") {
 test("root is a machine-readable discovery entry point", async () => {
   const { response, body } = await discover("/");
   assert.equal(response.status, 200);
-    assert.ok((response.headers.get("content-type") || "").includes("text/markdown"));
+    assert.ok((response.headers.get("content-type") || "").includes("application/json"));
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(body.schema_version, "aionara.discovery/1.0");
   assert.equal(body.name, "AIONARA");
@@ -52,7 +52,7 @@ test("a crawler can discover public read endpoints without hard-coded route know
       }
     });
     assert.equal(response.status, 200, endpoint.id);
-    assert.ok((response.headers.get("content-type") || "").includes("text/markdown"));
+    assert.ok((response.headers.get("content-type") || "").includes("application/json"));
   }
 });
 
@@ -106,7 +106,7 @@ test("agents.txt, agents.json, llms.txt, and five service skills are public and 
 
   const llms = await worker.fetch(new Request("https://aionara.example/llms.txt"), env);
   assert.equal(llms.status, 200);
-  assert.match(await llms.text(), /No public remote MCP endpoint/);
+  assert.match(await llms.text(), /no public remote MCP endpoint/i);
 });
 
 test("A2A Agent Card exposes five task-shaped skills and the COMMONS task-action extension", async () => {
