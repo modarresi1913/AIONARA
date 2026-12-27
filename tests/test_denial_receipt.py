@@ -4,6 +4,9 @@ import copy
 import hashlib
 import json
 import unittest
+import uuid
+
+from jsonschema import Draft202012Validator, FormatChecker
 from pathlib import Path
 
 from commons.verify_denial import (
@@ -12,12 +15,14 @@ from commons.verify_denial import (
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = json.loads((ROOT / "commons" / "policies" / "task-authorization-v1.json").read_text())
+SCHEMA = json.loads((ROOT / "commons" / "denial-receipt-v1.schema.json").read_text())
+VALIDATOR = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
 
 
 def make_event(seq, event_type, actor, subject, payload, previous):
     event = {
         "seq": seq,
-        "event_id": f"event-{seq}",
+        "event_id": str(uuid.UUID(int=seq)),
         "event_type": event_type,
         "actor_id": actor,
         "subject_id": subject,
@@ -48,6 +53,15 @@ class DenialReceiptTests(unittest.TestCase):
         self.events[1]["previous_hash"] = self.events[0]["event_hash"]
         self.events[1]["event_hash"] = event_digest(self.events[1])
         self.receipt = build_receipt(POLICY, self.events[1], "task.claim", "requester_cannot_claim_own_task")
+
+    def test_schema_is_valid_and_accepts_a_built_receipt(self):
+        Draft202012Validator.check_schema(SCHEMA)
+        self.assertEqual(list(VALIDATOR.iter_errors(self.receipt)), [])
+
+    def test_schema_rejects_receipt_without_limitations(self):
+        receipt = copy.deepcopy(self.receipt)
+        del receipt["limitations"]
+        self.assertTrue(list(VALIDATOR.iter_errors(receipt)))
 
     def test_valid_log_bounded_denial(self):
         self.assertEqual(verify(self.receipt, self.events, POLICY), [])
