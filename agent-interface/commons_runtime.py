@@ -332,7 +332,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     except PermissionError as exc:
                         self.send_json(401, {"error": str(exc)})
                         return
-                    rows = db.execute("SELECT seq,event_type,actor_id,subject_id,payload_json,occurred_at,previous_hash,event_hash FROM events ORDER BY seq").fetchall()
+                    rows = db.execute("SELECT seq,event_id,event_type,actor_id,subject_id,payload_json,occurred_at,previous_hash,event_hash FROM events ORDER BY seq").fetchall()
                     events = []
                     for row in rows:
                         item = dict(row)
