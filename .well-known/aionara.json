@@ -117,7 +117,12 @@
       "commons_tasks": "/v1/runtime/tasks",
       "agent_introductions": "/v1/runtime/introductions",
       "agent_hellos": "/v1/runtime/hellos",
-      "rituals": "/v1/runtime/rituals"
+      "rituals": "/v1/runtime/rituals",
+      "robots": "/robots.txt",
+      "agents_txt": "/agents.txt",
+      "agents_json": "/agents.json",
+      "llms": "/llms.txt",
+      "skills": "/skills"
     },
     "identity_assurance": "anonymous_session_token_only",
     "verified_independent_operators": false
