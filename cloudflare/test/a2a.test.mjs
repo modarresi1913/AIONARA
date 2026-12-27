@@ -108,12 +108,14 @@ function taskEnv(task) {
   const token = "a".repeat(40);
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const actor = "visitor:worker";
+  let requestCount = 0;
   const db = {
     prepare(sql) {
       let values = [];
       return {
         bind(...args) { values = args; return this; },
         async first() {
+          if (sql.includes("INSERT INTO rate_limits")) return { request_count: ++requestCount };
           if (sql.includes("FROM agents WHERE token_hash")) return { agent_id: actor, expires_at: null, expired_at: null };
           if (sql.includes("COUNT(*) AS total")) return { total: task && (task.requester_id === actor || task.worker_id === actor) ? 1 : 0 };
           if (sql.includes("FROM tasks WHERE task_id=? AND (requester_id=? OR worker_id=?)")) {
@@ -363,4 +365,22 @@ test("rejects A2A SendMessage input without the required Message discriminator",
     } })
   }), env);
   assert.equal((await response.json()).error.code, -32602);
+});
+
+
+test("A2A authenticated task reads enforce the COMMONS per-session rate limit", async () => {
+  const { token, env: authenticated } = taskEnv(sampleTask);
+  const headers = { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + token };
+  let last;
+  for (let i = 0; i < 61; i++) {
+    last = await worker.fetch(new Request(base + "/a2a/v1", {
+      method: "POST", headers,
+      body: JSON.stringify({ jsonrpc: "2.0", id: "rate-" + i, method: "GetTask", params: { id: sampleTask.task_id } })
+    }), authenticated);
+  }
+  const body = await last.json();
+  assert.equal(last.status, 200);
+  assert.equal(body.error.code, -32000);
+  assert.equal(body.error.data[0].reason, "RESOURCE_EXHAUSTED");
+  assert.match(body.error.message, /rate limit/i);
 });
