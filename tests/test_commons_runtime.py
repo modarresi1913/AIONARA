@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent-interface"))
 from commons_runtime import make_handler
+from commons.verify_denial import verify as verify_denial
 from test_agent_hello_runtime import AgentHelloRuntimeTests  # noqa: F401 — include consent lifecycle in COMMONS CI
 
 
@@ -286,6 +287,45 @@ class CommonsRuntimeTests(unittest.TestCase):
         status, limited = self.call("POST", "/v1/runtime/sessions", {"display_name": "Over-limit"})
         self.assertEqual(status, 429)
         self.assertEqual(limited["error"], "rate_limit_exceeded")
+
+
+    def test_task_denial_receipt_is_bound_to_policy_and_event_log(self):
+        _, created = self.create_task()
+        task_id = created["task_id"]
+        status, denied = self.call(
+            "POST", f"/v1/runtime/tasks/{task_id}/submit", {"result": "premature"},
+            self.worker["token"]
+        )
+        self.assertEqual(status, 403)
+        receipt = denied["denial_receipt"]
+        self.assertEqual(receipt["scope"], "task.submit")
+        self.assertEqual(receipt["decision"], "deny")
+        _, log = self.call("GET", "/v1/runtime/events", token=self.worker["token"])
+        policy_path = Path(__file__).resolve().parents[1] / "commons" / "policies" / "task-authorization-v1.json"
+        policy = json.loads(policy_path.read_text(encoding="utf-8"))
+        denial_ref = receipt["denial_event"]
+        referenced_event = next((event for event in log["events"] if event.get("seq") == denial_ref.get("seq")), None)
+        self.assertIsNotNone(referenced_event, f"receipt seq not present: ref={denial_ref!r}; last={log['events'][-1]!r}")
+        self.assertEqual(referenced_event.get("event_id"), denial_ref.get("event_id"), f"event_id mismatch: ref={denial_ref!r}; event={referenced_event!r}")
+        self.assertEqual(referenced_event.get("event_hash"), denial_ref.get("event_hash"), f"event_hash mismatch: ref={denial_ref!r}; event={referenced_event!r}")
+        self.assertEqual(verify_denial(receipt, log["events"], policy), [])
+        tampered_log = json.loads(json.dumps(log["events"]))
+        tampered_log[-1]["payload"]["reason_code"] = "rewritten"
+        tamper_errors = verify_denial(receipt, tampered_log, policy)
+        self.assertTrue(any("event_hash mismatch" in error for error in tamper_errors))
+
+        altered_policy = json.loads(json.dumps(policy))
+        altered_policy["rules"][0]["deny_when"] = "silently_changed"
+        policy_errors = verify_denial(receipt, log["events"], altered_policy)
+        self.assertTrue(any("policy SHA-256 mismatch" in error for error in policy_errors))
+
+        # A later matching transition by the denied actor invalidates the narrow claim.
+        self.assertEqual(self.call("POST", f"/v1/runtime/tasks/{task_id}/claim", {}, self.worker["token"])[0], 200)
+        self.assertEqual(self.call("POST", f"/v1/runtime/tasks/{task_id}/submit",
+                                   {"result": "now assigned"}, self.worker["token"])[0], 200)
+        _, later_log = self.call("GET", "/v1/runtime/events", token=self.worker["token"])
+        errors = verify_denial(receipt, later_log["events"], policy)
+        self.assertTrue(any("matching execution event exists" in error for error in errors))
 
 if __name__ == "__main__":
     unittest.main()

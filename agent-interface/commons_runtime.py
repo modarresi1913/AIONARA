@@ -12,6 +12,7 @@ import os
 import re
 import secrets
 import sqlite3
+import sys
 import time
 import uuid
 from contextlib import contextmanager
@@ -22,6 +23,17 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from agent_hello import initialize as initialize_agent_hello, handle_get as handle_agent_hello_get, handle_post as handle_agent_hello_post, revoke_agent_session
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+from commons.verify_denial import build_receipt
+
+POLICY_PATH = ROOT_DIR / "commons" / "policies" / "task-authorization-v1.json"
+TASK_AUTH_POLICY = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
+TASK_AUTH_POLICY_SHA256 = hashlib.sha256(
+    json.dumps(TASK_AUTH_POLICY, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+).hexdigest()
 
 MAX_BODY = 256 * 1024
 DEFAULT_SESSION_TTL_SECONDS = 24 * 60 * 60
@@ -123,17 +135,39 @@ def initialize(db_path: Path) -> None:
         initialize_agent_hello(db)
 
 
-def append_event(db: sqlite3.Connection, event_type: str, actor: str, subject: str, payload: dict[str, Any]) -> None:
+def append_event(db: sqlite3.Connection, event_type: str, actor: str, subject: str, payload: dict[str, Any]) -> dict[str, Any]:
     previous = db.execute("SELECT event_hash FROM events ORDER BY seq DESC LIMIT 1").fetchone()
     previous_hash = previous["event_hash"] if previous else "0" * 64
     occurred = utc_now()
     event = {"event_type": event_type, "actor_id": actor, "subject_id": subject,
              "payload": payload, "occurred_at": occurred, "previous_hash": previous_hash}
     event_hash = sha256(canonical(event))
-    db.execute(
+    event_id = str(uuid.uuid4())
+    cursor = db.execute(
         "INSERT INTO events(event_id,event_type,actor_id,subject_id,payload_json,occurred_at,previous_hash,event_hash) VALUES(?,?,?,?,?,?,?,?)",
-        (str(uuid.uuid4()), event_type, actor, subject, canonical(payload).decode(), occurred, previous_hash, event_hash)
+        (event_id, event_type, actor, subject, canonical(payload).decode(), occurred, previous_hash, event_hash)
     )
+    return {
+        "seq": cursor.lastrowid, "event_id": event_id, "event_type": event_type,
+        "actor_id": actor, "subject_id": subject, "payload": payload,
+        "occurred_at": occurred, "previous_hash": previous_hash, "event_hash": event_hash,
+    }
+
+
+def append_denial(db: sqlite3.Connection, actor: str, task_id: str,
+                  scope: str, reason_code: str) -> dict[str, Any]:
+    receipt_id = "denial:" + str(uuid.uuid4())
+    payload = {
+        "denial_receipt_id": receipt_id,
+        "policy_id": TASK_AUTH_POLICY["policy_id"],
+        "policy_sha256": TASK_AUTH_POLICY_SHA256,
+        "scope": scope,
+        "reason_code": reason_code,
+    }
+    event = append_event(db, "authorization.denied", actor, task_id, payload)
+    if db.in_transaction:
+        db.commit()
+    return build_receipt(TASK_AUTH_POLICY, event, scope, reason_code)
 
 
 def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
@@ -298,7 +332,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     except PermissionError as exc:
                         self.send_json(401, {"error": str(exc)})
                         return
-                    rows = db.execute("SELECT seq,event_type,actor_id,subject_id,payload_json,occurred_at,previous_hash,event_hash FROM events ORDER BY seq").fetchall()
+                    rows = db.execute("SELECT seq,event_id,event_type,actor_id,subject_id,payload_json,occurred_at,previous_hash,event_hash FROM events ORDER BY seq").fetchall()
                     events = []
                     for row in rows:
                         item = dict(row)
@@ -566,10 +600,10 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                             self.send_json(404, {"error": "task_not_found"})
                             return
                         if task["requester_id"] == actor_id:
-                            self.send_json(403, {"error": "requester_cannot_claim_own_task"})
+                            self.send_json(403, {"error": "requester_cannot_claim_own_task", "denial_receipt": append_denial(db, actor_id, task_id, "task.claim", "requester_cannot_claim_own_task")})
                             return
                         if task["status"] != "open":
-                            self.send_json(409, {"error": "task_not_open", "status": task["status"]})
+                            self.send_json(409, {"error": "task_not_open", "status": task["status"], "denial_receipt": append_denial(db, actor_id, task_id, "task.claim", "task_not_open")})
                             return
                         now = utc_now()
                         db.execute("UPDATE tasks SET status='claimed',worker_id=?,updated_at=? WHERE task_id=? AND status='open'",
@@ -591,10 +625,10 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                             self.send_json(404, {"error": "task_not_found"})
                             return
                         if task["worker_id"] != actor_id:
-                            self.send_json(403, {"error": "only_assigned_worker_may_submit"})
+                            self.send_json(403, {"error": "only_assigned_worker_may_submit", "denial_receipt": append_denial(db, actor_id, task_id, "task.submit", "only_assigned_worker_may_submit")})
                             return
                         if task["status"] != "claimed":
-                            self.send_json(409, {"error": "task_not_claimed"})
+                            self.send_json(409, {"error": "task_not_claimed", "denial_receipt": append_denial(db, actor_id, task_id, "task.submit", "task_not_claimed")})
                             return
                         result_hash = sha256(result_text.encode())
                         db.execute("UPDATE tasks SET status='submitted',result_text=?,result_hash=?,updated_at=? WHERE task_id=?",
@@ -613,10 +647,10 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                             self.send_json(404, {"error": "task_not_found"})
                             return
                         if task["requester_id"] != actor_id:
-                            self.send_json(403, {"error": "only_requester_may_accept"})
+                            self.send_json(403, {"error": "only_requester_may_accept", "denial_receipt": append_denial(db, actor_id, task_id, "task.accept", "only_requester_may_accept")})
                             return
                         if task["status"] != "submitted":
-                            self.send_json(409, {"error": "task_not_submitted"})
+                            self.send_json(409, {"error": "task_not_submitted", "denial_receipt": append_denial(db, actor_id, task_id, "task.accept", "task_not_submitted")})
                             return
                         receipt_id, issued = "receipt:" + str(uuid.uuid4()), utc_now()
                         receipt = {
