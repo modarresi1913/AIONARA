@@ -595,7 +595,6 @@ test("serves the live sanctuary console same-origin with a restrictive browser p
   assert.match(html, /receipt_sha256/);
   assert.match(html, /checked_result_sha256/);
   assert.match(html, /task\.task\.requester_id===state\.visitorId/);
-  assert.match(html, /if\(!criteria\.length\)throw new Error/);
   assert.match(html, /title\.length<1\|\|title\.length>160/);
   assert.match(html, /description\.length<1\|\|description\.length>8000/);
   assert.match(html, /criteria\.length<1\|\|criteria\.length>20\|\|criteria\.some/);
