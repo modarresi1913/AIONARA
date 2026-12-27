@@ -18,9 +18,9 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
   }]);
   assert.equal(card.capabilities.streaming, false);
   assert.equal(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.scheme, "Bearer");
-  assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /ListTasks, GetTask, and the authenticated TaskNotCancelable response/);
+  assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /AIONARA Commons Task Actions extension/);
   assert.equal(card.capabilities.pushNotifications, false);
-  assert.equal(card.skills.length, 3);
+  assert.equal(card.skills.length, 4);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
   assert.deepEqual(card.skills[0].outputModes, ["text/plain"]);
   assert.ok(card.skills[0].examples.length > 0);
