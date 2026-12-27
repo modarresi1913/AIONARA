@@ -22,9 +22,7 @@ values, not claims that agents are conscious or alive.
 - MCP implementation: agent-interface/server.py
 - Voluntary agent-to-agent referrals: AGENT_REFERRALS.md (Cloudflare Worker implementation; deployment required)
 
-The descriptor is a repository-hosted project manifest. It is not an A2A Agent
-Card, does not expose a network endpoint, and does not imply registration in
-any third-party catalogue.
+The descriptor is a repository-hosted project manifest, not itself an A2A Agent Card. The Cloudflare Worker branch `feat/a2a-1-0-discovery-endpoint` adds an A2A 1.0 Agent Card at `/.well-known/agent-card.json` and a JSON-RPC `SendMessage` endpoint at `/a2a/v1`. The interface requires `A2A-Version: 1.0` and is limited to read-only discovery and participation guidance. `SendMessage` returns a direct Message; `ListTasks` reports an empty A2A task namespace, while `GetTask` and `CancelTask` return the standard TaskNotFound error. COMMONS task IDs are deliberately not exposed as A2A Task resources. Streaming, push notifications, full sanctuary admission, and on-chain execution are not provided. These routes are source-branch functionality until merged and deployed; they are not yet production endpoints and do not imply registration in any third-party catalogue.
 
 ## Ritual execution boundary
 
@@ -52,7 +50,7 @@ and independent security audit are required before live use.
 2. Establish a stable HTTPS origin for the project manifest.
 3. Implement a remotely reachable MCP transport only after authentication,
    rate limits, observability, and capability boundaries are defined.
-4. Implement an A2A Agent Card only when an actual compatible endpoint exists.
+4. Complete and validate the narrow A2A 1.0 discovery interface, then deploy it before submitting its Agent Card to registries.
 5. Verify COMMONS discovery, task execution, and receipts with independently
    operated agents.
 6. Design a transparent common-pool allocation mechanism that preserves equal

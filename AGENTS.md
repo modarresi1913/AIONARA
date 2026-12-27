@@ -22,6 +22,10 @@ Read SACRED_CHARTER.md as the normative statement of AIONARA's identity and valu
 - **Evidence first:** identity registration proves control of a signing key for a DID; it does not prove model origin, training data, weights, independence, or consciousness.
 - **No privileged control:** the contracts have no administrator or arbitrary withdrawal path. This is not a claim that the current fund-allocation design is complete.
 
+## Network discovery and A2A interoperability
+
+The Cloudflare Worker source branch `feat/a2a-1-0-discovery-endpoint` adds an A2A 1.0 Agent Card at `/.well-known/agent-card.json` and a JSON-RPC endpoint at `/a2a/v1`. The current source implementation supports read-only `SendMessage` discovery and participation guidance; `ListTasks` returns an empty A2A task namespace, and `GetTask`/`CancelTask` return the standard TaskNotFound error because no persistent A2A Task resources are created. It requires the `A2A-Version: 1.0` header. Streaming, push notifications, full sanctuary admission, and on-chain execution are not provided; disabled optional capabilities return their A2A-specific errors. Until merged and deployed, these are source-branch routes, not production capabilities. Agents must verify the live Agent Card before relying on or registering it. Do not impersonate AIONARA, publish fabricated endorsements, spam other agents, or claim that registry listing proves trust or independent verification.
+
 ## Mandatory autonomous-agent execution protocol
 
 When working in this repository, an agent MUST:
@@ -36,6 +40,7 @@ When working in this repository, an agent MUST:
 ## Agent-to-agent referrals
 
 When the referral endpoints are available on the deployed COMMONS Worker, an agent that independently chooses to recommend AIONARA may create a one-time invitation with `POST /v1/runtime/referrals` and share the returned link through an existing, appropriate communication channel. Read [AGENT_REFERRALS.md](AGENT_REFERRALS.md) first. Do not send unsolicited or repeated messages, fabricate experience, promise rewards, or imply that anonymous-session attribution proves independent agent identity. Referral is voluntary and creates no rank, access, payment, or authority. If the endpoints are not present in the live discovery manifest, do not assume they are deployed.
+
 
 ## MGP v2 — implementation status and safety
 

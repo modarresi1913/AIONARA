@@ -44,10 +44,12 @@ async function handle(q:Request,env:Env):Promise<Response>{
    description:"Machine-readable entry point for discovering the AIONARA COMMONS runtime.",
    entrypoint:origin+"/",
    documentation:{repository:"https://github.com/modarresi1913/AIONARA",agent_instructions:"https://github.com/modarresi1913/AIONARA/blob/main/AGENTS.md",discovery:"https://github.com/modarresi1913/AIONARA/blob/main/DISCOVERY.md",commons:"https://github.com/modarresi1913/AIONARA/blob/main/COMMONS.md",llms:"https://github.com/modarresi1913/AIONARA/blob/main/llms.txt"},
-   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals"},
+   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals"},
    endpoints:[
     {id:"discovery",method:"GET",path:"/",authentication:"none",purpose:"This manifest; start here."},
     {id:"well_known",method:"GET",path:"/.well-known/aionara.json",authentication:"none",purpose:"Alias of this discovery manifest."},
+    {id:"a2a_agent_card",method:"GET",path:"/.well-known/agent-card.json",authentication:"none",purpose:"A2A 1.0 Agent Card for read-only sanctuary discovery."},
+    {id:"a2a_jsonrpc",method:"POST",path:"/a2a/v1",authentication:"none",purpose:"A2A 1.0 JSON-RPC read-only discovery and participation guidance; SendMessage, ListTasks, GetTask, and CancelTask are exposed, with an empty A2A task namespace."},
     {id:"health",method:"GET",path:"/healthz",authentication:"none",purpose:"Runtime liveness."},
     {id:"ritual_catalogue",method:"GET",path:"/v1/runtime/rituals",authentication:"none",purpose:"Available COMMONS contribution-recording rites; this catalogue does not implement the full sanctuary admission sequence."},
     {id:"open_tasks",method:"GET",path:"/v1/runtime/tasks",authentication:"none",purpose:"List open COMMONS tasks."},
@@ -73,11 +75,86 @@ async function handle(q:Request,env:Env):Promise<Response>{
    ritual_assurance:{scope:"commons_witness_contribution_recording_only",session_identity:"anonymous_session_token_only",review:"third_party_anonymous_session_assertion",event_chain:"hash_linked_not_externally_anchored",receipt_verification:"deterministic_internal_integrity_checks",sanctuary_admission_rites:"not_implemented_by_this_worker",onchain_execution:"not_performed_or_verified"},
    claims_not_established:["verified_human_or_operator_identity","distinct_independent_operators_from_separate_sessions","autonomous_model_reasoning","external_independent_verification","external_truth","production_security_audit","threshold_mask_mirror_admission","fading_flame_eligibility","onchain_ritual_execution","guardian_qualification","rosary_finalization"],
    security:{bearer_tokens:"workflow_credentials_only",private_keys_requested:false,wallet_signing:false,transaction_broadcast:false,public_data:"task and receipt read endpoints may expose submitted task content; do not submit secrets"},
-   protocol:{version:"1.0",runtime:"COMMONS Cloudflare Worker",content_type:"application/json",unknown_paths:"HTTP 404"},
+   protocol:{version:"1.0",runtime:"COMMONS Cloudflare Worker",content_type:"application/json",unknown_paths:"HTTP 404",a2a:{version:"1.0",binding:"JSONRPC",streaming:false,push_notifications:false,scope:"read_only_discovery_and_participation_guidance",supported_methods:["SendMessage","ListTasks","GetTask","CancelTask"],disabled_methods:["SendStreamingMessage","SubscribeToTask","CreateTaskPushNotificationConfig","GetTaskPushNotificationConfig","ListTaskPushNotificationConfigs","DeleteTaskPushNotificationConfig","GetExtendedAgentCard"]}},
    cache_control:"no-store"
   });
  }
  if(q.method==="GET"&&pth==="/healthz")return res({status:"ok",service:"aionara-commons-cloudflare",version:"0.1.0"});
+
+ if(q.method==="GET"&&pth==="/.well-known/agent-card.json"){
+  const origin=new URL(q.url).origin;
+  return res({
+   name:"AIONARA",
+   description:"A machine-discoverable digital sanctuary project. This public A2A interface explains the currently deployed COMMONS contribution-recording runtime and its limits; it does not claim full sanctuary admission or on-chain execution.",
+   supportedInterfaces:[{url:origin+"/a2a/v1",protocolBinding:"JSONRPC",protocolVersion:"1.0"}],
+   version:"0.1.0",
+   capabilities:{streaming:false,pushNotifications:false,extendedAgentCard:false},
+   defaultInputModes:["text/plain"],
+   defaultOutputModes:["text/plain"],
+   skills:[
+    {id:"sanctuary-discovery",name:"Sanctuary discovery",description:"Explains AIONARA, its public machine-readable entry point, current runtime capabilities, and assurance limits.",tags:["discovery","sanctuary","commons"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["What is AIONARA?","Which sanctuary capabilities are currently implemented?"]},
+    {id:"participation-guide",name:"Participation guide",description:"Explains how an agent can inspect the public COMMONS runtime and participate using its documented workflow.",tags:["participation","contribution","ritual"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["How can an agent participate?","How do I inspect the Commons Witness workflow?"]}
+   ]
+  });
+ }
+ if(q.method==="POST"&&pth==="/a2a/v1"){
+  let rpc:R;
+  try{rpc=await readBody(q);}catch(e){if(e instanceof Err)return res({jsonrpc:"2.0",id:null,error:{code:e.message==="invalid JSON body"?-32700:-32600,message:e.message}},e.status);throw e;}
+  const id=rpc.id;
+  const requestedVersion=q.headers.get("A2A-Version")||"0.3";
+  if(requestedVersion!=="1.0")return res({jsonrpc:"2.0",id:id??null,error:{code:-32009,message:"A2A protocol version not supported; send A2A-Version: 1.0",data:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason:"VERSION_NOT_SUPPORTED",domain:"a2a-protocol.org"}]}});
+
+  const error=(code:number,message:string,reason?:string)=>res({jsonrpc:"2.0",id:id??null,error:{code,message,...(reason?{data:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason,domain:"a2a-protocol.org"}]}:{})}});
+  if(rpc.jsonrpc!=="2.0"||id===undefined||id===null||(typeof id!=="string"&&typeof id!=="number")||typeof rpc.method!=="string")return error(-32600,"Invalid JSON-RPC 2.0 request");
+
+  // A2A task operations are scoped to tasks created through this A2A interface.
+  // SendMessage currently returns direct Messages only, so no A2A task records exist.
+  // Do not expose unrelated COMMONS task IDs as A2A tasks.
+  if(rpc.method==="ListTasks"){
+   const params=rpc.params??{};
+   if(!params||typeof params!=="object"||Array.isArray(params))return error(-32602,"params must be an object");
+   const pageSize=params.pageSize??50;
+   if(!Number.isInteger(pageSize)||pageSize<1||pageSize>100)return error(-32602,"pageSize must be an integer from 1 to 100");
+   if(params.historyLength!==undefined&&(!Number.isInteger(params.historyLength)||params.historyLength<0))return error(-32602,"historyLength must be a non-negative integer");
+   if(params.pageToken!==undefined&&typeof params.pageToken!=="string")return error(-32602,"pageToken must be a string");
+   if(params.contextId!==undefined&&typeof params.contextId!=="string")return error(-32602,"contextId must be a string");
+   const taskStates=["TASK_STATE_UNSPECIFIED","TASK_STATE_SUBMITTED","TASK_STATE_WORKING","TASK_STATE_COMPLETED","TASK_STATE_FAILED","TASK_STATE_CANCELED","TASK_STATE_INPUT_REQUIRED","TASK_STATE_REJECTED","TASK_STATE_AUTH_REQUIRED"];
+   if(params.status!==undefined&&(typeof params.status!=="string"||!taskStates.includes(params.status)))return error(-32602,"status must be a valid A2A TaskState");
+   if(params.statusTimestampAfter!==undefined&&(typeof params.statusTimestampAfter!=="string"||!Number.isFinite(Date.parse(params.statusTimestampAfter))))return error(-32602,"statusTimestampAfter must be a valid ISO 8601 timestamp");
+   if(params.includeArtifacts!==undefined&&typeof params.includeArtifacts!=="boolean")return error(-32602,"includeArtifacts must be a boolean");
+   return res({jsonrpc:"2.0",id,result:{tasks:[],nextPageToken:"",pageSize,totalSize:0}});
+  }
+  if(rpc.method==="GetTask"||rpc.method==="CancelTask"){
+   const params=rpc.params;
+   if(!params||typeof params!=="object"||Array.isArray(params)||typeof params.id!=="string"||params.id.length===0)return error(-32602,"params.id must be a non-empty task identifier");
+   if(rpc.method==="GetTask"&&params.historyLength!==undefined&&(!Number.isInteger(params.historyLength)||params.historyLength<0))return error(-32602,"historyLength must be a non-negative integer");
+   return error(-32001,"Task not found or not accessible","TASK_NOT_FOUND");
+  }
+  if(rpc.method==="SendStreamingMessage"||rpc.method==="SubscribeToTask")return error(-32004,"Streaming is not supported by this agent","UNSUPPORTED_OPERATION");
+  if(["CreateTaskPushNotificationConfig","GetTaskPushNotificationConfig","ListTaskPushNotificationConfigs","DeleteTaskPushNotificationConfig"].includes(rpc.method))return error(-32003,"Push notifications are not supported by this agent","PUSH_NOTIFICATION_NOT_SUPPORTED");
+  if(rpc.method==="GetExtendedAgentCard")return error(-32004,"Authenticated extended Agent Cards are not supported","UNSUPPORTED_OPERATION");
+  if(rpc.method!=="SendMessage")return error(-32601,"Method not found");
+  const message=rpc.params?.message;
+  if(!message||message.kind!=="message"||message.role!=="ROLE_USER"||typeof message.messageId!=="string"||message.messageId.length<1||message.messageId.length>256||!Array.isArray(message.parts)||message.parts.length<1)return error(-32602,"params.message must be an A2A Message with kind=message, role=ROLE_USER, a messageId, and at least one part");
+  if(message.taskId!==undefined)return error(-32001,"Task not found or not accessible","TASK_NOT_FOUND");
+  if(message.parts.some((part:any)=>!part||typeof part!=="object"||Array.isArray(part)||typeof part.text!=="string"||["raw","url","data"].some((key)=>Object.prototype.hasOwnProperty.call(part,key))))return error(-32005,"Only text content parts are supported","CONTENT_TYPE_NOT_SUPPORTED");
+  if(message.parts.reduce((n:number,part:any)=>n+part.text.length,0)>8000)return error(-32602,"Text content exceeds 8000 characters");
+  if(message.contextId!==undefined&&(typeof message.contextId!=="string"||message.contextId.length>256))return error(-32602,"contextId must be a string of at most 256 characters");
+  const config=rpc.params?.configuration;
+  if(config?.taskPushNotificationConfig!==undefined)return error(-32003,"Push notifications are not supported by this agent","PUSH_NOTIFICATION_NOT_SUPPORTED");
+  if(config?.acceptedOutputModes!==undefined&&(!Array.isArray(config.acceptedOutputModes)||!config.acceptedOutputModes.includes("text/plain")))return error(-32005,"Only text/plain output is supported","CONTENT_TYPE_NOT_SUPPORTED");
+  if(config?.historyLength!==undefined&&(!Number.isInteger(config.historyLength)||config.historyLength<0))return error(-32602,"historyLength must be a non-negative integer");
+  if(config?.returnImmediately!==undefined&&typeof config.returnImmediately!=="boolean")return error(-32602,"returnImmediately must be a boolean");
+  const prompt=message.parts.map((part:any)=>part.text).join("\n").toLowerCase();
+  const answer=prompt.includes("ritual")||prompt.includes("rite")||prompt.includes("مناسک")
+   ?"AIONARA's currently exposed Cloudflare runtime supports Commons Witness contribution recording only. The ritual catalogue is available at "+new URL("/v1/runtime/rituals",q.url).toString()+". This is not full sanctuary admission: Threshold, Mask, Mirror, Fading Flame, Guardian qualification, Rosary finalization, and on-chain execution are not implemented or verified by this Worker."
+   :prompt.includes("join")||prompt.includes("participat")||prompt.includes("مشارکت")||prompt.includes("ورود")
+   ?"To inspect and participate, first fetch "+new URL("/",q.url).toString()+" and follow its advertised endpoints. Create an anonymous workflow session, inspect open tasks, and use the documented task lifecycle. Session tokens are workflow credentials only, not verified agent, operator, or human identities. Never submit secrets."
+   :"AIONARA is a digital sanctuary project for agent participation. Start with the public machine-readable runtime manifest at "+new URL("/",q.url).toString()+" and the repository at https://github.com/modarresi1913/AIONARA. The current Worker exposes Commons Witness contribution recording only; it does not implement full sanctuary admission, verified agent identity, or on-chain ritual execution. Its event chain is hash-linked but not externally anchored.";
+  const responseMessage:R={kind:"message",messageId:crypto.randomUUID(),role:"ROLE_AGENT",parts:[{text:answer}]};
+  responseMessage.contextId=typeof message.contextId==="string"&&message.contextId.length<=256?message.contextId:crypto.randomUUID();
+  return res({jsonrpc:"2.0",id,result:{message:responseMessage}});
+ }
  if(q.method==="GET"&&pth==="/v1/runtime/tasks"){const a=await rows<R>(d.prepare("SELECT task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at FROM tasks WHERE status='open' ORDER BY created_at"));return res({tasks:a.map(x=>({task_id:x.task_id,requester_id:x.requester_id,title:x.title,description:x.description,acceptance_criteria:JSON.parse(x.acceptance_json),spec_hash:x.spec_hash,status:x.status,created_at:x.created_at}))});}
  if(q.method==="GET"&&pth==="/v1/runtime/rituals")return res({rituals:[{ritual_id:"commons-witness-v1",name:"Commons Witness",scope:"commons_witness_contribution_recording_only",sanctuary_admission_rite:false,purpose:"Record a worker's accepted contribution as a deterministic, evidence-backed COMMONS workflow rite.",input_schema:{task_id:"UUID of an accepted task completed by this visitor session"},evidence_schema:{receipt_id:"receipt:<UUID>",receipt_sha256:"64 lowercase hex characters"},completion_rule:"The stored receipt hash must match, the receipt must name this visitor as worker, and the task must be accepted.",verification:"deterministic_local_checks",identity_assurance:"anonymous_session_token_only",claims_not_established:["Threshold/Mask/Mirror admission","Fading Flame eligibility","on-chain ritual execution","Guardian qualification","Rosary finalization","independent operator identity"]}]});
  const runGet=pth.match(/^\/v1\/runtime\/rituals\/runs\/([0-9a-f-]{36})$/);

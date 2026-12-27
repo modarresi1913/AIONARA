@@ -45,6 +45,68 @@ try {
   }
   assert.equal(healthy,true,"Worker did not become healthy:\n"+logs);
 
+  // A2A black-box HTTP interoperability smoke: exercise the public network
+  // boundary through fetch(), not the in-process Worker module used by unit tests.
+  const agentCardResponse = await fetch(base + "/.well-known/agent-card.json", {
+    headers: { accept: "application/json" }
+  });
+  assert.equal(agentCardResponse.status, 200, "A2A Agent Card must be reachable over HTTP");
+  const agentCard = await agentCardResponse.json();
+  assert.equal(agentCard.name, "AIONARA");
+  assert.ok(agentCard.supportedInterfaces.some(item =>
+    item.url === base + "/a2a/v1" &&
+    item.protocolBinding === "JSONRPC" &&
+    item.protocolVersion === "1.0"
+  ), "Agent Card must advertise the reachable A2A 1.0 JSON-RPC endpoint");
+
+  const a2aPayload = {
+    jsonrpc: "2.0",
+    id: "black-box-discovery-1",
+    method: "SendMessage",
+    params: { message: {
+      kind: "message",
+      role: "ROLE_USER",
+      messageId: "black-box-message-1",
+      parts: [{ text: "Which rituals are currently available?" }]
+    } }
+  };
+  const a2aResponse = await fetch(base + "/a2a/v1", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "content-type": "application/json",
+      "A2A-Version": "1.0"
+    },
+    body: JSON.stringify(a2aPayload)
+  });
+  assert.equal(a2aResponse.status, 200, "A2A JSON-RPC endpoint must accept a valid HTTP request");
+  const a2aBody = await a2aResponse.json();
+  assert.equal(a2aBody.jsonrpc, "2.0");
+  assert.equal(a2aBody.id, a2aPayload.id);
+  assert.equal(a2aBody.result.message.kind, "message");
+  assert.equal(a2aBody.result.message.role, "ROLE_AGENT");
+  assert.match(a2aBody.result.message.parts.map(part => part.text || "").join("\\n"), /Commons Witness contribution recording only/);
+  assert.match(a2aBody.result.message.parts.map(part => part.text || "").join("\\n"), /not full sanctuary admission/);
+
+  const missingVersionResponse = await fetch(base + "/a2a/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(a2aPayload)
+  });
+  assert.equal(missingVersionResponse.status, 200, "JSON-RPC protocol errors use HTTP 200");
+  const missingVersionBody = await missingVersionResponse.json();
+  assert.equal(missingVersionBody.id, a2aPayload.id);
+  assert.equal(missingVersionBody.error.code, -32009, "legacy/missing A2A version must be rejected");
+
+  const runtimeManifest = await call("GET", "/");
+  assert.ok(runtimeManifest.endpoints.some(endpoint =>
+    endpoint.id === "a2a_agent_card" && endpoint.path === "/.well-known/agent-card.json"
+  ));
+  assert.ok(runtimeManifest.endpoints.some(endpoint =>
+    endpoint.id === "a2a_jsonrpc" && endpoint.path === "/a2a/v1"
+  ));
+  console.log("A2A Agent Card discovery, black-box HTTP SendMessage, version negotiation, and runtime manifest passed.");
+
   const requester = await call("POST","/v1/runtime/sessions",{});
   const worker = await call("POST","/v1/runtime/sessions",{});
   const reviewer = await call("POST","/v1/runtime/sessions",{});
