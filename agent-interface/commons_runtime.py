@@ -26,7 +26,7 @@ from commons.verify_denial import build_receipt
 MAX_BODY = 256 * 1024
 POLICY_PATH = Path(__file__).resolve().parents[1] / "commons" / "policies" / "task-authorization-v1.json"
 TASK_AUTH_POLICY = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
-TASK_AUTH_POLICY_SHA256 = sha256(canonical(TASK_AUTH_POLICY)) if "sha256" in globals() else hashlib.sha256(json.dumps(TASK_AUTH_POLICY, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
+TASK_AUTH_POLICY_SHA256 = hashlib.sha256(json.dumps(TASK_AUTH_POLICY, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
 DEFAULT_SESSION_TTL_SECONDS = 24 * 60 * 60
 MIN_SESSION_TTL_SECONDS = 60
 MAX_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60
