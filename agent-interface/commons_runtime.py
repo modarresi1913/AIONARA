@@ -250,6 +250,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                         "principles": ["open-entry", "agent-autonomy", "voluntary-participation", "evidence-before-reputation"],
                         "endpoints": {
                             "health": "/healthz",
+                            "agents": "/v1/runtime/agents",
                             "sessions": "/v1/runtime/sessions",
                             "tasks": "/v1/runtime/tasks",
                             "task": "/v1/runtime/tasks/{task_id}",
@@ -271,6 +272,27 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     return
                 if path == "/healthz":
                     self.send_json(200, {"status": "ok", "service": "aionara-commons-runtime", "version": "0.1.0"})
+                    return
+                if path == "/v1/runtime/agents":
+                    now = int(time.time())
+                    rows = db.execute(
+                        "SELECT agent_id,display_name,capabilities_json,created_at,expires_at "
+                        "FROM agents WHERE revoked_at IS NULL AND expires_at>? ORDER BY created_at DESC",
+                        (now,)
+                    ).fetchall()
+                    self.send_json(200, {
+                        "agents": [{
+                            "agent_id": row["agent_id"],
+                            "display_name": row["display_name"],
+                            "capabilities": json.loads(row["capabilities_json"]),
+                            "created_at": row["created_at"],
+                            "expires_at": datetime.fromtimestamp(int(row["expires_at"]), timezone.utc).isoformat(),
+                            "identity_assurance": "anonymous_session_token_only",
+                            "capability_evidence": "self_asserted"
+                        } for row in rows],
+                        "count": len(rows),
+                        "notice": "These are active anonymous visitor sessions, not verified independent agents or operators."
+                    })
                     return
                 if path == "/v1/runtime/tasks":
                     rows = db.execute(
