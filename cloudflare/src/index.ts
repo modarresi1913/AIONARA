@@ -210,7 +210,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    const replay=(action==="claim"&&before.status==="claimed"&&before.worker_id===actor)
     ||(action==="submit"&&(before.status==="submitted"||before.status==="accepted")&&before.worker_id===actor&&before.result_text===extensionMetadata.result)
     ||(action==="accept"&&before.status==="accepted"&&before.requester_id===actor);
-   if(replay)return res({jsonrpc:"2.0",id,result:a2aTask(before)});
+   if(replay)return res({jsonrpc:"2.0",id,result:{task:a2aTask(before)}},200,{"A2A-Extensions":A2A_COMMONS_EXTENSION});
    const route=action==="claim"?"/v1/runtime/tasks/"+taskId+"/claim":action==="submit"?"/v1/runtime/tasks/"+taskId+"/submit":"/v1/runtime/tasks/"+taskId+"/accept";
    const body=action==="submit"?{result:extensionMetadata.result}:{};
    const internal=new Request(new URL(route,q.url),{method:"POST",headers:{"content-type":"application/json","authorization":q.headers.get("authorization")||""},body:JSON.stringify(body)});
