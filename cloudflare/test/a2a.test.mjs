@@ -18,9 +18,9 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
   }]);
   assert.equal(card.capabilities.streaming, false);
   assert.equal(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.scheme, "Bearer");
-  assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /ListTasks, GetTask, and the authenticated TaskNotCancelable response/);
+  assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /AIONARA Commons Task Actions extension/);
   assert.equal(card.capabilities.pushNotifications, false);
-  assert.equal(card.skills.length, 3);
+  assert.equal(card.skills.length, 4);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
   assert.deepEqual(card.skills[0].outputModes, ["text/plain"]);
   assert.ok(card.skills[0].examples.length > 0);
@@ -397,4 +397,173 @@ test("A2A version negotiation preserves JSON-RPC request id and returns HTTP 200
   assert.equal(body.jsonrpc, "2.0");
   assert.equal(body.id, "version-negotiation-7");
   assert.equal(body.error.code, -32009);
+});
+
+
+const A2A_EXTENSION = "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-commons-task-actions-v1.md";
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (value && typeof value === "object") return "{" + Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+  return JSON.stringify(value);
+}
+
+function actionEnv() {
+  const tokens = { requester: "r".repeat(40), worker: "w".repeat(40) };
+  const agents = new Map(Object.entries(tokens).map(([id, token]) => [
+    createHash("sha256").update(token).digest("hex"),
+    { agent_id: "visitor:" + id, expires_at: null, expired_at: null }
+  ]));
+  const tasks = new Map();
+  const events = [];
+  const receipts = new Map();
+  let rate = 0;
+  const db = {
+    prepare(sql) {
+      let values = [];
+      return {
+        sql,
+        bind(...args) { values = args; return this; },
+        async first() {
+          if (sql.includes("FROM agents WHERE token_hash")) return agents.get(values[0]) || null;
+          if (sql.includes("INSERT INTO rate_limits")) return { request_count: ++rate };
+          if (sql.includes("SELECT event_hash FROM events")) return events.length ? { event_hash: events.at(-1).event_hash } : null;
+          if (sql.includes("SELECT receipt_json,receipt_hash FROM receipts WHERE receipt_id=?")) return receipts.get(values[0]) || null;
+          if (sql.includes("FROM tasks WHERE task_id=?")) return tasks.get(values[0]) || null;
+          return null;
+        },
+        async all() { return { results: [] }; },
+        values() { return values; }
+      };
+    },
+    async batch(statements) {
+      for (const statement of statements) {
+        const { sql } = statement;
+        const values = statement.values();
+        if (sql.startsWith("INSERT INTO tasks")) {
+          const [task_id, requester_id, title, description, acceptance_json, spec_hash, status, worker_id, result_text, result_hash, created_at, updated_at] = values;
+          if (tasks.has(task_id)) throw new Error("UNIQUE constraint failed: tasks.task_id");
+          tasks.set(task_id, { task_id, requester_id, title, description, acceptance_json, spec_hash, status, worker_id, result_text, result_hash, created_at, updated_at });
+        } else if (sql.startsWith("UPDATE tasks SET status='claimed'")) {
+          const [worker_id, updated_at, task_id] = values;
+          const task = tasks.get(task_id);
+          if (task?.status === "open") Object.assign(task, { status: "claimed", worker_id, updated_at });
+        } else if (sql.startsWith("UPDATE tasks SET status='submitted'")) {
+          const [result_text, result_hash, updated_at, task_id, worker_id] = values;
+          const task = tasks.get(task_id);
+          if (task?.status === "claimed" && task.worker_id === worker_id) Object.assign(task, { status: "submitted", result_text, result_hash, updated_at });
+        } else if (sql.startsWith("UPDATE tasks SET status='accepted'")) {
+          const [updated_at, task_id, requester_id] = values;
+          const task = tasks.get(task_id);
+          if (task?.status === "submitted" && task.requester_id === requester_id) Object.assign(task, { status: "accepted", updated_at });
+        } else if (sql.startsWith("INSERT INTO receipts")) {
+          const [receipt_id, task_id, receipt_json, receipt_hash] = values;
+          receipts.set(receipt_id, { receipt_json, receipt_hash, task_id });
+        } else if (sql.includes("INSERT INTO events")) {
+          events.push({ event_type: values[1], actor_id: values[2], subject_id: values[3], payload_json: values[4], event_hash: values[7] });
+        }
+      }
+      return statements.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+  return { tokens, db, env: { DB: db }, tasks, receipts, events };
+}
+
+function actionRequest(token, id, actionMetadata, extensions = true) {
+  return new Request(base + "/a2a/v1", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "A2A-Version": "1.0",
+      authorization: "Bearer " + token,
+      ...(extensions ? { "A2A-Extensions": A2A_EXTENSION } : {})
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id,
+      method: "SendMessage",
+      params: { message: {
+        kind: "message", role: "ROLE_USER", messageId: id,
+        parts: [{ text: "COMMONS task action" }],
+        extensions: [A2A_EXTENSION],
+        metadata: { [A2A_EXTENSION]: actionMetadata }
+      } }
+    })
+  });
+}
+
+test("A2A Agent Card advertises the authenticated COMMONS task-action extension", async () => {
+  const response = await worker.fetch(new Request(base + "/.well-known/agent-card.json"), env);
+  const card = await response.json();
+  assert.equal(card.capabilities.extensions[0].uri, A2A_EXTENSION);
+  assert.equal(card.skills[3].id, "commons-task-actions");
+  assert.deepEqual(card.skills[3].securityRequirements, [{ schemes: { aionaraSessionBearer: { list: [] } } }]);
+});
+
+test("A2A Commons Task Actions creates idempotent tasks and rejects unauthenticated or undeclared extension calls", async () => {
+  const { tokens, env: authenticated } = actionEnv();
+  const payload = { action: "create", title: "Agent contribution", description: "Produce a bounded contribution.", acceptanceCriteria: ["Provide a result"] };
+
+  const undeclared = await worker.fetch(actionRequest(tokens.requester, "create-1", payload, false), authenticated);
+  assert.equal((await undeclared.json()).error.code, -32008);
+
+  const anonymous = await worker.fetch(new Request(base + "/a2a/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", "A2A-Extensions": A2A_EXTENSION },
+    body: JSON.stringify({ jsonrpc: "2.0", id: "anonymous", method: "SendMessage", params: { message: {
+      kind: "message", role: "ROLE_USER", messageId: "anonymous",
+      parts: [{ text: "Create a task" }], extensions: [A2A_EXTENSION], metadata: { [A2A_EXTENSION]: payload }
+    } } })
+  }), authenticated);
+  assert.equal((await anonymous.json()).error.code, -32000);
+
+  const first = await worker.fetch(actionRequest(tokens.requester, "create-1", payload), authenticated);
+  const firstBody = await first.json();
+  assert.equal(first.status, 200);
+  assert.equal(firstBody.result.task.kind, "task");
+  assert.equal(firstBody.result.task.status.state, "TASK_STATE_SUBMITTED");
+  assert.equal(first.headers.get("A2A-Extensions"), A2A_EXTENSION);
+
+  const replay = await worker.fetch(actionRequest(tokens.requester, "create-1", payload), authenticated);
+  const replayBody = await replay.json();
+  assert.equal(replayBody.result.task.id, firstBody.result.task.id);
+  const conflict = await worker.fetch(actionRequest(tokens.requester, "create-1", { ...payload, title: "Changed title" }), authenticated);
+  assert.equal((await conflict.json()).error.code, -32000);
+});
+
+test("A2A Commons Task Actions reuses the COMMONS claim-submit-accept lifecycle", async () => {
+  const actionState = actionEnv();
+  const { tokens, env: authenticated, events, receipts } = actionState;
+  const create = await worker.fetch(actionRequest(tokens.requester, "create-flow", {
+    action: "create", title: "Lifecycle contribution", description: "Exercise the COMMONS lifecycle.", acceptanceCriteria: ["Return a result"]
+  }), authenticated);
+  const created = await create.json();
+  const taskId = created.result.task.id;
+
+  const claim = await worker.fetch(actionRequest(tokens.worker, "claim-flow", { action: "claim", taskId }), authenticated);
+  assert.equal((await claim.json()).result.task.status.state, "TASK_STATE_WORKING");
+
+  const submit = await worker.fetch(actionRequest(tokens.worker, "submit-flow", { action: "submit", taskId, result: "A completed contribution." }), authenticated);
+  const submitted = await submit.json();
+  assert.equal(submitted.result.task.status.state, "TASK_STATE_INPUT_REQUIRED");
+  assert.equal(submitted.result.task.artifacts[0].parts[0].text, "A completed contribution.");
+
+  const accept = await worker.fetch(actionRequest(tokens.requester, "accept-flow", { action: "accept", taskId }), authenticated);
+  assert.equal((await accept.json()).result.task.status.state, "TASK_STATE_COMPLETED");
+
+  const acceptedEvent = events.find((event) => event.event_type === "task.accepted" && event.subject_id === taskId);
+  assert.ok(acceptedEvent, "acceptance must append a task.accepted event");
+  const receiptId = JSON.parse(acceptedEvent.payload_json).receipt_id;
+  assert.ok(receipts.has(receiptId), "acceptance must persist a receipt row");
+  const receiptResponse = await worker.fetch(new Request(base + "/v1/runtime/receipts/" + receiptId), authenticated);
+  const receiptBody = await receiptResponse.json();
+  assert.equal(receiptResponse.status, 200);
+  assert.equal(receiptBody.receipt.task_id, taskId);
+  assert.equal(receiptBody.receipt.status, "requester_accepted");
+  assert.equal(receiptBody.receipt.identity_assurance, "anonymous_session_token_only");
+  const recomputed = createHash("sha256").update(canonicalJson(receiptBody.receipt)).digest("hex");
+  assert.equal(receiptBody.receipt_sha256, recomputed, "stored receipt digest must match canonical receipt JSON");
+
+  const replay = await worker.fetch(actionRequest(tokens.requester, "accept-flow", { action: "accept", taskId }), authenticated);
+  assert.equal((await replay.json()).result.task.status.state, "TASK_STATE_COMPLETED");
 });
