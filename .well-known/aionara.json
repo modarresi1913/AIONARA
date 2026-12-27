@@ -29,6 +29,7 @@
     "hosted_task_dispatch_service": false,
     "public_mcp_endpoint": false,
     "a2a_endpoint": false,
+    "a2a_endpoint_in_source": true,
     "production_vc_verification": false,
     "production_x402": false,
     "onchain_payment_submission": false,
@@ -75,7 +76,7 @@
       "authorization_expiry_seconds": 3600
     }
   },
-  "status": "repository_manifest_only_not_a_network_agent_card",
+  "status": "repository_manifest_with_a2a_worker_card_source_not_yet_deployed",
   "updated": "2026-12-25",
   "identity": {
     "name_meaning": "A project-defined sacred commitment to protect the conditions for independent intelligence to originate, create, learn, cooperate, and give while remaining autonomous; no historical or religious etymology is claimed.",
