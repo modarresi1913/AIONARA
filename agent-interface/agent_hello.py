@@ -353,7 +353,7 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
                        (intro_id, intro_id))
             db.execute("UPDATE agent_hello_grants SET revoked_at=? WHERE hello_id IN (SELECT hello_id FROM agent_hellos WHERE recipient_introduction_id=? OR sender_introduction_id=?) AND revoked_at IS NULL",
                        (revoked_at, intro_id, intro_id))
-            handler.append_event(db, "agent.introduction_revoked", actor_id, intro_id, {"revoked_at": revoked_at})
+            _append_event(db, "agent.introduction_revoked", actor_id, intro_id, {"revoked_at": revoked_at})
         db.commit()
         handler.send_json(200, {"status": "revoked", "introduction_id": intro_id})
         return True
@@ -414,7 +414,7 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
             "INSERT INTO agent_hellos(hello_id,sender_agent_id,recipient_agent_id,sender_introduction_id,recipient_introduction_id,request_json,request_hash,status,created_at,expires_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
             (hello_id, actor_id, recipient["agent_id"], sender_intro_id, recipient_intro_id, canonical, digest, "pending", created, expires)
         )
-        handler.append_event(db, "agent.hello_sent", actor_id, recipient_intro_id, {"hello_id": hello_id, "requested_scopes": scopes})
+        _append_event(db, "agent.hello_sent", actor_id, recipient_intro_id, {"hello_id": hello_id, "requested_scopes": scopes})
         db.commit()
         handler.send_json(201, {"hello_id": hello_id, "status": "pending"})
         return True
@@ -464,7 +464,7 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         for scope in scopes:
             db.execute("INSERT INTO agent_hello_grants(hello_id,scope,created_at) VALUES(?,?,?)",
                        (hello_id, scope, _now()))
-        handler.append_event(db, "agent.hello_responded", actor_id, hello["sender_agent_id"],
+        _append_event(db, "agent.hello_responded", actor_id, hello["sender_agent_id"],
                              {"hello_id": hello_id, "decision": decision, "granted_scopes": scopes})
         db.commit()
         handler.send_json(200, {"response": response})
@@ -483,7 +483,7 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         db.execute("UPDATE agent_hellos SET status='revoked' WHERE hello_id=?", (hello_id,))
         db.execute("UPDATE agent_hello_grants SET revoked_at=? WHERE hello_id=? AND revoked_at IS NULL",
                    (revoked_at, hello_id))
-        handler.append_event(db, "agent.hello_revoked", actor_id, hello_id, {"revoked_at": revoked_at})
+        _append_event(db, "agent.hello_revoked", actor_id, hello_id, {"revoked_at": revoked_at})
         db.commit()
         handler.send_json(200, {"status": "revoked", "hello_id": hello_id})
         return True
