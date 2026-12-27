@@ -37,7 +37,7 @@ const sanctuaryResponse = await fetch(base + "/sanctuary", {
   signal: AbortSignal.timeout(20000)
 });
 assert.equal(sanctuaryResponse.status, 200, "live Sanctuary console must be served by the Worker");
-assert.match(sanctuaryResponse.headers.get("content-type") || "", /text\\/html/i);
+assert.match(sanctuaryResponse.headers.get("content-type") || "", /text\/html/i);
 assert.match(sanctuaryResponse.headers.get("content-security-policy") || "", /connect-src 'self'/);
 assert.match(sanctuaryResponse.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
 const sanctuaryHtml = await sanctuaryResponse.text();
