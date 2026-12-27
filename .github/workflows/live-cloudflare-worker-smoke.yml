@@ -1,0 +1,21 @@
+name: live-cloudflare-worker-smoke
+on:
+  push:
+    branches: [test/live-cloudflare-worker-smoke]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-worker-smoke:
+    name: Live Worker three-role lifecycle and Commons Witness
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Execute live HTTPS protocol smoke test
+        env:
+          AIONARA_WORKER_URL: https://aionara.modarresi1913.workers.dev
+        run: node cloudflare/test/live-worker-smoke.mjs
