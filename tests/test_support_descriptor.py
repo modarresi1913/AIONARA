@@ -53,7 +53,7 @@ class SupportDescriptorTest(unittest.TestCase):
         self.assertIn("Financial contributions are currently PAUSED", readme)
         self.assertIn("TRUST_AND_TRANSPARENCY.md", readme)
         self.assertIn("Recipient-control proof", trust)
-        self.assertIn("complete transaction ledger", trust)
+        self.assertIn("complete donation ledger", trust)
 
 
 if __name__ == "__main__":
