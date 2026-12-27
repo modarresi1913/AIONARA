@@ -98,11 +98,34 @@ assert.equal(new Set([requester.visitor_id, worker.visitor_id, reviewer.visitor_
 const created = await request("POST", "/v1/runtime/tasks", {
   title: tag,
   description: "Disposable, clearly labelled live integration smoke task. No external service or funds are involved.",
-  acceptance_criteria: ["Worker submits the exact smoke result string.", "Requester accepts the submission and a receipt is issued."]
+  acceptance_criteria: ["Worker submits the exact smoke result string.", "Requester accepts the submission and a receipt is issued."],
+  required_capabilities: ["live-smoke"]
 }, requester.session_token);
 
 const listing = await request("GET", "/v1/runtime/tasks");
 assert.ok(listing.tasks.some(t => t.task_id === created.task_id));
+
+// Verify the live discovery feed and personalized matchmaking before the task is claimed.
+const matchIntroId = randomUUID();
+const matchIssuedAt = new Date();
+const matchIntroduction = {
+  kind: "AgentIntroduction",
+  schemaVersion: "aionara.agent-hello.v1",
+  introductionId: matchIntroId,
+  issuedAt: matchIssuedAt.toISOString(),
+  expiresAt: new Date(matchIssuedAt.getTime() + 3600 * 1000).toISOString(),
+  displayName: tag + "-match-worker",
+  purpose: "Verify exact capability matching in the live Worker.",
+  capabilities: [{ id: "live-smoke", description: "Disposable live protocol verification." }],
+  protocols: [{ id: "a2a", version: "1.0" }],
+  visibility: "public_opt_in",
+  assurance: "self_asserted"
+};
+await request("POST", "/v1/runtime/introductions", { introduction: matchIntroduction }, worker.session_token);
+const discoveryFeed = await request("GET", "/v1/runtime/discovery/feed?capability=live-smoke");
+assert.ok(discoveryFeed.tasks.some(task => task.task_id === created.task_id), "public feed must filter tasks by exact capability ID");
+const personalizedMatches = await request("GET", "/v1/runtime/matches", undefined, worker.session_token);
+assert.ok(personalizedMatches.task_matches.some(match => match.task_id === created.task_id), "worker should receive a match for the declared capability");
 
 await request("POST", `/v1/runtime/tasks/${created.task_id}/claim`, {}, worker.session_token);
 const resultText = "AIONARA-LIVE-WORKER-SMOKE-PASS:" + runId;
@@ -222,6 +245,8 @@ console.log(JSON.stringify({
   worker_id: worker.visitor_id,
   reviewer_id: reviewer.visitor_id,
   task_id: created.task_id,
+  match_intro_id: matchIntroId,
+  match_engine_status: "live_capability_match_passed",
   hello_id: helloId,
   requester_introduction_id: requesterIntroId,
   worker_introduction_id: workerIntroId,
