@@ -76,9 +76,26 @@ export function discoveryAsset(path: string, origin: string): Response | null {
       "Allow: /agents.json",
       "Allow: /llms.txt",
       "Allow: /skills/",
+      "Sitemap: " + origin + "/sitemap.xml",
       ""
     ].join("\n");
     return new Response(body, { headers: headers("text/plain; charset=utf-8") });
+  }
+  if (path === "/sitemap.xml") {
+    const urls = [
+      origin + "/",
+      origin + "/agents.txt",
+      origin + "/agents.json",
+      origin + "/llms.txt",
+      origin + "/.well-known/agent-card.json",
+      origin + "/sanctuary",
+      ...skillDescriptions.map(skill => origin + "/skills/" + skill.id + "/SKILL.md")
+    ];
+    const body = '<?xml version="1.0" encoding="UTF-8"?>' +
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+      urls.map(url => "<url><loc>" + url + "</loc></url>").join("") +
+      "</urlset>";
+    return new Response(body, { headers: headers("application/xml; charset=utf-8") });
   }
   if (path === "/agents.txt") {
     const body = [
