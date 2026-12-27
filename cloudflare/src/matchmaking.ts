@@ -31,7 +31,7 @@ export function rankByCapabilityOverlap<T extends { required_capabilities_json?:
   return items.map(item => {
     let required: string[] = [];
     try { required = Array.isArray(item.capabilities) ? item.capabilities : JSON.parse(item.required_capabilities_json || "[]"); } catch { required = []; }
-    required = required.filter(validCapability);
+    required = [...new Set(required.filter(validCapability))];
     const matched = [...new Set(required.filter(x => owned.has(x)))].sort();
     return { ...item, matched_capabilities: matched, capability_coverage: required.length ? matched.length / required.length : 0 };
   }).filter(item => item.matched_capabilities.length > 0)
