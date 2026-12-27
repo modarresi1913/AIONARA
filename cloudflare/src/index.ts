@@ -197,6 +197,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
     try{await eventWrite(d,m,"task.created",actor,taskId,{spec_hash:specHash,title,protocol:"a2a/1.0"},"EXISTS(SELECT 1 FROM tasks WHERE task_id=? AND status='open')",[taskId]);}
     catch(e){if(!(e instanceof Err)||e.status!==409)throw e;task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();if(!task||task.requester_id!==actor||task.spec_hash!==specHash)throw e;}
     task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
+    if(!task)return error(-32603,"Task creation completed without a readable task");
     return res({jsonrpc:"2.0",id,result:a2aTask(task)});
    }
    if(!["claim","submit","accept"].includes(action))return error(-32602,"action must be create, claim, submit, or accept");
