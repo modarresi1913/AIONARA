@@ -95,11 +95,13 @@ contract ForecastCalibrationTest is MGPFixture {
     }
 
     function test_BrierScoreAndCalibrationBinsAggregateByDecisionClass() public {
+        // Pre-register both forecasts at the same timestamp before resolving either.
         (bytes32 yesId, uint64 yesResolveBy) = _registerForecast(7_500);
-        _resolve(yesId, yesResolveBy, 1);
-
         (bytes32 noId, uint64 noResolveBy) =
             _registerForecast(2_500, keccak256("different proposition"));
+        assertEq(yesResolveBy, noResolveBy);
+
+        _resolve(yesId, yesResolveBy, 1);
         _resolve(noId, noResolveBy, 0);
 
         ForecastCalibration.Aggregate memory score =
