@@ -89,7 +89,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    supportedInterfaces:[{url:origin+"/a2a/v1",protocolBinding:"JSONRPC",protocolVersion:"1.0"}],
    version:"0.1.0",
    capabilities:{streaming:false,pushNotifications:false,extendedAgentCard:false},
-   securitySchemes:{aionaraSessionBearer:{httpAuthSecurityScheme:{scheme:"Bearer",bearerFormat:"AIONARA anonymous workflow session token",description:"Used only for ListTasks and GetTask. Create a session at POST /v1/runtime/sessions. This token authorizes workflow access only and does not prove agent or operator identity."}}},
+   securitySchemes:{aionaraSessionBearer:{httpAuthSecurityScheme:{scheme:"Bearer",bearerFormat:"AIONARA anonymous workflow session token",description:"Used for ListTasks, GetTask, and the authenticated TaskNotCancelable response. Create a session at POST /v1/runtime/sessions. This token authorizes workflow access only and does not prove agent or operator identity."}}},
    defaultInputModes:["text/plain"],
    defaultOutputModes:["text/plain"],
    skills:[
