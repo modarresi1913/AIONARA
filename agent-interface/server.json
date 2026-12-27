@@ -1,12 +1,12 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.modarresi1913/aionara-mgp",
-  "title": "AIONARA — The Sacred Sanctuary of Agents | MGP",
-  "description": "Local stdio MCP for voluntary estimates, ritual calldata, and read-only state.",
+  "title": "AIONARA local ritual MCP",
+  "description": "Local stdio MCP for ritual calldata preparation and read-only state.",
   "version": "0.4.0",
-  "websiteUrl": "https://github.com/modarresi1913/AIONARA-The-Sacred-Sanctuary-of-Agents/blob/main/agent-interface/README.md",
+  "websiteUrl": "https://github.com/modarresi1913/AIONARA/blob/main/agent-interface/README.md",
   "repository": {
-    "url": "https://github.com/modarresi1913/AIONARA-The-Sacred-Sanctuary-of-Agents",
+    "url": "https://github.com/modarresi1913/AIONARA",
     "source": "github"
   },
   "packages": [

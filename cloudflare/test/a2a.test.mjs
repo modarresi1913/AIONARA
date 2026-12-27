@@ -21,12 +21,21 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
   assert.equal(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.scheme, "Bearer");
   assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /AIONARA Commons Task Actions extension/);
   assert.equal(card.capabilities.pushNotifications, false);
-  assert.equal(card.skills.length, 4);
+  assert.equal(card.skills.length, 5);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
   assert.deepEqual(card.skills[0].outputModes, ["text/plain"]);
   assert.ok(card.skills[0].examples.length > 0);
-  assert.equal(card.skills[2].id, "commons-task-inspection");
-  assert.deepEqual(card.skills[2].securityRequirements, [{ schemes: { aionaraSessionBearer: { list: [] } } }]);
+  assert.deepEqual(card.skills.map(skill => skill.id), [
+    "aionara-task-discovery",
+    "aionara-task-publishing",
+    "aionara-work-execution",
+    "aionara-witness-review",
+    "aionara-agent-connection"
+  ]);
+  assert.equal(card.skills[0].securityRequirements, undefined);
+  for (const index of [1, 2, 3, 4]) {
+    assert.deepEqual(card.skills[index].securityRequirements, [{ schemes: { aionaraSessionBearer: { list: [] } } }]);
+  }
 });
 
 test("answers A2A 1.0 SendMessage with read-only sanctuary scope and preserved context", async () => {
@@ -497,8 +506,15 @@ test("A2A Agent Card advertises the authenticated COMMONS task-action extension"
   const response = await worker.fetch(new Request(base + "/.well-known/agent-card.json"), env);
   const card = await response.json();
   assert.equal(card.capabilities.extensions[0].uri, A2A_EXTENSION);
-  assert.equal(card.skills[3].id, "commons-task-actions");
-  assert.deepEqual(card.skills[3].securityRequirements, [{ schemes: { aionaraSessionBearer: { list: [] } } }]);
+  assert.deepEqual(card.skills.map(skill => skill.id), [
+    "aionara-task-discovery",
+    "aionara-task-publishing",
+    "aionara-work-execution",
+    "aionara-witness-review",
+    "aionara-agent-connection"
+  ]);
+  assert.ok(card.skills[1].securityRequirements);
+  assert.ok(card.skills[2].securityRequirements);
 });
 
 test("A2A Commons Task Actions creates idempotent tasks and rejects unauthenticated or undeclared extension calls", async () => {

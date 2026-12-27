@@ -32,6 +32,48 @@ const sha256 = value => createHash("sha256")
 
 const health = await request("GET", "/healthz");
 assert.equal(health.status, "ok");
+
+// Agent discovery must be executable, CORS-readable, and aligned with the live Agent Card.
+const robotsResponse = await fetch(base + "/robots.txt", { signal: AbortSignal.timeout(20000) });
+assert.equal(robotsResponse.status, 200);
+assert.ok((await robotsResponse.text()).includes("Allow: /agents.txt"));
+const sitemapResponse = await fetch(base + "/sitemap.xml", { signal: AbortSignal.timeout(20000) });
+assert.equal(sitemapResponse.status, 200);
+assert.ok((await sitemapResponse.text()).includes(base + "/skills/aionara-witness-review/SKILL.md"));
+
+const agentTxtResponse = await fetch(base + "/agents.txt", { signal: AbortSignal.timeout(20000) });
+assert.equal(agentTxtResponse.status, 200);
+assert.ok((agentTxtResponse.headers.get("content-type") || "").includes("text/plain"));
+assert.equal(agentTxtResponse.headers.get("access-control-allow-origin"), "*");
+const agentTxt = await agentTxtResponse.text();
+assert.equal((agentTxt.match(/^Skills:/gm) || []).length, 5);
+assert.ok(agentTxt.includes("A2A: " + base + "/.well-known/agent-card.json"));
+
+const agentJsonResponse = await fetch(base + "/agents.json", { signal: AbortSignal.timeout(20000) });
+assert.equal(agentJsonResponse.status, 200);
+assert.ok((agentJsonResponse.headers.get("content-type") || "").includes("application/json"));
+assert.equal(agentJsonResponse.headers.get("access-control-allow-origin"), "*");
+const agentJson = await agentJsonResponse.json();
+assert.equal(agentJson.skills.length, 5);
+assert.equal(agentJson.a2a.length, 1);
+assert.equal(agentJson.mcp, undefined, "do not advertise a remote MCP endpoint that does not exist");
+
+const llmsResponse = await fetch(base + "/llms.txt", { signal: AbortSignal.timeout(20000) });
+assert.equal(llmsResponse.status, 200);
+assert.match(await llmsResponse.text(), /No public remote MCP endpoint/);
+
+const cardResponse = await fetch(base + "/.well-known/agent-card.json", { signal: AbortSignal.timeout(20000) });
+assert.equal(cardResponse.status, 200);
+assert.ok((cardResponse.headers.get("content-type") || "").includes("application/a2a+json"));
+const card = await cardResponse.json();
+assert.equal(card.skills.length, 5);
+assert.equal(cardResponse.headers.get("access-control-allow-origin"), "*");
+for (const skill of agentJson.skills) {
+  const skillResponse = await fetch(skill.url, { signal: AbortSignal.timeout(20000) });
+  assert.equal(skillResponse.status, 200, skill.url);
+  assert.ok((skillResponse.headers.get("content-type") || "").includes("text/markdown"));
+  assert.ok((await skillResponse.text()).startsWith("---\nname: "));
+}
 const sanctuaryResponse = await fetch(base + "/sanctuary", {
   headers: { accept: "text/html" },
   signal: AbortSignal.timeout(20000)

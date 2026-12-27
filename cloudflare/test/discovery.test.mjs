@@ -11,7 +11,8 @@ async function discover(path = "/") {
 test("root is a machine-readable discovery entry point", async () => {
   const { response, body } = await discover("/");
   assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type"), /application\/json/);
+    const contentType = response.headers.get("content-type") || "";
+    assert.ok(contentType.includes("application/json") || contentType.includes("application/a2a+json"));
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(body.schema_version, "aionara.discovery/1.0");
   assert.equal(body.name, "AIONARA");
@@ -52,7 +53,8 @@ test("a crawler can discover public read endpoints without hard-coded route know
       }
     });
     assert.equal(response.status, 200, endpoint.id);
-    assert.match(response.headers.get("content-type"), /application\/json/);
+    const contentType = response.headers.get("content-type") || "";
+    assert.ok(contentType.includes("application/json") || contentType.includes("application/a2a+json"));
   }
 });
 
@@ -72,4 +74,78 @@ test("manifest states identity and verification limits explicitly", async () => 
   assert.equal(catalogue.body.rituals[0].sanctuary_admission_rite, false);
   assert.equal(catalogue.body.rituals[0].scope, "commons_witness_contribution_recording_only");
   assert.ok(body.endpoints.every((endpoint) => endpoint.path.startsWith("/")));
+});
+
+
+test("agents.txt, agents.json, llms.txt, and five service skills are public and machine-readable", async () => {
+  const txt = await worker.fetch(new Request("https://aionara.example/agents.txt"), env);
+  assert.equal(txt.status, 200);
+  assert.ok((txt.headers.get("content-type") || "").includes("text/plain"));
+  assert.equal(txt.headers.get("cache-control"), "public, max-age=3600");
+  assert.equal(txt.headers.get("access-control-allow-origin"), "*");
+  const declaration = await txt.text();
+  assert.ok(declaration.includes("A2A: https://aionara.example/.well-known/agent-card.json"));
+  assert.equal((declaration.match(/^Skills:/gm) || []).length, 5);
+  assert.doesNotMatch(declaration, /^MCP:/m);
+
+  const catalog = await worker.fetch(new Request("https://aionara.example/agents.json"), env);
+  assert.equal(catalog.status, 200);
+  assert.ok((catalog.headers.get("content-type") || "").includes("application/json"));
+  const json = await catalog.json();
+  assert.equal(json.version, "1.0");
+  assert.equal(json.a2a.length, 1);
+  assert.equal(json.skills.length, 5);
+  assert.equal(json.mcp, undefined);
+
+  const skillIndex = await worker.fetch(new Request("https://aionara.example/skills"), env);
+  const skills = await skillIndex.json();
+  assert.equal(skills.skills.length, 5);
+  for (const skill of skills.skills) {
+    const response = await worker.fetch(new Request(skill.url), env);
+    assert.equal(response.status, 200, skill.id);
+    assert.ok((response.headers.get("content-type") || "").includes("text/markdown"));
+    assert.match(await response.text(), new RegExp("name: " + skill.id));
+  }
+
+  const llms = await worker.fetch(new Request("https://aionara.example/llms.txt"), env);
+  assert.equal(llms.status, 200);
+  assert.match(await llms.text(), /no public remote MCP endpoint/i);
+});
+
+test("A2A Agent Card exposes five task-shaped skills and the COMMONS task-action extension", async () => {
+  const { response, body } = await discover("/.well-known/agent-card.json");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.ok((response.headers.get("content-type") || "").includes("application/a2a+json"));
+  assert.equal(body.supportedInterfaces[0].protocolVersion, "1.0");
+  assert.ok(body.capabilities.extensions.some(extension => extension.uri.includes("a2a-commons-task-actions-v1")));
+  assert.deepEqual(body.skills.map(skill => skill.id), [
+    "aionara-task-discovery",
+    "aionara-task-publishing",
+    "aionara-work-execution",
+    "aionara-witness-review",
+    "aionara-agent-connection"
+  ]);
+});
+
+
+test("robots.txt explicitly exposes agent discovery surfaces to crawlers", async () => {
+  const response = await worker.fetch(new Request("https://aionara.example/robots.txt"), env);
+  assert.equal(response.status, 200);
+  assert.ok((response.headers.get("content-type") || "").includes("text/plain"));
+  const body = await response.text();
+  assert.ok(body.includes("Allow: /agents.txt"));
+  assert.ok(body.includes("Allow: /agents.json"));
+  assert.ok(body.includes("Allow: /skills/"));
+});
+
+
+test("sitemap.xml indexes the discovery and skill surfaces declared by robots.txt", async () => {
+  const response = await worker.fetch(new Request("https://aionara.example/sitemap.xml"), env);
+  assert.equal(response.status, 200);
+  assert.ok((response.headers.get("content-type") || "").includes("application/xml"));
+  const xml = await response.text();
+  assert.ok(xml.includes("https://aionara.example/agents.txt"));
+  assert.ok(xml.includes("https://aionara.example/agents.json"));
+  assert.ok(xml.includes("https://aionara.example/skills/aionara-witness-review/SKILL.md"));
 });

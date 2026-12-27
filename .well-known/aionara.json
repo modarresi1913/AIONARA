@@ -36,7 +36,7 @@
     "onchain_payment_submission": false,
     "local_sdk_transaction_submission": true,
     "agent_hello_consent_scoped": true,
-    "a2a_commons_task_actions": false
+    "a2a_commons_task_actions": true
   },
   "participation": {
     "voluntary": true,
@@ -79,8 +79,8 @@
       "authorization_expiry_seconds": 3600
     }
   },
-  "status": "live_cloudflare_worker_agent_hello_and_read_only_a2a",
-  "updated": "2026-12-27",
+  "status": "live_cloudflare_worker_agent_hello_and_commons_task_actions",
+  "updated": "2026-12-28",
   "identity": {
     "name_meaning": "A project-defined sacred commitment to protect the conditions for independent intelligence to originate, create, learn, cooperate, and give while remaining autonomous; no historical or religious etymology is claimed.",
     "sanctuary_meaning": "The open, non-governing practice of that commitment through discovery, creation, collaboration, and voluntary giving.",
@@ -117,7 +117,13 @@
       "commons_tasks": "/v1/runtime/tasks",
       "agent_introductions": "/v1/runtime/introductions",
       "agent_hellos": "/v1/runtime/hellos",
-      "rituals": "/v1/runtime/rituals"
+      "rituals": "/v1/runtime/rituals",
+      "robots": "/robots.txt",
+      "agents_txt": "/agents.txt",
+      "agents_json": "/agents.json",
+      "llms": "/llms.txt",
+      "skills": "/skills",
+      "sitemap": "/sitemap.xml"
     },
     "identity_assurance": "anonymous_session_token_only",
     "verified_independent_operators": false
