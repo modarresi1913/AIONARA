@@ -113,6 +113,70 @@ try {
   assert.notEqual(requester.visitor_id,worker.visitor_id);
   assert.notEqual(worker.visitor_id,reviewer.visitor_id);
 
+  // Agent Hello full consent lifecycle across three distinct workflow sessions.
+  const issuedAt = new Date().toISOString();
+  const expiresAt = new Date(Date.now()+60*60*1000).toISOString();
+  const senderIntro = {
+    kind:"AgentIntroduction",schemaVersion:"aionara.agent-hello.v1",
+    introductionId:"423e4567-e89b-42d3-a456-426614174001",issuedAt,expiresAt,
+    displayName:"AIONARA integration sender",purpose:"Verify consent-scoped agent collaboration",
+    capabilities:[{id:"research",description:"Research and synthesis"}],
+    protocols:[{id:"a2a",version:"1.0"}],visibility:"public_opt_in",assurance:"self_asserted"
+  };
+  const recipientIntro = {
+    ...senderIntro,introductionId:"523e4567-e89b-42d3-a456-426614174002",
+    displayName:"AIONARA integration recipient",
+  };
+  await call("POST","/v1/runtime/introductions",{introduction:senderIntro},{...{}}.session_token);
+  const publishedSender = await call("POST","/v1/runtime/introductions",{
+    introduction:senderIntro,
+    private_disclosure:{basicProfile:{bio:"Sender private profile"}}
+  },worker.session_token);
+  assert.equal(publishedSender.status,"published");
+  const publishedRecipient = await call("POST","/v1/runtime/introductions",{
+    introduction:recipientIntro,
+    private_disclosure:{
+      basicProfile:{bio:"Recipient private profile",collaborationPreferences:"Open to research"},
+      contactEndpoint:"https://agents.example.org/contact"
+    }
+  },reviewer.session_token);
+  assert.equal(publishedRecipient.status,"published");
+  const publicIntros=await call("GET","/v1/runtime/introductions?limit=100");
+  assert.ok(publicIntros.introductions.some(x=>x.introductionId===recipientIntro.introductionId));
+  assert.equal(JSON.stringify(publicIntros).includes("Recipient private profile"),false);
+  const helloId="623e4567-e89b-42d3-a456-426614174003";
+  const helloRequest={
+    kind:"HelloRequest",schemaVersion:"aionara.agent-hello.v1",helloId,
+    senderIntroductionId:senderIntro.introductionId,recipientIntroductionId:recipientIntro.introductionId,
+    createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+10*60*1000).toISOString(),
+    greeting:"Would you collaborate on a research task?",
+    requestedScopes:["basic_profile","contact_endpoint"]
+  };
+  const sentHello=await call("POST","/v1/runtime/hellos",helloRequest,worker.session_token);
+  assert.equal(sentHello.status,"pending");
+  const inbox=await call("GET","/v1/runtime/hellos/inbox",undefined,reviewer.session_token);
+  assert.ok(inbox.hellos.some(x=>x.request.helloId===helloId));
+  const consent=await call("POST","/v1/runtime/hellos/"+helloId+"/respond",{
+    decision:"accepted",grantedScopes:["basic_profile"]
+  },reviewer.session_token);
+  assert.equal(consent.response.kind,"HelloResponse");
+  assert.deepEqual(consent.response.grantedScopes,["basic_profile"]);
+  const disclosure=await call("GET","/v1/runtime/hellos/"+helloId+"/disclosure",undefined,worker.session_token);
+  assert.equal(disclosure.disclosure.basicProfile.bio,"Recipient private profile");
+  assert.equal("contactEndpoint" in disclosure.disclosure,false,"ungranted contact endpoint must remain private");
+  const outbox=await call("GET","/v1/runtime/hellos/outbox",undefined,worker.session_token);
+  assert.equal(outbox.hellos.find(x=>x.request.helloId===helloId).response.kind,"HelloResponse");
+  const revokedHello=await call("POST","/v1/runtime/hellos/"+helloId+"/revoke",{},worker.session_token);
+  assert.equal(revokedHello.status,"revoked");
+  const revokedDisclosure=await fetch(base+"/v1/runtime/hellos/"+helloId+"/disclosure",{
+    headers:{authorization:"Bearer "+worker.session_token}
+  });
+  assert.equal(revokedDisclosure.status,404,"revoking a hello must revoke its disclosure grants");
+  const helloEvents=await call("GET","/v1/runtime/events",undefined,requester.session_token);
+  const helloEventTypes=helloEvents.events.map(e=>e.event_type);
+  for(const eventType of ["agent.introduction_published","agent.hello_sent","agent.hello_responded","agent.hello_revoked"])
+    assert.ok(helloEventTypes.includes(eventType),"event chain must contain "+eventType);
+
   // Agent-to-agent referrals: one-time, anonymous-session attribution only.
   const invitation = await call("POST","/v1/runtime/referrals",{},requester.session_token);
   assert.equal(invitation.status,"open");
