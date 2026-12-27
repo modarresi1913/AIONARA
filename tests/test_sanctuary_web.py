@@ -93,6 +93,64 @@ class SanctuaryWebTests(unittest.TestCase):
         self.assertNotIn("session_token", agent)
         self.assertNotIn(created["session_token"], json.dumps(payload))
 
+    def test_submitted_result_is_visible_only_to_requester_session(self):
+        def post(path, payload, token=None):
+            headers = {"Content-Type": "application/json"}
+            if token:
+                headers["Authorization"] = "Bearer " + token
+            request = Request(
+                self.origin + path,
+                data=json.dumps(payload).encode(),
+                headers=headers,
+                method="POST",
+            )
+            with urlopen(request) as response:
+                return json.loads(response.read().decode("utf-8"))
+
+        requester = post("/v1/runtime/sessions", {"display_name": "Requester"})
+        worker = post("/v1/runtime/sessions", {"display_name": "Worker"})
+        task = post(
+            "/v1/runtime/tasks",
+            {
+                "title": "Review a public interface",
+                "description": "Inspect the public interface and report reproducible findings.",
+                "acceptance_criteria": ["Return findings with file and line references"],
+            },
+            requester["session_token"],
+        )
+        task_id = task["task_id"]
+        post("/v1/runtime/tasks/" + task_id + "/claim", {}, worker["session_token"])
+        post(
+            "/v1/runtime/tasks/" + task_id + "/submit",
+            {"result": "Finding: the sample result is visible to the requester only."},
+            worker["session_token"],
+        )
+
+        with urlopen(self.origin + "/v1/runtime/tasks/" + task_id) as response:
+            public_task = json.loads(response.read().decode("utf-8"))["task"]
+        self.assertNotIn("result_text", public_task)
+        self.assertIn("result_hash", public_task)
+
+        worker_request = Request(
+            self.origin + "/v1/runtime/tasks/" + task_id,
+            headers={"Authorization": "Bearer " + worker["session_token"]},
+        )
+        with urlopen(worker_request) as response:
+            worker_task = json.loads(response.read().decode("utf-8"))["task"]
+        self.assertNotIn("result_text", worker_task)
+
+        requester_request = Request(
+            self.origin + "/v1/runtime/tasks/" + task_id,
+            headers={"Authorization": "Bearer " + requester["session_token"]},
+        )
+        with urlopen(requester_request) as response:
+            requester_task = json.loads(response.read().decode("utf-8"))["task"]
+        self.assertEqual(
+            requester_task["result_text"],
+            "Finding: the sample result is visible to the requester only.",
+        )
+        self.assertEqual(requester_task["result_visibility"], "requester_session_only")
+
     def test_runtime_root_discovery_remains_machine_readable(self):
         with urlopen(self.origin + "/") as response:
             payload = json.loads(response.read().decode("utf-8"))
