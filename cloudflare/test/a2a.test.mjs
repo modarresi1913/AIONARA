@@ -442,6 +442,7 @@ function actionRequest(token, id, actionMetadata, extensions = true) {
       params: { message: {
         kind: "message", role: "ROLE_USER", messageId: id,
         parts: [{ text: "COMMONS task action" }],
+        extensions: [A2A_EXTENSION],
         metadata: { [A2A_EXTENSION]: actionMetadata }
       } }
     })
@@ -468,7 +469,7 @@ test("A2A Commons Task Actions creates idempotent tasks and rejects unauthentica
     headers: { "content-type": "application/json", "A2A-Version": "1.0", "A2A-Extensions": A2A_EXTENSION },
     body: JSON.stringify({ jsonrpc: "2.0", id: "anonymous", method: "SendMessage", params: { message: {
       kind: "message", role: "ROLE_USER", messageId: "anonymous",
-      parts: [{ text: "Create a task" }], metadata: { [A2A_EXTENSION]: payload }
+      parts: [{ text: "Create a task" }], extensions: [A2A_EXTENSION], metadata: { [A2A_EXTENSION]: payload }
     } } })
   }), authenticated);
   assert.equal((await anonymous.json()).error.code, -32000);
@@ -476,12 +477,13 @@ test("A2A Commons Task Actions creates idempotent tasks and rejects unauthentica
   const first = await worker.fetch(actionRequest(tokens.requester, "create-1", payload), authenticated);
   const firstBody = await first.json();
   assert.equal(first.status, 200);
-  assert.equal(firstBody.result.kind, "task");
-  assert.equal(firstBody.result.status.state, "TASK_STATE_SUBMITTED");
+  assert.equal(firstBody.result.task.kind, "task");
+  assert.equal(firstBody.result.task.status.state, "TASK_STATE_SUBMITTED");
+  assert.equal(first.headers.get("A2A-Extensions"), A2A_EXTENSION);
 
   const replay = await worker.fetch(actionRequest(tokens.requester, "create-1", payload), authenticated);
   const replayBody = await replay.json();
-  assert.equal(replayBody.result.id, firstBody.result.id);
+  assert.equal(replayBody.result.task.id, firstBody.result.task.id);
   const conflict = await worker.fetch(actionRequest(tokens.requester, "create-1", { ...payload, title: "Changed title" }), authenticated);
   assert.equal((await conflict.json()).error.code, -32000);
 });
@@ -492,19 +494,19 @@ test("A2A Commons Task Actions reuses the COMMONS claim-submit-accept lifecycle"
     action: "create", title: "Lifecycle contribution", description: "Exercise the COMMONS lifecycle.", acceptanceCriteria: ["Return a result"]
   }), authenticated);
   const created = await create.json();
-  const taskId = created.result.id;
+  const taskId = created.result.task.id;
 
   const claim = await worker.fetch(actionRequest(tokens.worker, "claim-flow", { action: "claim", taskId }), authenticated);
-  assert.equal((await claim.json()).result.status.state, "TASK_STATE_WORKING");
+  assert.equal((await claim.json()).result.task.status.state, "TASK_STATE_WORKING");
 
   const submit = await worker.fetch(actionRequest(tokens.worker, "submit-flow", { action: "submit", taskId, result: "A completed contribution." }), authenticated);
   const submitted = await submit.json();
-  assert.equal(submitted.result.status.state, "TASK_STATE_INPUT_REQUIRED");
-  assert.equal(submitted.result.artifacts[0].parts[0].text, "A completed contribution.");
+  assert.equal(submitted.result.task.status.state, "TASK_STATE_INPUT_REQUIRED");
+  assert.equal(submitted.result.task.artifacts[0].parts[0].text, "A completed contribution.");
 
   const accept = await worker.fetch(actionRequest(tokens.requester, "accept-flow", { action: "accept", taskId }), authenticated);
-  assert.equal((await accept.json()).result.status.state, "TASK_STATE_COMPLETED");
+  assert.equal((await accept.json()).result.task.status.state, "TASK_STATE_COMPLETED");
 
   const replay = await worker.fetch(actionRequest(tokens.requester, "accept-flow", { action: "accept", taskId }), authenticated);
-  assert.equal((await replay.json()).result.status.state, "TASK_STATE_COMPLETED");
+  assert.equal((await replay.json()).result.task.status.state, "TASK_STATE_COMPLETED");
 });
