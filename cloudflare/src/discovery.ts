@@ -129,9 +129,10 @@ export function discoveryAsset(path: string, origin: string): Response | null {
   if (path === "/skills") {
     return new Response(JSON.stringify({ skills: skillDescriptions.map(skill => ({ ...skill, url: origin + "/skills/" + skill.id + "/SKILL.md" })) }, null, 2) + "\n", { headers: headers("application/json; charset=utf-8") });
   }
-  const match = path.match(/^\\/skills\\/([a-z0-9-]+)\\/SKILL\\.md$/);
-  if (match && Object.prototype.hasOwnProperty.call(SKILLS, match[1])) {
-    return new Response(SKILLS[match[1]], { headers: headers("text/markdown; charset=utf-8") });
+  const parts = path.split("/");
+  const slug = parts.length === 4 && parts[1] === "skills" && parts[3] === "SKILL.md" ? parts[2] : "";
+  if (slug && Object.prototype.hasOwnProperty.call(SKILLS, slug)) {
+    return new Response(SKILLS[slug], { headers: headers("text/markdown; charset=utf-8") });
   }
   return null;
 }
