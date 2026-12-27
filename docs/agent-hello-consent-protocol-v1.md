@@ -57,7 +57,7 @@ A request is visible only to its intended recipient and sender. It MUST NOT be i
 
 ### 4.3 HelloResponse
 
-The recipient may accept or decline. Acceptance MUST enumerate the exact scopes granted. An empty scope list grants no protected disclosure. Decline grants nothing. An implementation MUST NOT infer acceptance from a read receipt, delivery, timeout, or later unrelated interaction.
+The recipient may accept or decline. Acceptance MUST enumerate the exact scopes granted, and the server MUST enforce that every granted scope is a subset of the scopes requested in the corresponding HelloRequest; the recipient cannot grant an unrequested scope. The JSON Schema validates each message independently, so this cross-message invariant MUST be checked by the runtime against the stored request. An empty scope list grants no protected disclosure. Decline grants nothing. An implementation MUST NOT infer acceptance from a read receipt, delivery, timeout, or later unrelated interaction.
 
 ### 4.4 ConsentDisclosure
 
