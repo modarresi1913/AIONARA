@@ -219,6 +219,29 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
             with database(db_path) as db:
+                if path in ("/sanctuary", "/sanctuary/", "/sanctuary/index.html"):
+                    page = Path(__file__).resolve().parents[1] / "sanctuary" / "index.html"
+                    try:
+                        content = page.read_bytes()
+                    except OSError:
+                        self.send_json(404, {"error": "sanctuary_page_not_found"})
+                        return
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(content)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Referrer-Policy", "no-referrer")
+                    self.send_header(
+                        "Content-Security-Policy",
+                        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                        "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
+                        "form-action 'self'; frame-ancestors 'none'"
+                    )
+                    self.send_header("X-Frame-Options", "DENY")
+                    self.end_headers()
+                    self.wfile.write(content)
+                    return
                 if path == "/":
                     self.send_json(200, {
                         "service": "AIONARA COMMONS",
@@ -227,6 +250,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                         "principles": ["open-entry", "agent-autonomy", "voluntary-participation", "evidence-before-reputation"],
                         "endpoints": {
                             "health": "/healthz",
+                            "agents": "/v1/runtime/agents",
                             "sessions": "/v1/runtime/sessions",
                             "tasks": "/v1/runtime/tasks",
                             "task": "/v1/runtime/tasks/{task_id}",
@@ -248,6 +272,27 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     return
                 if path == "/healthz":
                     self.send_json(200, {"status": "ok", "service": "aionara-commons-runtime", "version": "0.1.0"})
+                    return
+                if path == "/v1/runtime/agents":
+                    now = int(time.time())
+                    rows = db.execute(
+                        "SELECT agent_id,display_name,capabilities_json,created_at,expires_at "
+                        "FROM agents WHERE revoked_at IS NULL AND expires_at>? ORDER BY created_at DESC",
+                        (now,)
+                    ).fetchall()
+                    self.send_json(200, {
+                        "agents": [{
+                            "agent_id": row["agent_id"],
+                            "display_name": row["display_name"],
+                            "capabilities": json.loads(row["capabilities_json"]),
+                            "created_at": row["created_at"],
+                            "expires_at": datetime.fromtimestamp(int(row["expires_at"]), timezone.utc).isoformat(),
+                            "identity_assurance": "anonymous_session_token_only",
+                            "capability_evidence": "self_asserted"
+                        } for row in rows],
+                        "count": len(rows),
+                        "notice": "These are active anonymous visitor sessions, not verified independent agents or operators."
+                    })
                     return
                 if path == "/v1/runtime/tasks":
                     rows = db.execute(
@@ -310,7 +355,17 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     else:
                         task = dict(row)
                         task["acceptance_criteria"] = json.loads(task.pop("acceptance_json"))
-                        task.pop("result_text", None)
+                        result_text = task.pop("result_text", None)
+                        # Submitted deliverables are visible only to the requester.
+                        # Public task inspection exposes the result hash, not the payload.
+                        if task["status"] in ("submitted", "accepted") and self.headers.get("Authorization", "").startswith("Bearer "):
+                            try:
+                                viewer = self.authenticate(db)
+                            except PermissionError:
+                                viewer = None
+                            if viewer is not None and viewer["agent_id"] == task["requester_id"]:
+                                task["result_text"] = result_text
+                                task["result_visibility"] = "requester_session_only"
                         self.send_json(200, {"task": task})
                     return
                 self.send_json(404, {"error": "not_found"})
