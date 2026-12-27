@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { Script } from "node:vm";
 import worker from "../src/index.ts";
 
 const env = {};
@@ -593,4 +594,7 @@ test("serves the live sanctuary console same-origin with a restrictive browser p
   assert.match(html, /receipt_sha256/);
   assert.match(html, /anonymous workflow credentials/);
   assert.doesNotMatch(html, /https?:\/\/[^"' ]+\.(?:js|css)(?:\?|$)/i);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 1);
+  assert.doesNotThrow(() => new Script(scripts[0][1]));
 });
