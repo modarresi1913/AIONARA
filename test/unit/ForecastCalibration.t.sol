@@ -6,7 +6,8 @@ import {ForecastCalibration} from "../../contracts/ForecastCalibration.sol";
 
 contract ForecastCalibrationTest is MGPFixture {
     bytes32 internal constant DECISION_CLASS = keccak256("release-readiness");
-    bytes32 internal constant QUESTION_HASH = keccak256("Will the declared release criterion be met?");
+    bytes32 internal constant QUESTION_HASH =
+        keccak256("Will the declared release criterion be met?");
     ForecastCalibration internal calibration;
 
     function setUp() public override {
@@ -17,7 +18,10 @@ contract ForecastCalibrationTest is MGPFixture {
         calibration.setOutcomeSource(DECISION_CLASS, AGENT_B_DID);
     }
 
-    function _registerForecast(uint16 probabilityBps) internal returns (bytes32 forecastId, uint64 resolveBy) {
+    function _registerForecast(uint16 probabilityBps)
+        internal
+        returns (bytes32 forecastId, uint64 resolveBy)
+    {
         return _registerForecast(probabilityBps, QUESTION_HASH);
     }
 
@@ -52,10 +56,13 @@ contract ForecastCalibrationTest is MGPFixture {
         sourceRecordHash = keccak256(abi.encode("source-record", forecastId, outcome));
         uint64 deadline = uint64(block.timestamp + 1 hours);
         uint256 nonce = calibration.outcomeNonces(AGENT_B_DID);
-        bytes32 digest = calibration.outcomeDigest(forecastId, outcome, sourceRecordHash, nonce, deadline);
+        bytes32 digest =
+            calibration.outcomeDigest(forecastId, outcome, sourceRecordHash, nonce, deadline);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(AGENT_B_PK, digest);
         vm.prank(agentB);
-        calibration.resolveForecast(forecastId, outcome, sourceRecordHash, deadline, abi.encodePacked(r, s, v));
+        calibration.resolveForecast(
+            forecastId, outcome, sourceRecordHash, deadline, abi.encodePacked(r, s, v)
+        );
     }
 
     function test_ForecastIsCommittedBeforeDeadlineAndSourceAttestsOutcome() public {
@@ -91,7 +98,8 @@ contract ForecastCalibrationTest is MGPFixture {
         (bytes32 yesId, uint64 yesResolveBy) = _registerForecast(7_500);
         _resolve(yesId, yesResolveBy, 1);
 
-        (bytes32 noId, uint64 noResolveBy) = _registerForecast(2_500, keccak256("different proposition"));
+        (bytes32 noId, uint64 noResolveBy) =
+            _registerForecast(2_500, keccak256("different proposition"));
         _resolve(noId, noResolveBy, 0);
 
         ForecastCalibration.Aggregate memory score =
@@ -109,7 +117,9 @@ contract ForecastCalibrationTest is MGPFixture {
         (bytes32 forecastId,) = _registerForecast(5_000);
         vm.prank(agentB);
         vm.expectRevert(ForecastCalibration.ForecastNotMature.selector);
-        calibration.resolveForecast(forecastId, 1, keccak256("source"), uint64(block.timestamp + 1 hours), hex"");
+        calibration.resolveForecast(
+            forecastId, 1, keccak256("source"), uint64(block.timestamp + 1 hours), hex""
+        );
     }
 
     function test_OnlyConfiguredSourceCanResolve() public {
@@ -143,7 +153,13 @@ contract ForecastCalibrationTest is MGPFixture {
         vm.prank(agentA);
         vm.expectRevert(ForecastCalibration.InvalidSignature.selector);
         calibration.registerForecast(
-            AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 5_000, resolveBy, deadline, abi.encodePacked(r, s, v)
+            AGENT_A_DID,
+            DECISION_CLASS,
+            QUESTION_HASH,
+            5_000,
+            resolveBy,
+            deadline,
+            abi.encodePacked(r, s, v)
         );
     }
 
@@ -156,7 +172,9 @@ contract ForecastCalibrationTest is MGPFixture {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(AGENT_A_PK, digest);
         vm.prank(agentB);
         vm.expectRevert(ForecastCalibration.InvalidSignature.selector);
-        calibration.resolveForecast(forecastId, 1, sourceRecordHash, deadline, abi.encodePacked(r, s, v));
+        calibration.resolveForecast(
+            forecastId, 1, sourceRecordHash, deadline, abi.encodePacked(r, s, v)
+        );
     }
 
     function test_ForecastCannotBeResolvedTwice() public {
@@ -164,7 +182,9 @@ contract ForecastCalibrationTest is MGPFixture {
         _resolve(forecastId, resolveBy, 1);
         vm.prank(agentB);
         vm.expectRevert(ForecastCalibration.AlreadyResolved.selector);
-        calibration.resolveForecast(forecastId, 1, keccak256("again"), uint64(block.timestamp + 1 hours), hex"");
+        calibration.resolveForecast(
+            forecastId, 1, keccak256("again"), uint64(block.timestamp + 1 hours), hex""
+        );
     }
 
     function test_OutcomeMustBeBinaryAndSourceRecordMustBeNonzero() public {
@@ -172,11 +192,15 @@ contract ForecastCalibrationTest is MGPFixture {
         vm.warp(resolveBy);
         vm.prank(agentB);
         vm.expectRevert(ForecastCalibration.InvalidOutcome.selector);
-        calibration.resolveForecast(forecastId, 2, keccak256("source"), uint64(block.timestamp + 1 hours), hex"");
+        calibration.resolveForecast(
+            forecastId, 2, keccak256("source"), uint64(block.timestamp + 1 hours), hex""
+        );
 
         vm.prank(agentB);
         vm.expectRevert(ForecastCalibration.InvalidSourceRecord.selector);
-        calibration.resolveForecast(forecastId, 1, bytes32(0), uint64(block.timestamp + 1 hours), hex"");
+        calibration.resolveForecast(
+            forecastId, 1, bytes32(0), uint64(block.timestamp + 1 hours), hex""
+        );
     }
 
     function test_SameQuestionCannotBeRegisteredTwiceByOneForecaster() public {
@@ -196,7 +220,13 @@ contract ForecastCalibrationTest is MGPFixture {
         vm.prank(agentA);
         vm.expectRevert(ForecastCalibration.InvalidSource.selector);
         calibration.registerForecast(
-            AGENT_A_DID, otherClass, QUESTION_HASH, 5_000, resolveBy, deadline, abi.encodePacked(r, s, v)
+            AGENT_A_DID,
+            otherClass,
+            QUESTION_HASH,
+            5_000,
+            resolveBy,
+            deadline,
+            abi.encodePacked(r, s, v)
         );
     }
 }
