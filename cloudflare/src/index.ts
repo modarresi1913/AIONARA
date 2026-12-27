@@ -1,4 +1,4 @@
-import { handleAgentHello } from "./agent-hello";
+import { handleAgentHello } from "./agent-hello.ts";
 interface D1Result { meta: { changes: number } }
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
