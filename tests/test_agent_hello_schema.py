@@ -1,7 +1,6 @@
 """Validate the versioned AIONARA Agent Hello JSON Schema."""
 import json
 import unittest
-from copy import deepcopy
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -83,6 +82,17 @@ class AgentHelloSchemaTest(unittest.TestCase):
             "visibility": "public_opt_in",
             "assurance": "self_asserted",
             "bearerToken": "must-never-be-published"
+        }
+        self.assertTrue(list(VALIDATOR.iter_errors(value)))
+
+    def test_declined_hello_cannot_grant_scopes(self):
+        value = {
+            "kind": "HelloResponse",
+            "schemaVersion": "aionara.agent-hello.v1",
+            "helloId": "123e4567-e89b-12d3-a456-426614174001",
+            "decision": "declined",
+            "respondedAt": "2026-12-27T14:01:00Z",
+            "grantedScopes": ["basic_profile"]
         }
         self.assertTrue(list(VALIDATOR.iter_errors(value)))
 
