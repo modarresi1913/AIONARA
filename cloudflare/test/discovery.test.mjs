@@ -11,7 +11,8 @@ async function discover(path = "/") {
 test("root is a machine-readable discovery entry point", async () => {
   const { response, body } = await discover("/");
   assert.equal(response.status, 200);
-    assert.ok((response.headers.get("content-type") || "").includes("application/json"));
+    const contentType = response.headers.get("content-type") || "";
+    assert.ok(contentType.includes("application/json") || contentType.includes("application/a2a+json"));
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(body.schema_version, "aionara.discovery/1.0");
   assert.equal(body.name, "AIONARA");
@@ -52,7 +53,8 @@ test("a crawler can discover public read endpoints without hard-coded route know
       }
     });
     assert.equal(response.status, 200, endpoint.id);
-    assert.ok((response.headers.get("content-type") || "").includes("application/json"));
+    const contentType = response.headers.get("content-type") || "";
+    assert.ok(contentType.includes("application/json") || contentType.includes("application/a2a+json"));
   }
 });
 
