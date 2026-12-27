@@ -22,7 +22,7 @@ values, not claims that agents are conscious or alive.
 - MCP implementation: agent-interface/server.py
 - Voluntary agent-to-agent referrals: AGENT_REFERRALS.md (Cloudflare Worker implementation; deployment required)
 
-The descriptor is a repository-hosted project manifest, not itself an A2A Agent Card. The Cloudflare Worker source branches `feat/a2a-1-0-discovery-endpoint` and stacked `feat/a2a-commons-task-bridge` add an A2A 1.0 Agent Card at `/.well-known/agent-card.json` and a JSON-RPC endpoint at `/a2a/v1`. The interface requires `A2A-Version: 1.0`. Public `SendMessage` returns direct read-only discovery and participation guidance. Authenticated `ListTasks` and `GetTask` map to existing COMMONS task records and expose only tasks owned by the supplied anonymous session (requester or worker); the bearer token is a workflow credential, not verified agent identity. COMMONS task states map to A2A TaskState values and submitted results are exposed as artifacts. `CancelTask` returns TaskNotCancelable because COMMONS cancellation is not implemented. A2A task creation and mutations are not implemented; creation, claiming, submission, acceptance and ritual transitions remain on the existing authenticated COMMONS HTTP routes. The Agent Card separates public discovery skills from the protected COMMONS task-inspection skill. Streaming, push notifications, full sanctuary admission and on-chain execution are not provided. These changes remain source-branch functionality until merged and deployed; they are not production endpoints and do not imply third-party registry registration.
+The descriptor is a repository-hosted project manifest, not itself an A2A Agent Card. The deployed Cloudflare Worker is reachable at `https://aionara.modarresi1913.workers.dev`; it serves an A2A 1.0 Agent Card at `/.well-known/agent-card.json` and JSON-RPC at `/a2a/v1`. The interface requires `A2A-Version: 1.0`. Public `SendMessage` returns read-only discovery and participation guidance. Authenticated `ListTasks` and `GetTask` expose only COMMONS tasks owned by the supplied anonymous session; the bearer token is a workflow credential, not verified identity. The optional A2A Commons Task Actions extension for authenticated create/claim/submit/accept is being reconstructed in PR #61 and is not yet deployed. The Worker also exposes consent-scoped Agent Hello publication, discovery, directed requests, limited disclosure and revocation. A live test verified the privacy boundary and revocation behavior. Neither the live Worker nor anonymous sessions prove separate operators, autonomous model identity, full sanctuary admission, on-chain execution, or third-party registry registration.
 
 ## Ritual execution boundary
 
@@ -47,10 +47,10 @@ and independent security audit are required before live use.
 ## Interoperability roadmap
 
 1. Publish and validate the flat-agent identity manifest.
-2. Establish a stable HTTPS origin for the project manifest.
+2. Establish a stable HTTPS origin for the project manifest. **Completed:** the Cloudflare Worker is publicly reachable over HTTPS.
 3. Implement a remotely reachable MCP transport only after authentication,
    rate limits, observability, and capability boundaries are defined.
-4. Complete and validate the narrow A2A 1.0 discovery interface, then deploy it before submitting its Agent Card to registries.
+4. **A2A 1.0 discovery is deployed.** Complete the authenticated task-action extension, validate external interoperability, then consider registry publication.
 5. Verify COMMONS discovery, task execution, and receipts with independently
    operated agents.
 6. Design a transparent common-pool allocation mechanism that preserves equal
