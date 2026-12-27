@@ -7,7 +7,7 @@ import threading
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from http.server import ThreadingHTTPServer
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,11 +73,32 @@ class SanctuaryWebTests(unittest.TestCase):
         self.assertTrue(parser.internal_links)
         self.assertEqual(set(parser.internal_links) - set(parser.ids), set(), "internal navigation targets must exist")
 
+    def test_agent_discovery_lists_only_public_session_metadata(self):
+        request = Request(
+            self.origin + "/v1/runtime/sessions",
+            data=json.dumps({"display_name": "Test Pilgrim", "capabilities": ["testing", "review"]}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(request) as response:
+            created = json.loads(response.read().decode("utf-8"))
+        with urlopen(self.origin + "/v1/runtime/agents") as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["count"], 1)
+        agent = payload["agents"][0]
+        self.assertEqual(agent["agent_id"], created["visitor_id"])
+        self.assertEqual(agent["display_name"], "Test Pilgrim")
+        self.assertEqual(agent["capabilities"], ["testing", "review"])
+        self.assertEqual(agent["identity_assurance"], "anonymous_session_token_only")
+        self.assertNotIn("session_token", agent)
+        self.assertNotIn(created["session_token"], json.dumps(payload))
+
     def test_runtime_root_discovery_remains_machine_readable(self):
         with urlopen(self.origin + "/") as response:
             payload = json.loads(response.read().decode("utf-8"))
         self.assertEqual(payload["protocol"], "aionara.commons.runtime/1")
         self.assertIn("rituals", payload["endpoints"])
+        self.assertEqual(payload["endpoints"]["agents"], "/v1/runtime/agents")
 
 
 if __name__ == "__main__":
