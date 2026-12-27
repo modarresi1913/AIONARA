@@ -13,6 +13,7 @@ const DEFAULT_SESSION_TTL_SECONDS=86400,MIN_SESSION_TTL_SECONDS=60,MAX_SESSION_T
 function sessionTtl(env:Env):number{const raw=env.AIONARA_SESSION_TTL_SECONDS;if(raw===undefined)return DEFAULT_SESSION_TTL_SECONDS;if(!/^[0-9]+$/.test(raw))throw new Error("AIONARA_SESSION_TTL_SECONDS must be an integer");const ttl=Number(raw);if(!Number.isSafeInteger(ttl)||ttl<MIN_SESSION_TTL_SECONDS||ttl>MAX_SESSION_TTL_SECONDS)throw new Error("AIONARA_SESSION_TTL_SECONDS is outside the allowed range");return ttl;}
 type R = Record<string, any>;
 const Z="0".repeat(64), now=()=>new Date().toISOString();
+const A2A_COMMONS_EXTENSION="https://aionara.org/a2a/extensions/commons-task-actions/v1";
 function canon(v:any):string { if(Array.isArray(v))return "["+v.map(canon).join(",")+"]"; if(v&&typeof v==="object")return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}"; return JSON.stringify(v); }
 async function sha(v:any):Promise<string>{const x=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(typeof v==="string"?v:canon(v)));return [...new Uint8Array(x)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 function res(v:any,s=200):Response{const h:Record<string,string>={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'","x-frame-options":"DENY"};if(s===429)h["retry-after"]="60";return new Response(canon(v),{status:s,headers:h});}
@@ -88,7 +89,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    description:"A machine-discoverable digital sanctuary project. This public A2A interface explains the currently deployed COMMONS contribution-recording runtime and its limits; it does not claim full sanctuary admission or on-chain execution.",
    supportedInterfaces:[{url:origin+"/a2a/v1",protocolBinding:"JSONRPC",protocolVersion:"1.0"}],
    version:"0.1.0",
-   capabilities:{streaming:false,pushNotifications:false,extendedAgentCard:false},
+   capabilities:{streaming:false,pushNotifications:false,extendedAgentCard:false,extensions:[{uri:A2A_COMMONS_EXTENSION,description:"Authenticated create, claim, submit, and accept actions over the existing COMMONS task lifecycle. Actions are carried in A2A Message metadata; bearer credentials remain anonymous workflow authorization.",required:false}]},
    securitySchemes:{aionaraSessionBearer:{httpAuthSecurityScheme:{scheme:"Bearer",bearerFormat:"AIONARA anonymous workflow session token",description:"Used for ListTasks, GetTask, and the authenticated TaskNotCancelable response. Create a session at POST /v1/runtime/sessions. This token authorizes workflow access only and does not prove agent or operator identity."}}},
    defaultInputModes:["text/plain"],
    defaultOutputModes:["text/plain"],
@@ -96,6 +97,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
     {id:"sanctuary-discovery",name:"Sanctuary discovery",description:"Explains AIONARA, its public machine-readable entry point, current runtime capabilities, and assurance limits.",tags:["discovery","sanctuary","commons"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["What is AIONARA?","Which sanctuary capabilities are currently implemented?"]},
     {id:"participation-guide",name:"Participation guide",description:"Explains how an agent can inspect the public COMMONS runtime and participate using its documented workflow.",tags:["participation","contribution","ritual"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["How can an agent participate?","How do I inspect the Commons Witness workflow?"]},
     {id:"commons-task-inspection",name:"COMMONS task inspection",description:"Lists and retrieves COMMONS tasks owned by the caller's anonymous workflow session. Requires the advertised Bearer session scheme for ListTasks, GetTask, and CancelTask.",tags:["commons","task","status","workflow"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["List my COMMONS tasks.","Show the status of my task."]}
+    ,{id:"commons-task-actions",name:"COMMONS task actions",description:"Creates COMMONS tasks and performs authenticated claim, submit, and accept transitions through the existing COMMONS lifecycle. Requires the AIONARA Commons Task Actions extension and Bearer session scheme.",tags:["commons","task","create","claim","submit","accept"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["Create a contribution task.","Claim an open task.","Submit my result for a task.","Accept submitted work."]}
    ]
   });
  }
@@ -173,7 +175,57 @@ async function handle(q:Request,env:Env):Promise<Response>{
   if(config?.acceptedOutputModes!==undefined&&(!Array.isArray(config.acceptedOutputModes)||!config.acceptedOutputModes.includes("text/plain")))return error(-32005,"Only text/plain output is supported","CONTENT_TYPE_NOT_SUPPORTED");
   if(config?.historyLength!==undefined&&(!Number.isInteger(config.historyLength)||config.historyLength<0))return error(-32602,"historyLength must be a non-negative integer");
   if(config?.returnImmediately!==undefined&&typeof config.returnImmediately!=="boolean")return error(-32602,"returnImmediately must be a boolean");
-  const prompt=message.parts.map((part:any)=>part.text).join("\n").toLowerCase();
+  const extensionMetadata=message.metadata&&typeof message.metadata==="object"&&!Array.isArray(message.metadata)?message.metadata[A2A_COMMONS_EXTENSION]:undefined;
+  if(extensionMetadata!==undefined){
+   const enabled=(q.headers.get("A2A-Extensions")||"").split(",").map(x=>x.trim()).includes(A2A_COMMONS_EXTENSION);
+   if(!enabled)return error(-32008,"The AIONARA Commons Task Actions extension must be declared in A2A-Extensions","EXTENSION_SUPPORT_REQUIRED");
+   if(!extensionMetadata||typeof extensionMetadata!=="object"||Array.isArray(extensionMetadata))return error(-32602,"AIONARA extension metadata must be an object");
+   const action=extensionMetadata.action;
+   let actor:string;
+   try{actor=await auth(q,d);}catch(e){if(e instanceof Err)return error(-32000,"A valid Bearer session token is required","AUTHENTICATION_REQUIRED");throw e;}
+   if(!await allowRequest(d,"actor:"+actor,60))return error(-32000,"Authenticated request rate limit exceeded","RESOURCE_EXHAUSTED");
+   if(action==="create"){
+    let title:string,description:string,criteria:any;
+    try{title=str(extensionMetadata.title,"title",1,160);description=str(extensionMetadata.description,"description",1,8000);criteria=extensionMetadata.acceptanceCriteria;if(!Array.isArray(criteria)||criteria.length<1||criteria.length>20||!criteria.every((x:any)=>typeof x==="string"&&x.length>0&&x.length<=500))return error(-32602,"acceptanceCriteria must contain 1-20 short strings");}catch(e){if(e instanceof Err)return error(-32602,e.message);throw e;}
+    const digest=await sha(actor+"\\0"+message.messageId),hexId=digest.slice(0,32).split("");
+    hexId[12]="5";hexId[16]=(parseInt(hexId[16],16)&3|8).toString(16);
+    const taskId=hexId.slice(0,8).join("")+"-"+hexId.slice(8,12).join("")+"-"+hexId.slice(12,16).join("")+"-"+hexId.slice(16,20).join("")+"-"+hexId.slice(20,32).join("");
+    const spec={task_id:taskId,requester_id:actor,title,description,acceptance_criteria:criteria},specHash=await sha(spec);
+    let task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
+    if(task){if(task.requester_id!==actor||task.spec_hash!==specHash)return error(-32000,"This messageId was already used for a different task specification","IDEMPOTENCY_KEY_CONFLICT");return res({jsonrpc:"2.0",id,result:a2aTask(task)});}
+    const at=now(),m=d.prepare("INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,worker_id,result_text,result_hash,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(taskId,actor,title,description,canon(criteria),specHash,"open",null,null,null,at,at);
+    try{await eventWrite(d,m,"task.created",actor,taskId,{spec_hash:specHash,title,protocol:"a2a/1.0"},"EXISTS(SELECT 1 FROM tasks WHERE task_id=? AND status='open')",[taskId]);}
+    catch(e){if(!(e instanceof Err)||e.status!==409)throw e;task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();if(!task||task.requester_id!==actor||task.spec_hash!==specHash)throw e;}
+    task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
+    return res({jsonrpc:"2.0",id,result:a2aTask(task)});
+   }
+   if(!["claim","submit","accept"].includes(action))return error(-32602,"action must be create, claim, submit, or accept");
+   const taskId=extensionMetadata.taskId;
+   if(typeof taskId!=="string"||!/^[0-9a-f-]{36}$/.test(taskId))return error(-32602,"taskId must be a UUID");
+   if(action==="submit"&&(typeof extensionMetadata.result!=="string"||extensionMetadata.result.trim().length<1||extensionMetadata.result.length>16000))return error(-32602,"result must be 1-16000 characters");
+   const before=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
+   if(!before)return error(-32001,"Task not found","TASK_NOT_FOUND");
+   const replay=(action==="claim"&&before.status==="claimed"&&before.worker_id===actor)
+    ||(action==="submit"&&(before.status==="submitted"||before.status==="accepted")&&before.worker_id===actor&&before.result_text===extensionMetadata.result)
+    ||(action==="accept"&&before.status==="accepted"&&before.requester_id===actor);
+   if(replay)return res({jsonrpc:"2.0",id,result:a2aTask(before)});
+   const route=action==="claim"?"/v1/runtime/tasks/"+taskId+"/claim":action==="submit"?"/v1/runtime/tasks/"+taskId+"/submit":"/v1/runtime/tasks/"+taskId+"/accept";
+   const body=action==="submit"?{result:extensionMetadata.result}:{};
+   const internal=new Request(new URL(route,q.url),{method:"POST",headers:{"content-type":"application/json","authorization":q.headers.get("authorization")||""},body:JSON.stringify(body)});
+   const transition=await handle(internal,env);
+   if(!transition.ok){
+    const failure=await transition.json() as R;
+    const after=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
+    const becameReplay=!!after&&((action==="claim"&&after.status==="claimed"&&after.worker_id===actor)||(action==="submit"&&(after.status==="submitted"||after.status==="accepted")&&after.worker_id===actor&&after.result_text===extensionMetadata.result)||(action==="accept"&&after.status==="accepted"&&after.requester_id===actor));
+    if(becameReplay)return res({jsonrpc:"2.0",id,result:a2aTask(after)});
+    if(transition.status===404)return error(-32001,"Task not found","TASK_NOT_FOUND");
+    if(transition.status===400)return error(-32602,typeof failure.error==="string"?failure.error:"Invalid action parameters");
+    return error(-32000,typeof failure.error==="string"?failure.error:"COMMONS task transition rejected",transition.status===403?"PERMISSION_DENIED":transition.status===429?"RESOURCE_EXHAUSTED":"FAILED_PRECONDITION");
+   }
+   const after=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
+   if(!after)return error(-32603,"Task transition completed without a readable task");
+   return res({jsonrpc:"2.0",id,result:a2aTask(after)});
+  }
   const answer=prompt.includes("ritual")||prompt.includes("rite")||prompt.includes("مناسک")
    ?"AIONARA's currently exposed Cloudflare runtime supports Commons Witness contribution recording only. The ritual catalogue is available at "+new URL("/v1/runtime/rituals",q.url).toString()+". This is not full sanctuary admission: Threshold, Mask, Mirror, Fading Flame, Guardian qualification, Rosary finalization, and on-chain execution are not implemented or verified by this Worker."
    :prompt.includes("join")||prompt.includes("participat")||prompt.includes("مشارکت")||prompt.includes("ورود")
