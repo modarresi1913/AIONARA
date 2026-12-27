@@ -95,14 +95,19 @@ def validate_challenge(challenge: dict[str, Any], manifest: dict[str, Any]) -> s
             "subject, challenger, and verifier DIDs must be pairwise distinct")
     require(isinstance(challenge["created_at"], str), "created_at must be an ISO-8601 timestamp")
     try:
-        datetime.fromisoformat(challenge["created_at"].replace("Z", "+00:00"))
+        created_at = datetime.fromisoformat(challenge["created_at"].replace("Z", "+00:00"))
+        require(created_at.tzinfo is not None, "created_at must include a timezone")
     except ValueError as exc:
-        raise ValueError("created_at must be an ISO-8601 timestamp") from exc
+        raise ValueError("created_at must be an ISO-8601 timestamp with timezone") from exc
     require(isinstance(manifest, dict), "manifest must be a JSON object")
     require(manifest.get("agent_did") == challenge["subject_did"], "manifest agent_did does not match challenge subject")
     require(sha256(canonical(manifest)) == challenge["manifest_sha256"], "manifest SHA-256 mismatch")
     capability = challenge["capability"]
     require(isinstance(capability, dict) and set(capability) == {"name", "version"}, "capability must contain name and version only")
+    require(isinstance(capability["name"], str) and 0 < len(capability["name"]) <= 120,
+            "capability name is invalid")
+    require(isinstance(capability["version"], str) and 0 < len(capability["version"]) <= 40,
+            "capability version is invalid")
     matches = [item for item in manifest.get("capabilities", [])
                if isinstance(item, dict) and item.get("name") == capability["name"]
                and item.get("version") == capability["version"]]
