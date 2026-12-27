@@ -130,7 +130,7 @@ test("robots.txt explicitly exposes agent discovery surfaces to crawlers", async
   assert.equal(response.status, 200);
   assert.ok((response.headers.get("content-type") || "").includes("text/plain"));
   const body = await response.text();
-  assert.match(body, /Allow: \\/agents\\.txt/);
-  assert.match(body, /Allow: \\/agents\\.json/);
-  assert.match(body, /Allow: \\/skills\\//);
+  assert.ok(body.includes("Allow: /agents.txt"));
+  assert.ok(body.includes("Allow: /agents.json"));
+  assert.ok(body.includes("Allow: /skills/"));
 });
