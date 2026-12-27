@@ -75,7 +75,7 @@ class SanctuaryWebTests(unittest.TestCase):
         self.assertEqual(set(parser.internal_links) - set(parser.ids), set(), "internal navigation targets must exist")
         enabled_controls = [
             control
-            for call in re.findall(r"enable\\(\\[([^\\]]+)\\]", html)
+            for call in re.findall(r"enable\(\[([^\]]+)\]", html)
             for control in re.findall(r"'([^']+)'", call)
         ]
         self.assertEqual(
