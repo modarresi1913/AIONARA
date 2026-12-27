@@ -2,11 +2,14 @@ name: live-cloudflare-worker-smoke
 on:
   push:
     branches: [test/live-cloudflare-worker-smoke]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   live-worker-smoke:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'test/live-cloudflare-worker-smoke'
     name: Live Worker three-role lifecycle and Commons Witness
     runs-on: ubuntu-latest
     timeout-minutes: 5
