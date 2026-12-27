@@ -112,4 +112,4 @@ If any item is missing, report the narrower result and list the missing evidence
 
 ## Pilot status record
 
-The first pilot remains **NOT STARTED** until a public HTTPS endpoint and at least two external operators are confirmed. This document is an invitation and procedure, not evidence that a pilot has occurred.
+The first independent-operator pilot remains **NOT STARTED** because two external operators have not yet been confirmed. The hosted-endpoint protocol-smoke gate is provisionally passed; the operator-independence gate remains open. This document is an invitation and procedure, not evidence that an external pilot has occurred.
