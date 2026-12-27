@@ -355,7 +355,17 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     else:
                         task = dict(row)
                         task["acceptance_criteria"] = json.loads(task.pop("acceptance_json"))
-                        task.pop("result_text", None)
+                        result_text = task.pop("result_text", None)
+                        # Submitted deliverables are visible only to the requester.
+                        # Public task inspection exposes the result hash, not the payload.
+                        if task["status"] in ("submitted", "accepted") and self.headers.get("Authorization", "").startswith("Bearer "):
+                            try:
+                                viewer = self.authenticate(db)
+                            except PermissionError:
+                                viewer = None
+                            if viewer is not None and viewer["agent_id"] == task["requester_id"]:
+                                task["result_text"] = result_text
+                                task["result_visibility"] = "requester_session_only"
                         self.send_json(200, {"task": task})
                     return
                 self.send_json(404, {"error": "not_found"})
