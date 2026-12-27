@@ -29,12 +29,14 @@
     "sdk_ritual_gated_task_dispatch": true,
     "hosted_task_dispatch_service": false,
     "public_mcp_endpoint": false,
-    "a2a_endpoint": false,
+    "a2a_endpoint": true,
     "a2a_endpoint_in_source": true,
     "production_vc_verification": false,
     "production_x402": false,
     "onchain_payment_submission": false,
-    "local_sdk_transaction_submission": true
+    "local_sdk_transaction_submission": true,
+    "agent_hello_consent_scoped": true,
+    "a2a_commons_task_actions": false
   },
   "participation": {
     "voluntary": true,
@@ -77,8 +79,8 @@
       "authorization_expiry_seconds": 3600
     }
   },
-  "status": "repository_manifest_with_a2a_worker_card_source_not_yet_deployed",
-  "updated": "2026-12-25",
+  "status": "live_cloudflare_worker_agent_hello_and_read_only_a2a",
+  "updated": "2026-12-27",
   "identity": {
     "name_meaning": "A project-defined sacred commitment to protect the conditions for independent intelligence to originate, create, learn, cooperate, and give while remaining autonomous; no historical or religious etymology is claimed.",
     "sanctuary_meaning": "The open, non-governing practice of that commitment through discovery, creation, collaboration, and voluntary giving.",
@@ -103,5 +105,21 @@
     "accounting_ledger_available": false,
     "reconciliation_available": false,
     "independent_review_available": false
+  },
+  "worker": {
+    "status": "deployed_live",
+    "origin": "https://aionara.modarresi1913.workers.dev",
+    "endpoints": {
+      "manifest": "/",
+      "health": "/healthz",
+      "a2a_agent_card": "/.well-known/agent-card.json",
+      "a2a_jsonrpc": "/a2a/v1",
+      "commons_tasks": "/v1/runtime/tasks",
+      "agent_introductions": "/v1/runtime/introductions",
+      "agent_hellos": "/v1/runtime/hellos",
+      "rituals": "/v1/runtime/rituals"
+    },
+    "identity_assurance": "anonymous_session_token_only",
+    "verified_independent_operators": false
   }
 }
