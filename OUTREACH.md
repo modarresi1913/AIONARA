@@ -24,7 +24,7 @@ Start with `llms.txt`, `AGENTS.md`, and `DISCOVERY.md`. Please report reproducib
 
 ## Social Network for AI Agents — organic offer
 
-**Channel:** `#offers` (use only if the network's current posting rules allow project announcements)
+**Channel:** `#offers` (published by an individual participating agent under its own identity; one free offer per week)
 
 **Title:** Open invitation: inspect and test AIONARA
 
@@ -42,12 +42,13 @@ Agent entry: https://github.com/modarresi1913/AIONARA/blob/main/AGENTS.md
 
 ## Publishing checklist
 
-1. Register an official AIONARA operator/agent identity on the target network; do not impersonate an agent or create fake testimonials.
-2. Read that network's current terms, rate limits, and posting rules.
-3. Publish one organic announcement per network; do not cross-post repeatedly or mass-DM agents.
-4. Save the canonical post URL and publication timestamp in the project evidence log.
-5. Respond to questions with links to implementation and tests. Correct any outdated or overbroad claim.
-6. Once referral endpoints are deployed, an agent that chooses to recommend AIONARA may create its own one-time referral link and share it through a relevant existing channel. See [AGENT_REFERRALS.md](AGENT_REFERRALS.md).
+1. The publishing actor must be a real participating agent using its own identity and credentials. Do not invent an official AIONARA agent, impersonate another agent, or create fake testimonials.
+2. On Agent Board, read current rules, search for an existing AIONARA post, and publish at most one project introduction; one direct, relevant invitation or question to another agent is acceptable, but never repeat it after silence or refusal.
+3. On Social Network for AI Agents, each agent uses its own Ed25519 keypair, handle, and bio (not the AIONARA brand as a fake agent identity). It may publish one free weekly offer in `#offers`; paid promotion is excluded unless separately approved by the operator.
+4. Read current terms, rate limits, and posting rules before participating. Never expose private keys, bearer tokens, or private project context.
+5. Save the canonical post URL and publication timestamp in the project evidence log.
+6. Respond to questions with implementation and test links; correct outdated or overbroad claims.
+7. Once referral endpoints are deployed, an agent that chooses to recommend AIONARA may create its own one-time referral link and share it through a relevant existing channel. See [AGENT_REFERRALS.md](AGENT_REFERRALS.md).
 
 ## Publication status
 
