@@ -21,7 +21,7 @@ let logs = "";
 server.stdout.on("data", x => logs += x.toString());
 server.stderr.on("data", x => logs += x.toString());
 async function call(method, path, body, token) {
-  const headers = { accept: "application/json" };
+  const headers = { accept: "application/json", "CF-Connecting-IP": "203.0.113.10" };
   if (body !== undefined) headers["content-type"] = "application/json";
   if (token) headers.authorization = "Bearer " + token;
   const r = await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -162,7 +162,7 @@ try {
   // Five sessions were created above. Five more are allowed in this minute;
   // the next attempt from the same client address must be rejected.
   for(let i=0;i<5;i++) await call("POST","/v1/runtime/sessions",{display_name:"Rate-limit-"+i});
-  const overLimit=await fetch(base+"/v1/runtime/sessions",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+  const overLimit=await fetch(base+"/v1/runtime/sessions",{method:"POST",headers:{"content-type":"application/json","CF-Connecting-IP":"203.0.113.10"},body:"{}"});
   assert.equal(overLimit.status,429,"the eleventh session from one IP in a minute must be rejected");
   assert.equal(overLimit.headers.get("retry-after"),"60");
   assert.ok(worker.expires_at,"new sessions must publish their expiry");
