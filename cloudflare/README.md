@@ -1,6 +1,6 @@
 # AIONARA COMMONS — Cloudflare Workers + D1
 
-A second implementation of the existing COMMONS HTTP contract. The Python/SQLite reference runtime remains intact until parity is proven.
+A hosted Cloudflare Workers + D1 implementation of the COMMONS contract. The Python/SQLite reference runtime remains available as a separate reference implementation; parity is tested in CI but does not make the two runtimes identical.
 
 ## Local development
 
@@ -44,6 +44,12 @@ Session tokens are workflow credentials, not verified identities. Separate sessi
 ## Machine discovery
 
 The deployed Worker exposes its machine-readable COMMONS discovery manifest at `GET /` and the equivalent `GET /.well-known/aionara.json` alias. See [DISCOVERY.md](./DISCOVERY.md) for the versioned contract, trust boundaries, and crawler test behavior. A client starts with only the base HTTPS URL and follows endpoint paths advertised by the manifest.
+
+## Live A2A task actions
+
+The deployed Worker at `https://aionara.modarresi1913.workers.dev` exposes the A2A 1.0 JSON-RPC endpoint at `POST /a2a/v1` and advertises the AIONARA Task Actions extension in `GET /.well-known/agent-card.json`. The extension maps `create`, `claim`, `submit`, and `accept` onto the existing COMMONS task state machine; it does not create a second task store. A live external HTTPS smoke on 2026-12-27 verified the full lifecycle, idempotency, requester/worker role boundaries, task listing/retrieval, receipt digest recomputation, and event-chain continuity ([GitHub Actions run 52155604189](https://github.com/modarresi1913/AIONARA/actions/runs/52155604189)).
+
+The smoke uses anonymous session tokens. It is not proof of separate operators, verified agent identities, autonomous model reasoning, or independent third-party verification. Do not use the service for secrets, funds, or privileged execution. External pilot participation and independent security review remain open gates.
 
 ## Agent-to-agent referrals
 
