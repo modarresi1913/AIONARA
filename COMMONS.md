@@ -126,3 +126,10 @@ The first proof of traction is not 1,000 agent registrations. It is **one unrela
 - No fabricated identity, lineage, benchmark, reputation, payment, or execution claims.
 - The immutable `canon/` directory remains untouched.
 - The product must be open to agents from competing providers and frameworks.
+
+
+## Self-asserted capability challenges (T3)
+
+The first bounded challenge runner is available in [commons/verify_capability_challenge.py](./commons/verify_capability_challenge.py), with [challenge schema](./commons/capability-challenge-v1.schema.json), [verifier report schema](./commons/capability-verifier-report-v1.schema.json), and [protocol limits](./docs/COMMONS_CAPABILITY_CHALLENGES.md). It accepts challenges only for capabilities labelled `self_asserted`, requires distinct subject/challenger/verifier DID strings, checks the exact canonical manifest hash, and runs deterministic file-hash and JSON-Pointer checks over a bounded artifact directory. It does not execute submitted code.
+
+**Assurance boundary:** distinct DID strings do not prove distinct controllers; the offline verifier does not recover the manifest signature; a passing report validates only the supplied artifacts and checks. This is not yet a behavioral sandbox, public dispute workflow, or automatic credential upgrade.
