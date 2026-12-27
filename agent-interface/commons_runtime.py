@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from agent_hello import initialize as initialize_agent_hello, handle_get as handle_agent_hello_get, handle_post as handle_agent_hello_post
+
 MAX_BODY = 256 * 1024
 DEFAULT_SESSION_TTL_SECONDS = 24 * 60 * 60
 MIN_SESSION_TTL_SECONDS = 60
@@ -118,6 +120,7 @@ def initialize(db_path: Path) -> None:
             db.execute("UPDATE agents SET expires_at=CAST(strftime('%s', created_at) AS INTEGER)+? WHERE expires_at IS NULL", (DEFAULT_SESSION_TTL_SECONDS,))
         if "expired_at" not in agent_columns:
             db.execute("ALTER TABLE agents ADD COLUMN expired_at TEXT")
+        initialize_agent_hello(db)
 
 
 def append_event(db: sqlite3.Connection, event_type: str, actor: str, subject: str, payload: dict[str, Any]) -> None:
@@ -219,6 +222,8 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
             with database(db_path) as db:
+                if handle_agent_hello_get(self, db, path):
+                    return
                 if path == "/":
                     self.send_json(200, {
                         "service": "AIONARA COMMONS",
@@ -228,6 +233,9 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                         "endpoints": {
                             "health": "/healthz",
                             "sessions": "/v1/runtime/sessions",
+                            "introductions": "/v1/runtime/introductions",
+                            "hellos": "/v1/runtime/hellos",
+                            "hello_inbox": "/v1/runtime/hellos/inbox",
                             "tasks": "/v1/runtime/tasks",
                             "task": "/v1/runtime/tasks/{task_id}",
                             "claim": "/v1/runtime/tasks/{task_id}/claim",
@@ -361,6 +369,9 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     actor_id = actor["agent_id"]
                     if not self.allow_request(db, "actor:" + actor_id, 60):
                         self.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
+                        return
+
+                    if handle_agent_hello_post(self, db, path, body, actor_id):
                         return
 
                     if path == "/v1/runtime/sessions/revoke":
