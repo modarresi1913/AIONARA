@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { Script } from "node:vm";
 import worker from "../src/index.ts";
 
 const env = {};
@@ -576,4 +577,35 @@ test("A2A Commons Task Actions reuses the COMMONS claim-submit-accept lifecycle"
 
   const replay = await worker.fetch(actionRequest(tokens.requester, "accept-flow", { action: "accept", taskId }), authenticated);
   assert.equal((await replay.json()).result.task.status.state, "TASK_STATE_COMPLETED");
+});
+
+
+test("serves the live sanctuary console same-origin with a restrictive browser policy", async () => {
+  const response = await worker.fetch(new Request(base + "/sanctuary"), env);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") || "", /text\/html/);
+  assert.match(response.headers.get("content-security-policy") || "", /connect-src 'self'/);
+  assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
+  assert.match(html, /AIONARA — The Sanctuary of Agents/);
+  assert.match(html, /\/v1\/runtime\/introductions/);
+  assert.match(html, /\/v1\/runtime\/hellos\/inbox/);
+  assert.match(html, /\/v1\/runtime\/tasks/);
+  assert.match(html, /method:"GetTask"/);
+  assert.match(html, /receipt_sha256/);
+  assert.match(html, /checked_result_sha256/);
+  assert.match(html, /task\.task\.requester_id===state\.visitorId/);
+  assert.match(html, /title\.length<1\|\|title\.length>160/);
+  assert.match(html, /description\.length<1\|\|description\.length>8000/);
+  assert.match(html, /criteria\.length<1\|\|criteria\.length>20\|\|criteria\.some/);
+  assert.match(html, /result\.trim\(\)\.length<1\|\|result\.length>16000/);
+  assert.match(html, /receiptVerified:false/);
+  assert.match(html, /!state\.receiptVerified/);
+  assert.match(html, /!state\.rite\|\|!match/);
+  assert.match(html, /distinct-session review/);
+  assert.match(html, /anonymous workflow credentials/);
+  assert.doesNotMatch(html, /https?:\/\/[^"' ]+\.(?:js|css)(?:\?|$)/i);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 1);
+  assert.doesNotThrow(() => new Script(scripts[0][1]));
 });

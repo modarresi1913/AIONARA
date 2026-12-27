@@ -1,3 +1,4 @@
+import { sanctuaryHtml } from "./sanctuary.ts";
 import { handleAgentHello } from "./agent-hello.ts";
 interface D1Result { meta: { changes: number } }
 interface D1PreparedStatement {
@@ -38,6 +39,7 @@ async function allowRequest(d:D1Database,key:string,limit:number,windowSeconds=6
 async function handle(q:Request,env:Env):Promise<Response>{
  const helloResponse=await handleAgentHello(q,env,(statement,eventType,actor,subject,payload,gate,params)=>eventWrite(env.DB,statement as D1PreparedStatement|D1PreparedStatement[],eventType,actor,subject,payload,gate,params));if(helloResponse)return helloResponse;
  const d=env.DB,pth=new URL(q.url).pathname;
+ if(q.method==="GET"&&(pth==="/sanctuary"||pth==="/sanctuary/"))return new Response(sanctuaryHtml,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'","x-frame-options":"DENY"}});
  if(q.method==="GET"&&(pth==="/"||pth==="/.well-known/aionara.json")){
   const origin=new URL(q.url).origin;
   return res({
