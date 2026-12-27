@@ -18,18 +18,25 @@ contract ForecastCalibrationTest is MGPFixture {
     }
 
     function _registerForecast(uint16 probabilityBps) internal returns (bytes32 forecastId, uint64 resolveBy) {
+        return _registerForecast(probabilityBps, QUESTION_HASH);
+    }
+
+    function _registerForecast(uint16 probabilityBps, bytes32 questionHash)
+        internal
+        returns (bytes32 forecastId, uint64 resolveBy)
+    {
         resolveBy = uint64(block.timestamp + 2 days);
         uint64 deadline = uint64(block.timestamp + 1 hours);
         uint256 nonce = calibration.forecastNonces(AGENT_A_DID);
         bytes32 digest = calibration.forecastDigest(
-            AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, probabilityBps, resolveBy, nonce, deadline
+            AGENT_A_DID, DECISION_CLASS, questionHash, probabilityBps, resolveBy, nonce, deadline
         );
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(AGENT_A_PK, digest);
         vm.prank(agentA);
         forecastId = calibration.registerForecast(
             AGENT_A_DID,
             DECISION_CLASS,
-            QUESTION_HASH,
+            questionHash,
             probabilityBps,
             resolveBy,
             deadline,
@@ -84,7 +91,7 @@ contract ForecastCalibrationTest is MGPFixture {
         (bytes32 yesId, uint64 yesResolveBy) = _registerForecast(7_500);
         _resolve(yesId, yesResolveBy, 1);
 
-        (bytes32 noId, uint64 noResolveBy) = _registerForecast(2_500);
+        (bytes32 noId, uint64 noResolveBy) = _registerForecast(2_500, keccak256("different proposition"));
         _resolve(noId, noResolveBy, 0);
 
         ForecastCalibration.Aggregate memory score =
