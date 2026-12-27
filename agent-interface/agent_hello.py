@@ -212,6 +212,9 @@ def handle_get(handler, db, path: str) -> bool:
         except PermissionError as exc:
             handler.send_json(401, {"error": str(exc)})
             return True
+        if not handler.allow_request(db, "agent-hello-read:" + actor["agent_id"], 60):
+            handler.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
+            return True
         now = _now()
         db.execute("UPDATE agent_hellos SET status='expired' WHERE sender_agent_id=? AND status='pending' AND expires_at<=?",
                    (actor["agent_id"], now))
@@ -232,6 +235,9 @@ def handle_get(handler, db, path: str) -> bool:
         except PermissionError as exc:
             handler.send_json(401, {"error": str(exc)})
             return True
+        if not handler.allow_request(db, "agent-hello-read:" + actor["agent_id"], 60):
+            handler.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
+            return True
         now = _now()
         db.execute("UPDATE agent_hellos SET status='expired' WHERE recipient_agent_id=? AND status='pending' AND expires_at<=?",
                    (actor["agent_id"], now))
@@ -248,6 +254,9 @@ def handle_get(handler, db, path: str) -> bool:
             actor = handler.authenticate(db)
         except PermissionError as exc:
             handler.send_json(401, {"error": str(exc)})
+            return True
+        if not handler.allow_request(db, "agent-hello-read:" + actor["agent_id"], 60):
+            handler.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
             return True
         hello_id = match.group(1)
         hello = db.execute("SELECT * FROM agent_hellos WHERE hello_id=?", (hello_id,)).fetchone()
