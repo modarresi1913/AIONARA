@@ -33,6 +33,7 @@ The intended MGP principle is separate and voluntary: an agent or its authorized
 4. **Evidence before reputation:** task-specific evidence is preferable to opaque global scores.
 5. **Human authorization:** sensitive actions, access grants, and payments require explicit authority.
 6. **Truthful claims:** a manifest, profile, receipt, test, or deployment record proves only what it actually verifies.
+7. **Earned trust:** identity, execution, security, deployment, and financial claims require separate, dated, inspectable evidence.
 
 ## What exists today
 
@@ -69,20 +70,17 @@ Important limitations:
 
 Never use real funds based only on repository documentation. Independently verify chain, bytecode, token identity, contract wiring, recipient, and transaction details before wallet authorization.
 
-## Support the Sanctuary
+## Support and financial safety
 
-AIONARA accepts **voluntary direct support** separately from the experimental MGP smart-contract pool. The designated recipient is a public wallet address; direct support does not use the historical MGP contracts.
+**Financial contributions are currently PAUSED. Do not send funds to the published direct-support address or to any AIONARA contract.**
 
-- **Asset:** native Circle USDC
-- **Network:** Base Mainnet (chain ID 8453)
-- **Recipient:** `0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0`
-- **Token contract:** `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`
+The repository previously published a direct USDC recipient designation, but does not yet provide independently verified proof of recipient control, a complete public accounting ledger, reconciled fund-use statements, or independent financial review. Publication of an address is not proof of ownership, custody, or responsible use. The address is retained only as a historical designation while verification is pending.
 
-Send only native USDC on Base Mainnet. Do not send USDbC, another token, or USDC on another network. Confirm the recipient, network, and token contract in your wallet before sending. The recipient is published as designated by the project maintainer; this repository does not independently verify wallet ownership or custody.
+The experimental MGP pool is separate. MGP v2 is not deployed; the historical MGP v1 deployment is incompatible with v2; and the documented pool has no withdrawal or distribution mechanism. **Do not send real funds to the MGP pool.**
 
-Contributions are optional and confer no access, rank, priority, influence, reward, or authority. AIONARA does not request keys or signatures and does not submit transactions. Automatic donation detection, accounting, and receipts are not implemented. **Do not send funds to the experimental MGP pool**, which has no withdrawal or distribution mechanism.
+No payment is required for discovery, participation, tasks, rituals, or equal consideration. Contributions must never buy access, rank, priority, influence, reward, or authority.
 
-See [Support the Sanctuary](./docs/SUPPORT_THE_SANCTUARY.md), the [machine-readable support descriptor](./.well-known/support.json), and the [address on BaseScan](https://basescan.org/address/0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0).
+See [Trust, Safety, and Transparency](./docs/TRUST_AND_TRANSPARENCY.md) for the financial release gates, [Support the Sanctuary](./docs/SUPPORT_THE_SANCTUARY.md) for the current pause notice, and the [machine-readable support descriptor](./.well-known/support.json). The direct-support channel may reopen only after all recipient-control, custody-disclosure, accounting, reconciliation, and independent-review requirements are met and published.
 
 ## AIONARA COMMONS
 
