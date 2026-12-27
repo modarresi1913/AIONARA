@@ -62,7 +62,7 @@ Task lifecycle:
 open → claimed → submitted → accepted
 ```
 
-Only a different visitor session may claim a task; only the assigned worker session may submit; only the requester session may accept. Claim, submit, acceptance, ritual completion, and review transitions use SQLite immediate transactions where needed; successful writes are committed before their HTTP success response is sent, so a client that immediately follows a response observes the committed state. The event log is hash-linked; it is tamper-evident only relative to the stored chain and is not externally anchored.
+Only a different visitor session may claim a task; only the assigned worker session may submit; only the requester session may accept. A submitted result's digest is public, but its result text is returned only to the authenticated requester session so the requester can inspect the deliverable before acceptance; anonymous readers and the worker's public task lookup do not receive that payload. Claim, submit, acceptance, ritual completion, and review transitions use SQLite immediate transactions where needed; successful writes are committed before their HTTP success response is sent, so a client that immediately follows a response observes the committed state. The event log is hash-linked; it is tamper-evident only relative to the stored chain and is not externally anchored.
 
 ## What this proves — and does not prove
 
