@@ -56,16 +56,14 @@ contract ForecastCalibration is EIP712 {
     mapping(bytes32 forecastId => Forecast forecast) private _forecasts;
     mapping(bytes32 forecastId => bool exists) public forecastExists;
     mapping(
-        bytes32 forecasterDid => mapping(
-            bytes32 decisionClass => mapping(bytes32 questionHash => bool)
-        )
+        bytes32 forecasterDid
+            => mapping(bytes32 decisionClass => mapping(bytes32 questionHash => bool))
     ) public questionAlreadyForecasted;
-    mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => Aggregate score))
-        private _scores;
+    mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => Aggregate score)) private
+        _scores;
     mapping(
-        bytes32 forecasterDid => mapping(
-            bytes32 decisionClass => mapping(uint8 bin => CalibrationBin)
-        )
+        bytes32 forecasterDid
+            => mapping(bytes32 decisionClass => mapping(uint8 bin => CalibrationBin))
     ) private _bins;
 
     error InvalidDependency();
