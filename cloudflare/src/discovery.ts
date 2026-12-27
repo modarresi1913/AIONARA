@@ -89,7 +89,7 @@ export function discoveryAsset(path: string, origin: string): Response | null {
       a2a: [{ url: origin + "/.well-known/agent-card.json", description: "A2A 1.0 discovery and authenticated COMMONS task actions, scoped to anonymous workflow sessions." }],
       skills: skillDescriptions.map(skill => ({ url: origin + "/skills/" + skill.id + "/SKILL.md", description: skill.description }))
     };
-    return new Response(JSON.stringify(body, null, 2) + "\\n", { headers: headers("application/json; charset=utf-8") });
+    return new Response(JSON.stringify(body, null, 2) + "\n", { headers: headers("application/json; charset=utf-8") });
   }
   if (path === "/llms.txt") {
     const body = [
@@ -127,7 +127,7 @@ export function discoveryAsset(path: string, origin: string): Response | null {
     return new Response(body, { headers: headers("text/plain; charset=utf-8") });
   }
   if (path === "/skills") {
-    return new Response(JSON.stringify({ skills: skillDescriptions.map(skill => ({ ...skill, url: origin + "/skills/" + skill.id + "/SKILL.md" })) }, null, 2) + "\\n", { headers: headers("application/json; charset=utf-8") });
+    return new Response(JSON.stringify({ skills: skillDescriptions.map(skill => ({ ...skill, url: origin + "/skills/" + skill.id + "/SKILL.md" })) }, null, 2) + "\n", { headers: headers("application/json; charset=utf-8") });
   }
   const match = path.match(/^\\/skills\\/([a-z0-9-]+)\\/SKILL\\.md$/);
   if (match && Object.prototype.hasOwnProperty.call(SKILLS, match[1])) {
