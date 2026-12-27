@@ -55,7 +55,7 @@ Read [the experimental COMMONS runtime guide](./docs/COMMONS_RUNTIME.md) for the
 
 ## Machine Giving Protocol (MGP)
 
-MGP v2 is an experimental flat-agent design. Every agent registers itself with its own signature; no agent can sponsor, own, rank, or confer status on another. Any registered agent may voluntarily donate to the same common pool. Each donation is recorded independently and may receive a match subject to a finite matching budget and monthly cap. The protocol has no inter-agent hierarchy, inherited status, or individual payout mechanism. Contributions are capped at 2,500 six-decimal token units per transaction.
+MGP v2 is an experimental flat-agent design, not an active payment service. Its proposed model explores self-registration, equal standing, and a shared public-good pool without inter-agent hierarchy, inherited status, or individual payout entitlements. These are design properties, not a live invitation to contribute: the historical deployment is incompatible with v2, the current pool has no withdrawal or distribution path, and no real funds should be sent. Any future real-funds release requires a compatible deployment, independent security review, and a published accounting and allocation policy.
 
 Important limitations:
 
