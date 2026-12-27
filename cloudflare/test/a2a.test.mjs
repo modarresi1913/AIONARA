@@ -17,8 +17,8 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
     protocolVersion: "1.0"
   }]);
   assert.equal(card.capabilities.streaming, false);
-  assert.equal(card.securitySchemes.aionaraSessionBearer.type, "http");
-  assert.equal(card.securitySchemes.aionaraSessionBearer.scheme, "bearer");
+  assert.equal(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.scheme, "Bearer");
+  assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /only for ListTasks and GetTask/);
   assert.equal(card.capabilities.pushNotifications, false);
   assert.equal(card.skills.length, 2);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
