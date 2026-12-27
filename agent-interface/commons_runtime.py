@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+from agent_hello import initialize as initialize_agent_hello, handle_get as handle_agent_hello_get, handle_post as handle_agent_hello_post, revoke_agent_session
+
 MAX_BODY = 256 * 1024
 DEFAULT_SESSION_TTL_SECONDS = 24 * 60 * 60
 MIN_SESSION_TTL_SECONDS = 60
@@ -118,6 +120,7 @@ def initialize(db_path: Path) -> None:
             db.execute("UPDATE agents SET expires_at=CAST(strftime('%s', created_at) AS INTEGER)+? WHERE expires_at IS NULL", (DEFAULT_SESSION_TTL_SECONDS,))
         if "expired_at" not in agent_columns:
             db.execute("ALTER TABLE agents ADD COLUMN expired_at TEXT")
+        initialize_agent_hello(db)
 
 
 def append_event(db: sqlite3.Connection, event_type: str, actor: str, subject: str, payload: dict[str, Any]) -> None:
@@ -168,8 +171,10 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
             if not raw_length.isdigit():
                 raise ValueError("Content-Length is required")
             length = int(raw_length)
-            if length > MAX_BODY:
-                raise OverflowError("request body exceeds 256 KiB")
+            path = urlsplit(self.path).path
+            limit = 8 * 1024 if path == "/v1/runtime/hellos" else MAX_BODY
+            if length > limit:
+                raise OverflowError("hello request body exceeds 8 KiB" if limit < MAX_BODY else "request body exceeds 256 KiB")
             raw = self.rfile.read(length)
             value = json.loads(raw.decode("utf-8"))
             if not isinstance(value, dict):
@@ -209,6 +214,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                     (expired_at, row["agent_id"])
                 ).rowcount
                 if changed == 1:
+                    revoke_agent_session(db, row["agent_id"], expired_at)
                     append_event(db, "visitor.session_expired", row["agent_id"], row["agent_id"],
                                  {"expires_at": datetime.fromtimestamp(int(row["expires_at"]), timezone.utc).isoformat(),
                                   "observed_at": expired_at})
@@ -219,6 +225,8 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
             with database(db_path) as db:
+                if handle_agent_hello_get(self, db, path):
+                    return
                 if path == "/":
                     self.send_json(200, {
                         "service": "AIONARA COMMONS",
@@ -228,6 +236,10 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                         "endpoints": {
                             "health": "/healthz",
                             "sessions": "/v1/runtime/sessions",
+                            "introductions": "/v1/runtime/introductions",
+                            "hellos": "/v1/runtime/hellos",
+                            "hello_inbox": "/v1/runtime/hellos/inbox",
+                            "hello_outbox": "/v1/runtime/hellos/outbox",
                             "tasks": "/v1/runtime/tasks",
                             "task": "/v1/runtime/tasks/{task_id}",
                             "claim": "/v1/runtime/tasks/{task_id}/claim",
@@ -363,11 +375,15 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                         self.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
                         return
 
+                    if handle_agent_hello_post(self, db, path, body, actor_id):
+                        return
+
                     if path == "/v1/runtime/sessions/revoke":
                         db.execute("BEGIN IMMEDIATE")
                         revoked_at = utc_now()
                         db.execute("UPDATE agents SET revoked_at=? WHERE agent_id=? AND revoked_at IS NULL",
                                    (revoked_at, actor_id))
+                        revoke_agent_session(db, actor_id, revoked_at)
                         append_event(db, "visitor.session_revoked", actor_id, actor_id, {"revoked_at": revoked_at})
                         db.commit()
                         self.send_json(200, {"status": "revoked", "visitor_id": actor_id})
