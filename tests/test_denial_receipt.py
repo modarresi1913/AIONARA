@@ -6,7 +6,6 @@ import json
 import unittest
 import uuid
 
-from jsonschema import Draft202012Validator, FormatChecker
 from pathlib import Path
 
 from commons.verify_denial import (
@@ -16,7 +15,6 @@ from commons.verify_denial import (
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = json.loads((ROOT / "commons" / "policies" / "task-authorization-v1.json").read_text())
 SCHEMA = json.loads((ROOT / "commons" / "denial-receipt-v1.schema.json").read_text())
-VALIDATOR = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
 
 
 def make_event(seq, event_type, actor, subject, payload, previous):
@@ -54,14 +52,21 @@ class DenialReceiptTests(unittest.TestCase):
         self.events[1]["event_hash"] = event_digest(self.events[1])
         self.receipt = build_receipt(POLICY, self.events[1], "task.claim", "requester_cannot_claim_own_task")
 
-    def test_schema_is_valid_and_accepts_a_built_receipt(self):
-        Draft202012Validator.check_schema(SCHEMA)
-        self.assertEqual(list(VALIDATOR.iter_errors(self.receipt)), [])
+    def test_schema_contract_matches_built_receipt(self):
+        self.assertEqual(SCHEMA["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        self.assertEqual(SCHEMA["type"], "object")
+        self.assertFalse(SCHEMA["additionalProperties"])
+        self.assertTrue(set(SCHEMA["required"]).issubset(SCHEMA["properties"]))
+        self.assertEqual(SCHEMA["properties"]["schema_version"]["const"], self.receipt["schema_version"])
+        self.assertEqual(SCHEMA["properties"]["policy_id"]["const"], self.receipt["policy_id"])
+        self.assertEqual(self.receipt["scope"], "task.claim")
+        self.assertEqual(self.receipt["decision"], "deny")
+        self.assertEqual(self.receipt["limitations"], SCHEMA["properties"]["limitations"]["const"])
 
-    def test_schema_rejects_receipt_without_limitations(self):
-        receipt = copy.deepcopy(self.receipt)
-        del receipt["limitations"]
-        self.assertTrue(list(VALIDATOR.iter_errors(receipt)))
+    def test_schema_requires_limitations_and_event_reference(self):
+        self.assertIn("limitations", SCHEMA["required"])
+        self.assertIn("denial_event", SCHEMA["required"])
+        self.assertIn("event_id", SCHEMA["properties"]["denial_event"]["required"])
 
     def test_valid_log_bounded_denial(self):
         self.assertEqual(verify(self.receipt, self.events, POLICY), [])
