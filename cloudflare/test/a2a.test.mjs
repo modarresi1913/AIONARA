@@ -482,8 +482,8 @@ test("A2A Commons Task Actions creates idempotent tasks and rejects unauthentica
   const replay = await worker.fetch(actionRequest(tokens.requester, "create-1", payload), authenticated);
   const replayBody = await replay.json();
   assert.equal(replayBody.result.id, firstBody.result.id);
-  assert.equal(authenticated.DB && authenticated.DB !== null, true);
-  assert.equal((await worker.fetch(actionRequest(tokens.requester, "create-1", { ...payload, title: "Changed title" }), authenticated)).then(r => r.json()).then(b => b.error.code), -32000);
+  const conflict = await worker.fetch(actionRequest(tokens.requester, "create-1", { ...payload, title: "Changed title" }), authenticated);
+  assert.equal((await conflict.json()).error.code, -32000);
 });
 
 test("A2A Commons Task Actions reuses the COMMONS claim-submit-accept lifecycle", async () => {
