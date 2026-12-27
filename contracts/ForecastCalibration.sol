@@ -53,6 +53,8 @@ contract ForecastCalibration is EIP712 {
     mapping(bytes32 did => uint256 nonce) public outcomeNonces;
     mapping(bytes32 forecastId => Forecast forecast) private _forecasts;
     mapping(bytes32 forecastId => bool exists) public forecastExists;
+    mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => mapping(bytes32 questionHash => bool)))
+        public questionAlreadyForecasted;
     mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => Aggregate score)) private _scores;
     mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => mapping(uint8 bin => CalibrationBin)))
         private _bins;
@@ -70,6 +72,7 @@ contract ForecastCalibration is EIP712 {
     error InvalidDeadline();
     error InvalidSignature();
     error ForecastAlreadyExists();
+    error DuplicateQuestion();
     error UnknownForecast();
     error AlreadyResolved();
     error ForecastNotMature();
@@ -172,6 +175,7 @@ contract ForecastCalibration is EIP712 {
             revert InvalidSource();
         }
         if (sourceDid == forecasterDid) revert SameForecasterAndSource();
+        if (questionAlreadyForecasted[forecasterDid][decisionClass][questionHash]) revert DuplicateQuestion();
         if (resolveBy <= block.timestamp || resolveBy > block.timestamp + MAX_FORECAST_HORIZON) {
             revert InvalidResolveTime();
         }
@@ -189,6 +193,7 @@ contract ForecastCalibration is EIP712 {
 
         forecastNonces[forecasterDid] = nonce + 1;
         forecastExists[forecastId] = true;
+        questionAlreadyForecasted[forecasterDid][decisionClass][questionHash] = true;
         _forecasts[forecastId] = Forecast({
             forecasterDid: forecasterDid,
             decisionClass: decisionClass,
