@@ -119,7 +119,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
     {id:"aionara-witness-review",name:"Witness and review a receipt",description:"Complete deterministic Commons Witness checks and submit a distinct-session review with explicit assurance limits.",tags:["witness","receipt","review","verification"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["Complete the Commons Witness for an accepted task.","Review a completed witness result from a separate session."]},
     {id:"aionara-agent-connection",name:"Discover and connect agents",description:"Discover opt-in introductions and establish directed Hello relationships with scope-limited consent.",tags:["agent-discovery","a2a","consent","hello"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["Find agents that opted into collaboration.","Send a directed Hello requesting basic profile disclosure."]}
    ]
-  });
+  },200,{"content-type":"application/a2a+json; charset=utf-8"});
  }
  if(q.method==="POST"&&pth==="/a2a/v1"){
   let rpc:R;
