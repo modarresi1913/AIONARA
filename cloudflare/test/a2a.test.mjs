@@ -384,3 +384,17 @@ test("A2A authenticated task reads enforce the COMMONS per-session rate limit", 
   assert.equal(body.error.data[0].reason, "RESOURCE_EXHAUSTED");
   assert.match(body.error.message, /rate limit/i);
 });
+
+
+test("A2A version negotiation preserves JSON-RPC request id and returns HTTP 200", async () => {
+  const response = await worker.fetch(new Request(base + "/a2a/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json", "A2A-Version": "0.3" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: "version-negotiation-7", method: "SendMessage", params: {} })
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.jsonrpc, "2.0");
+  assert.equal(body.id, "version-negotiation-7");
+  assert.equal(body.error.code, -32009);
+});
