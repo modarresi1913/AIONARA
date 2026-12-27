@@ -128,7 +128,9 @@ contract ForecastCalibrationTest is MGPFixture {
         vm.warp(resolveBy);
         vm.prank(attackerAddr);
         vm.expectRevert(ForecastCalibration.UnauthorizedAgent.selector);
-        calibration.resolveForecast(forecastId, 1, keccak256("source"), uint64(block.timestamp + 1 hours), hex"");
+        calibration.resolveForecast(
+            forecastId, 1, keccak256("source"), uint64(block.timestamp + 1 hours), hex""
+        );
     }
 
     function test_ForecasterCannotBeItsOwnOutcomeSource() public {
