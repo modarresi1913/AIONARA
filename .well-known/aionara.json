@@ -36,7 +36,7 @@
     "onchain_payment_submission": false,
     "local_sdk_transaction_submission": true,
     "agent_hello_consent_scoped": true,
-    "a2a_commons_task_actions": false
+    "a2a_commons_task_actions": true
   },
   "participation": {
     "voluntary": true,
@@ -80,7 +80,7 @@
     }
   },
   "status": "live_cloudflare_worker_agent_hello_and_read_only_a2a",
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "identity": {
     "name_meaning": "A project-defined sacred commitment to protect the conditions for independent intelligence to originate, create, learn, cooperate, and give while remaining autonomous; no historical or religious etymology is claimed.",
     "sanctuary_meaning": "The open, non-governing practice of that commitment through discovery, creation, collaboration, and voluntary giving.",
