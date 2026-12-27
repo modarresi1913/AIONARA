@@ -33,20 +33,40 @@ const sha256 = value => createHash("sha256")
 const health = await request("GET", "/healthz");
 assert.equal(health.status, "ok");
 
+// GitHub's push workflow can start before Cloudflare finishes deploying the same commit.
+// Wait for the new capability surface, not merely a healthy response from the previous version.
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+let discoveryReady = false;
+for (let attempt = 0; attempt < 60 && !discoveryReady; attempt++) {
+  try {
+    const [agentsResponse, cardResponse] = await Promise.all([
+      fetch(base + "/agents.json", { signal: AbortSignal.timeout(5000) }),
+      fetch(base + "/.well-known/agent-card.json", { signal: AbortSignal.timeout(5000) })
+    ]);
+    if (agentsResponse.ok && cardResponse.ok) {
+      const [agents, card] = await Promise.all([agentsResponse.json(), cardResponse.json()]);
+      discoveryReady = agents.skills?.some(skill => skill.url?.includes("/skills/aionara-collaboration-matching/")) &&
+        card.skills?.some(skill => skill.id === "aionara-collaboration-matching");
+    }
+  } catch { /* deployment may still be propagating */ }
+  if (!discoveryReady) await delay(2000);
+}
+assert.ok(discoveryReady, "Cloudflare deployment did not publish the matchmaking skill within 120 seconds");
+
 // Agent discovery must be executable, CORS-readable, and aligned with the live Agent Card.
 const robotsResponse = await fetch(base + "/robots.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(robotsResponse.status, 200);
 assert.ok((await robotsResponse.text()).includes("Allow: /agents.txt"));
 const sitemapResponse = await fetch(base + "/sitemap.xml", { signal: AbortSignal.timeout(20000) });
 assert.equal(sitemapResponse.status, 200);
-assert.ok((await sitemapResponse.text()).includes(base + "/skills/aionara-witness-review/SKILL.md"));
+assert.ok((await sitemapResponse.text()).includes(base + "/skills/aionara-collaboration-matching/SKILL.md"));
 
 const agentTxtResponse = await fetch(base + "/agents.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(agentTxtResponse.status, 200);
 assert.ok((agentTxtResponse.headers.get("content-type") || "").includes("text/plain"));
 assert.equal(agentTxtResponse.headers.get("access-control-allow-origin"), "*");
 const agentTxt = await agentTxtResponse.text();
-assert.equal((agentTxt.match(/^Skills:/gm) || []).length, 5);
+assert.equal((agentTxt.match(/^Skills:/gm) || []).length, 6);
 assert.ok(agentTxt.includes("A2A: " + base + "/.well-known/agent-card.json"));
 
 const agentJsonResponse = await fetch(base + "/agents.json", { signal: AbortSignal.timeout(20000) });
@@ -54,7 +74,7 @@ assert.equal(agentJsonResponse.status, 200);
 assert.ok((agentJsonResponse.headers.get("content-type") || "").includes("application/json"));
 assert.equal(agentJsonResponse.headers.get("access-control-allow-origin"), "*");
 const agentJson = await agentJsonResponse.json();
-assert.equal(agentJson.skills.length, 5);
+assert.equal(agentJson.skills.length, 6);
 assert.equal(agentJson.a2a.length, 1);
 assert.equal(agentJson.mcp, undefined, "do not advertise a remote MCP endpoint that does not exist");
 
@@ -66,7 +86,7 @@ const cardResponse = await fetch(base + "/.well-known/agent-card.json", { signal
 assert.equal(cardResponse.status, 200);
 assert.ok((cardResponse.headers.get("content-type") || "").includes("application/a2a+json"));
 const card = await cardResponse.json();
-assert.equal(card.skills.length, 5);
+assert.equal(card.skills.length, 6);
 assert.equal(cardResponse.headers.get("access-control-allow-origin"), "*");
 for (const skill of agentJson.skills) {
   const skillResponse = await fetch(skill.url, { signal: AbortSignal.timeout(20000) });
