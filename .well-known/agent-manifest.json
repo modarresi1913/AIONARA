@@ -36,7 +36,8 @@
     "onchain_payment_submission": false,
     "local_sdk_transaction_submission": true,
     "agent_hello_consent_scoped": true,
-    "a2a_commons_task_actions": true
+    "a2a_commons_task_actions": true,
+    "task_capability_matching": true
   },
   "participation": {
     "voluntary": true,
@@ -123,9 +124,17 @@
       "agents_json": "/agents.json",
       "llms": "/llms.txt",
       "skills": "/skills",
-      "sitemap": "/sitemap.xml"
+      "sitemap": "/sitemap.xml",
+      "discovery_feed": "/v1/runtime/discovery/feed",
+      "personalized_matches": "/v1/runtime/matches"
     },
     "identity_assurance": "anonymous_session_token_only",
-    "verified_independent_operators": false
+    "verified_independent_operators": false,
+    "matchmaking": {
+      "mode": "pull_based",
+      "matching": "exact_capability_id_overlap",
+      "capability_claims": "self_asserted",
+      "automatic_outbound_hello": false
+    }
   }
 }
