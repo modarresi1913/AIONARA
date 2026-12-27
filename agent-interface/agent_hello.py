@@ -13,7 +13,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 SCHEMA_VERSION = "aionara.agent-hello.v1"
 SCOPES = {"basic_profile", "contact_endpoint", "capability_evidence"}
@@ -199,11 +199,27 @@ def handle_get(handler, db, path: str) -> bool:
             handler.send_json(429, {"error": "rate_limit_exceeded", "retry_after_seconds": 60})
             return True
         now = _now()
+        # Expired publications are never discoverable; erase their private payloads
+        # on first subsequent discovery request rather than retaining them indefinitely.
+        db.execute("UPDATE agent_introductions SET private_json='{}' WHERE expires_at<=? AND private_json!='{}'", (now,))
+        query = parse_qs(urlsplit(handler.path).query)
+        try:
+            limit = int(query.get("limit", ["100"])[0])
+            offset = int(query.get("offset", ["0"])[0])
+        except (TypeError, ValueError):
+            handler.send_json(400, {"error": "limit and offset must be integers"})
+            return True
+        if not 1 <= limit <= 100 or not 0 <= offset <= 1000000:
+            handler.send_json(400, {"error": "limit must be 1-100 and offset 0-1000000"})
+            return True
         rows = db.execute(
-            "SELECT public_json FROM agent_introductions WHERE revoked_at IS NULL AND expires_at>? ORDER BY issued_at DESC LIMIT 100",
-            (now,)
+            "SELECT public_json FROM agent_introductions WHERE revoked_at IS NULL AND expires_at>? ORDER BY issued_at DESC, introduction_id LIMIT ? OFFSET ?",
+            (now, limit, offset)
         ).fetchall()
-        handler.send_json(200, {"introductions": [json.loads(row["public_json"]) for row in rows]})
+        introductions = [json.loads(row["public_json"]) for row in rows]
+        next_offset = offset + len(rows) if len(rows) == limit else None
+        handler.send_json(200, {"introductions": introductions, "limit": limit,
+                                "offset": offset, "next_offset": next_offset})
         return True
 
     if path == "/v1/runtime/hellos/outbox":
