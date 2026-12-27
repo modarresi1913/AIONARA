@@ -88,7 +88,11 @@ test("rejects malformed A2A messages and oversized text", async () => {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 6, method: "SendMessage", params: { message: { kind: "message", role: "ROLE_USER", messageId: "msg-6", parts: [{ text: "hello" }] } } })
   }), env);
-  assert.equal((await missingVersion.json()).error.code, -32009);
+  const missingVersionBody = await missingVersion.json();
+  assert.equal(missingVersion.status, 200, "JSON-RPC protocol errors must use HTTP 200");
+  assert.equal(missingVersionBody.jsonrpc, "2.0");
+  assert.equal(missingVersionBody.id, 6, "version negotiation errors must preserve the JSON-RPC request id");
+  assert.equal(missingVersionBody.error.code, -32009);
 
   const malformedJson = await worker.fetch(new Request(base + "/a2a/v1", {
     method: "POST",
