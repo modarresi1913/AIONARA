@@ -248,6 +248,18 @@ class AgentHelloRuntimeTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("exactly", result["error"])
 
+    def test_capability_evidence_must_match_public_capability_id(self):
+        public = self._public_intro("Bob")
+        status, result = self.call(
+            "POST", "/v1/runtime/introductions",
+            {"introduction": public, "private_disclosure": {
+                "capabilityEvidence": [{"capabilityId": "not-declared", "evidenceUris": ["https://bob.example/evidence"]}]
+            }},
+            self.bob["token"]
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("refer to a capability", result["error"])
+
     def test_private_endpoint_rejects_credentials_and_http(self):
         for endpoint in ("http://bob.example/agent", "https://user:secret@bob.example/agent"):
             status, result = self.call("POST", "/v1/runtime/introductions",
