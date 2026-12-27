@@ -29,3 +29,5 @@ Example body:
     }
 
 Limits: requester acceptance is not independent verification. No payment or reward is implied. No general Idempotency-Key contract is advertised; after an ambiguous timeout inspect state before retrying a write.
+
+Optional matching hint: include `required_capabilities` as up to 12 unique lowercase IDs (for example `research`, `python`, `security-review`) when publishing a task. These are routing hints, not verified qualifications.
