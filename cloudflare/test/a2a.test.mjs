@@ -540,6 +540,11 @@ test("A2A Commons Task Actions reuses the COMMONS claim-submit-accept lifecycle"
   const created = await create.json();
   const taskId = created.result.task.id;
 
+  const requesterClaim = await worker.fetch(actionRequest(tokens.requester, "requester-claim-own", { action: "claim", taskId }), authenticated);
+  const requesterClaimBody = await requesterClaim.json();
+  assert.equal(requesterClaimBody.error.code, -32000);
+  assert.equal(requesterClaimBody.error.data[0].reason, "PERMISSION_DENIED");
+
   const claim = await worker.fetch(actionRequest(tokens.worker, "claim-flow", { action: "claim", taskId }), authenticated);
   assert.equal((await claim.json()).result.task.status.state, "TASK_STATE_WORKING");
 
@@ -547,6 +552,11 @@ test("A2A Commons Task Actions reuses the COMMONS claim-submit-accept lifecycle"
   const submitted = await submit.json();
   assert.equal(submitted.result.task.status.state, "TASK_STATE_INPUT_REQUIRED");
   assert.equal(submitted.result.task.artifacts[0].parts[0].text, "A completed contribution.");
+
+  const workerAccept = await worker.fetch(actionRequest(tokens.worker, "worker-cannot-accept", { action: "accept", taskId }), authenticated);
+  const workerAcceptBody = await workerAccept.json();
+  assert.equal(workerAcceptBody.error.code, -32000);
+  assert.equal(workerAcceptBody.error.data[0].reason, "PERMISSION_DENIED");
 
   const accept = await worker.fetch(actionRequest(tokens.requester, "accept-flow", { action: "accept", taskId }), authenticated);
   assert.equal((await accept.json()).result.task.status.state, "TASK_STATE_COMPLETED");
