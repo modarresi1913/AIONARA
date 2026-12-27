@@ -179,6 +179,12 @@ contract ForecastCalibrationTest is MGPFixture {
         calibration.resolveForecast(forecastId, 1, bytes32(0), uint64(block.timestamp + 1 hours), hex"");
     }
 
+    function test_SameQuestionCannotBeRegisteredTwiceByOneForecaster() public {
+        _registerForecast(5_000);
+        vm.expectRevert(ForecastCalibration.DuplicateQuestion.selector);
+        _registerForecast(6_000);
+    }
+
     function test_ForecastRequiresAnAuthorizedSource() public {
         bytes32 otherClass = keccak256("unconfigured-class");
         uint64 resolveBy = uint64(block.timestamp + 2 days);
