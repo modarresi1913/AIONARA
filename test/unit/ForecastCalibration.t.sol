@@ -30,7 +30,7 @@ contract ForecastCalibrationTest is MGPFixture {
         returns (bytes32 forecastId, uint64 resolveBy)
     {
         resolveBy = uint64(block.timestamp + 2 days);
-        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint64 deadline = uint64(block.timestamp + calibration.MAX_SIGNATURE_LIFETIME() - 1);
         uint256 nonce = calibration.forecastNonces(AGENT_A_DID);
         bytes32 digest = calibration.forecastDigest(
             AGENT_A_DID, DECISION_CLASS, questionHash, probabilityBps, resolveBy, nonce, deadline
@@ -54,7 +54,7 @@ contract ForecastCalibrationTest is MGPFixture {
     {
         vm.warp(resolveBy);
         sourceRecordHash = keccak256(abi.encode("source-record", forecastId, outcome));
-        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint64 deadline = uint64(block.timestamp + calibration.MAX_SIGNATURE_LIFETIME() - 1);
         uint256 nonce = calibration.outcomeNonces(AGENT_B_DID);
         bytes32 digest =
             calibration.outcomeDigest(forecastId, outcome, sourceRecordHash, nonce, deadline);
@@ -119,7 +119,7 @@ contract ForecastCalibrationTest is MGPFixture {
         vm.prank(agentB);
         vm.expectRevert(ForecastCalibration.ForecastNotMature.selector);
         calibration.resolveForecast(
-            forecastId, 1, keccak256("source"), uint64(block.timestamp + 1 hours), hex""
+            forecastId, 1, keccak256("source"), uint64(block.timestamp + calibration.MAX_SIGNATURE_LIFETIME() - 1), hex""
         );
     }
 
@@ -137,7 +137,7 @@ contract ForecastCalibrationTest is MGPFixture {
     function test_ForecasterCannotBeItsOwnOutcomeSource() public {
         calibration.setOutcomeSource(DECISION_CLASS, AGENT_A_DID);
         uint64 resolveBy = uint64(block.timestamp + 2 days);
-        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint64 deadline = uint64(block.timestamp + calibration.MAX_SIGNATURE_LIFETIME() - 1);
         uint256 nonce = calibration.forecastNonces(AGENT_A_DID);
         bytes32 digest = calibration.forecastDigest(
             AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 5_000, resolveBy, nonce, deadline
@@ -164,7 +164,7 @@ contract ForecastCalibrationTest is MGPFixture {
 
     function test_ForecastRequiresRegisteredAgentSignature() public {
         uint64 resolveBy = uint64(block.timestamp + 2 days);
-        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint64 deadline = uint64(block.timestamp + calibration.MAX_SIGNATURE_LIFETIME() - 1);
         bytes32 digest = calibration.forecastDigest(
             AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 5_000, resolveBy, 0, deadline
         );
@@ -185,7 +185,7 @@ contract ForecastCalibrationTest is MGPFixture {
     function test_OutcomeRequiresConfiguredSourceSignature() public {
         (bytes32 forecastId, uint64 resolveBy) = _registerForecast(5_000);
         vm.warp(resolveBy);
-        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint64 deadline = uint64(block.timestamp + calibration.MAX_SIGNATURE_LIFETIME() - 1);
         bytes32 sourceRecordHash = keccak256("source-record");
         bytes32 digest = calibration.outcomeDigest(forecastId, 1, sourceRecordHash, 0, deadline);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(AGENT_A_PK, digest);
@@ -225,7 +225,7 @@ contract ForecastCalibrationTest is MGPFixture {
     function test_SameQuestionCannotBeRegisteredTwiceByOneForecaster() public {
         _registerForecast(5_000);
         uint64 resolveBy = uint64(block.timestamp + 2 days);
-        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint64 deadline = uint64(block.timestamp + calibration.MAX_SIGNATURE_LIFETIME() - 1);
         uint256 nonce = calibration.forecastNonces(AGENT_A_DID);
         bytes32 digest = calibration.forecastDigest(
             AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 6_000, resolveBy, nonce, deadline
@@ -247,7 +247,7 @@ contract ForecastCalibrationTest is MGPFixture {
     function test_ForecastRequiresAnAuthorizedSource() public {
         bytes32 otherClass = keccak256("unconfigured-class");
         uint64 resolveBy = uint64(block.timestamp + 2 days);
-        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint64 deadline = uint64(block.timestamp + calibration.MAX_SIGNATURE_LIFETIME() - 1);
         bytes32 digest = calibration.forecastDigest(
             AGENT_A_DID, otherClass, QUESTION_HASH, 5_000, resolveBy, 0, deadline
         );
