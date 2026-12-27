@@ -67,7 +67,7 @@
           "required": ["visibility"],
           "properties": {
             "visibility": { "const": "consent_only" },
-            "endpoint": { "type": "string", "format": "uri", "maxLength": 500 }
+            "endpoint": { "type": "string", "format": "uri", "pattern": "^https://[^/@?#]+(?:/[^?#]*)?$", "maxLength": 500 }
           }
         }
       }
