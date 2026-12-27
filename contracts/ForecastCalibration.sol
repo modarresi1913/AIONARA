@@ -11,10 +11,12 @@ import {IDIDRegistry} from "./interfaces/IDIDRegistry.sol";
 ///      Outcomes are accepted only after the forecast resolution time and signed by that source.
 contract ForecastCalibration is EIP712 {
     bytes32 public constant FORECAST_TYPEHASH = keccak256(
-        "Forecast(bytes32 forecasterDid,bytes32 decisionClass,bytes32 questionHash,uint16 probabilityBps,uint64 resolveBy,uint256 nonce,uint64 deadline)"
+        "Forecast(bytes32 forecasterDid,bytes32 decisionClass,"
+        "bytes32 questionHash,uint16 probabilityBps,uint64 resolveBy,uint256 nonce,uint64 deadline)"
     );
     bytes32 public constant OUTCOME_TYPEHASH = keccak256(
-        "ForecastOutcome(bytes32 forecastId,uint8 outcome,bytes32 sourceRecordHash,uint256 nonce,uint64 deadline)"
+        "ForecastOutcome(bytes32 forecastId,uint8 outcome,"
+        "bytes32 sourceRecordHash,uint256 nonce,uint64 deadline)"
     );
     uint64 public constant MAX_FORECAST_HORIZON = 365 days;
     uint64 public constant MAX_SIGNATURE_LIFETIME = 1 days;
@@ -54,12 +56,16 @@ contract ForecastCalibration is EIP712 {
     mapping(bytes32 forecastId => Forecast forecast) private _forecasts;
     mapping(bytes32 forecastId => bool exists) public forecastExists;
     mapping(
-        bytes32 forecasterDid => mapping(bytes32 decisionClass => mapping(bytes32 questionHash => bool))
+        bytes32 forecasterDid => mapping(
+            bytes32 decisionClass => mapping(bytes32 questionHash => bool)
+        )
     ) public questionAlreadyForecasted;
     mapping(bytes32 forecasterDid => mapping(bytes32 decisionClass => Aggregate score))
         private _scores;
     mapping(
-        bytes32 forecasterDid => mapping(bytes32 decisionClass => mapping(uint8 bin => CalibrationBin))
+        bytes32 forecasterDid => mapping(
+            bytes32 decisionClass => mapping(uint8 bin => CalibrationBin)
+        )
     ) private _bins;
 
     error InvalidDependency();
