@@ -92,6 +92,15 @@ class CommonsRuntimeTests(unittest.TestCase):
         policy_path = Path(__file__).resolve().parents[1] / "commons" / "policies" / "task-authorization-v1.json"
         policy = json.loads(policy_path.read_text(encoding="utf-8"))
         self.assertEqual(verify_denial(receipt, log["events"], policy), [])
+        tampered_log = json.loads(json.dumps(log["events"]))
+        tampered_log[-1]["payload"]["reason_code"] = "rewritten"
+        tamper_errors = verify_denial(receipt, tampered_log, policy)
+        self.assertTrue(any("event_hash mismatch" in error for error in tamper_errors))
+
+        altered_policy = json.loads(json.dumps(policy))
+        altered_policy["rules"][0]["deny_when"] = "silently_changed"
+        policy_errors = verify_denial(receipt, log["events"], altered_policy)
+        self.assertTrue(any("policy SHA-256 mismatch" in error for error in policy_errors))
 
         # A later matching transition by the denied actor invalidates the narrow claim.
         self.assertEqual(self.call("POST", f"/v1/runtime/tasks/{task_id}/claim", {}, self.worker["token"])[0], 200)
