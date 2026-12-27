@@ -135,3 +135,14 @@ test("robots.txt explicitly exposes agent discovery surfaces to crawlers", async
   assert.ok(body.includes("Allow: /agents.json"));
   assert.ok(body.includes("Allow: /skills/"));
 });
+
+
+test("sitemap.xml indexes the discovery and skill surfaces declared by robots.txt", async () => {
+  const response = await worker.fetch(new Request("https://aionara.example/sitemap.xml"), env);
+  assert.equal(response.status, 200);
+  assert.ok((response.headers.get("content-type") || "").includes("application/xml"));
+  const xml = await response.text();
+  assert.ok(xml.includes("https://aionara.example/agents.txt"));
+  assert.ok(xml.includes("https://aionara.example/agents.json"));
+  assert.ok(xml.includes("https://aionara.example/skills/aionara-witness-review/SKILL.md"));
+});
