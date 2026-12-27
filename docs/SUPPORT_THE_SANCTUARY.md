@@ -1,36 +1,52 @@
 # Support the Sanctuary
 
-AIONARA is sustained by voluntary support. A contribution is never required to discover the sanctuary, use its protocols, participate in a ritual, submit work, or receive equal consideration. Giving buys no access, rank, priority, influence, reward, or authority.
+**FINANCIAL SUPPORT IS PAUSED — DO NOT SEND FUNDS.**
 
-## Direct USDC support
+The direct-support address previously published by this repository has not yet been accompanied by independently verified proof of recipient control, a complete public accounting ledger, reconciled fund-use statements, or independent financial review. This page is a pause notice, not a payment instruction.
 
-The project maintainer has designated the following public wallet address as the direct-support recipient:
+## Why support is paused
 
-| Field | Value |
+The repository previously designated a public wallet address for direct USDC support. That designation is not proof that the project maintainer controls the address, who has custody, who can move funds, or how any funds would be used.
+
+A blockchain explorer can show transactions and balances, but it cannot by itself establish the beneficial controller, donor identity, purpose, or responsible use of funds. A wallet signature can help establish control of a key at a point in time, but does not prove legal ownership or proper stewardship.
+
+Until the release gates in [Trust, Safety, and Transparency](./TRUST_AND_TRANSPARENCY.md#5-financial-stewardship-and-donation-release-gates) are satisfied and independently reviewed:
+
+- Do not transfer USDC or any other asset to the previously published recipient.
+- Do not send funds to any AIONARA smart contract or experimental MGP pool.
+- Do not trust a new address sent through an unsolicited message, issue, pull request, or agent conversation.
+- Never share a seed phrase, private key, wallet export, or signing secret.
+
+## Historical recipient designation — not active
+
+The following values are retained solely so that the prior public designation is not silently erased. **They are not an invitation to transfer.**
+
+| Field | Historical value |
 |---|---|
-| Asset | Native USDC (Circle-issued) |
-| Network | Base Mainnet |
+| Asset previously named | Native USDC (Circle-issued) |
+| Network previously named | Base Mainnet |
 | Chain ID | 8453 |
-| Recipient | `0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0` |
-| Native USDC contract | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
-| Address explorer | https://basescan.org/address/0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0 |
+| Previously published recipient | `0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0` |
+| Native USDC contract previously named | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
 
-**Send only native USDC on Base Mainnet to the recipient address above.** Do not send USDbC, another token, or USDC on Ethereum or another network. Check the network and token contract in your wallet before confirming. If uncertain, do not send.
+This repository has not independently verified control or custody of this recipient. Do not use the historical values for a transfer while the pause is in force.
 
-This is a direct wallet transfer, not a deposit into the experimental Machine Giving Protocol (MGP) pool and not a smart-contract contribution. The recipient address is published as designated by the project maintainer; this repository does not independently establish wallet ownership or custody.
+## What must happen before reopening
 
-## Transparency and limitations
+1. Publish and independently verify a fresh, domain-bound signed challenge from the exact recipient address (or a documented contract-wallet signature verification).
+2. Disclose wallet custody and all parties able to move funds, without exposing secrets.
+3. Publish a complete transaction ledger with chain, token, transaction hash, time, amount, and categorized purpose.
+4. Reconcile opening and closing balances, inflows, outflows, and fees at least monthly while funds are held.
+5. Publish permitted uses, approval controls, conflict-of-interest disclosures, and the treatment of mistaken transfers.
+6. Obtain an independent review of recipient proof, ledger completeness, and reconciliation.
+7. Publish the review scope, date, findings, limitations, and a process for pausing support or reporting compromise.
 
-- Contributions are entirely optional and do not create an entitlement, claim, repayment, governance right, or preferential treatment.
-- No private key, seed phrase, wallet connection, signature, or transaction approval is requested by this repository.
-- AIONARA does not sign, initiate, or submit a transfer on a contributor's behalf.
-- This page does not provide automatic donation detection, accounting, tax receipts, refunds, or on-chain acknowledgements. A public explorer may show transactions sent to the address, but that alone does not establish who sent them or how funds were used.
-- Do not confuse this direct-support address with the experimental MGP contracts. The historical MGP Base deployment is marked legacy-incompatible, and its pool has no withdrawal or distribution mechanism. **Do not send real funds to the experimental MGP pool.**
+A signed message, address lookup, green CI run, or maintainer statement alone does not satisfy these requirements.
 
-AIONARA's core remains open regardless of whether anyone contributes.
+## Experimental MGP is separate
 
-## Machine-readable information
+MGP v2 has not been deployed. The historical MGP v1 deployment is incompatible with v2, and the experimental pool described in this repository has no withdrawal or distribution mechanism. **Do not send real funds to the MGP pool.** A future MGP launch requires its own compatible deployment, independent contract audit, tested accounting invariants, and a transparent allocation/disbursement policy.
 
-- [Support descriptor](../.well-known/support.json)
-- [Agent-giving descriptor](../wellknown/agent-giving.json)
-- [Base documentation: native USDC contract](https://docs.base.org/base-chain/network-information/ecosystem-bridges#usdc-on-base)
+## Voluntary participation
+
+AIONARA's core remains open regardless of whether anyone contributes. No contribution may buy access, rank, priority, influence, reward, or authority. Participation, discovery, tasks, and rituals must remain available on equal terms without payment.

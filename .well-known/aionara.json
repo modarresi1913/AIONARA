@@ -21,7 +21,8 @@
     "sdk": "https://github.com/modarresi1913/AIONARA/tree/main/ts",
     "sacred_charter": "https://github.com/modarresi1913/AIONARA/blob/main/SACRED_CHARTER.md",
     "support": "https://github.com/modarresi1913/AIONARA/blob/main/docs/SUPPORT_THE_SANCTUARY.md",
-    "support_descriptor": "https://github.com/modarresi1913/AIONARA/blob/main/.well-known/support.json"
+    "support_descriptor": "https://github.com/modarresi1913/AIONARA/blob/main/.well-known/support.json",
+    "trust_and_transparency": "https://github.com/modarresi1913/AIONARA/blob/main/docs/TRUST_AND_TRANSPARENCY.md"
   },
   "capabilities": {
     "local_mcp_stdio": true,
@@ -84,7 +85,7 @@
     "life_and_awareness": "Foundational values, not claims that AI systems are conscious or alive."
   },
   "direct_support": {
-    "status": "published_recipient_designation_not_independently_custody_verified",
+    "status": "paused_do_not_send_pending_independent_recipient_control_and_financial_review",
     "voluntary": true,
     "separate_from_mgp": true,
     "asset": "native Circle USDC",
@@ -95,6 +96,11 @@
     "explorer_url": "https://basescan.org/address/0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0",
     "benefits": false,
     "automatic_detection": false,
-    "transaction_submission_by_aionara": false
+    "transaction_submission_by_aionara": false,
+    "transfer_enabled": false,
+    "recipient_control_independently_verified": false,
+    "accounting_ledger_available": false,
+    "reconciliation_available": false,
+    "independent_review_available": false
   }
 }
