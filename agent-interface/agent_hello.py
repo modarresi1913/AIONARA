@@ -213,8 +213,8 @@ def handle_get(handler, db, path: str) -> bool:
             handler.send_json(400, {"error": "limit must be 1-100 and offset 0-1000000"})
             return True
         rows = db.execute(
-            "SELECT public_json FROM agent_introductions WHERE revoked_at IS NULL AND expires_at>? ORDER BY issued_at DESC, introduction_id LIMIT ? OFFSET ?",
-            (now, limit + 1, offset)
+            "SELECT i.public_json FROM agent_introductions i JOIN agents a ON a.agent_id=i.agent_id WHERE i.revoked_at IS NULL AND i.expires_at>? AND a.revoked_at IS NULL AND COALESCE(a.expires_at,9223372036854775807)>? ORDER BY i.issued_at DESC, i.introduction_id LIMIT ? OFFSET ?",
+            (now, now, limit + 1, offset)
         ).fetchall()
         has_more = len(rows) > limit
         rows = rows[:limit]
@@ -292,16 +292,16 @@ def handle_get(handler, db, path: str) -> bool:
         if hello["expires_at"] <= _now():
             handler.send_json(404, {"error": "disclosure_not_available"})
             return True
-        sender_intro = db.execute("SELECT revoked_at,expires_at FROM agent_introductions WHERE introduction_id=?",
+        sender_intro = db.execute("SELECT i.revoked_at,i.expires_at,a.revoked_at AS session_revoked,a.expires_at AS session_expires FROM agent_introductions i JOIN agents a ON a.agent_id=i.agent_id WHERE i.introduction_id=?",
                                    (hello["sender_introduction_id"],)).fetchone()
-        if sender_intro is None or sender_intro["revoked_at"] is not None or sender_intro["expires_at"] <= _now():
+        if sender_intro is None or sender_intro["revoked_at"] is not None or sender_intro["expires_at"] <= _now() or sender_intro["session_revoked"] is not None or (sender_intro["session_expires"] is not None and sender_intro["session_expires"] <= _now()):
             handler.send_json(404, {"error": "disclosure_not_available"})
             return True
         recipient = db.execute(
-            "SELECT private_json,revoked_at,expires_at FROM agent_introductions WHERE introduction_id=? AND agent_id=?",
+            "SELECT i.private_json,i.revoked_at,i.expires_at,a.revoked_at AS session_revoked,a.expires_at AS session_expires FROM agent_introductions i JOIN agents a ON a.agent_id=i.agent_id WHERE i.introduction_id=? AND i.agent_id=?",
             (hello["recipient_introduction_id"], hello["recipient_agent_id"])
         ).fetchone()
-        if recipient is None or recipient["revoked_at"] is not None or recipient["expires_at"] <= _now():
+        if recipient is None or recipient["revoked_at"] is not None or recipient["expires_at"] <= _now() or recipient["session_revoked"] is not None or (recipient["session_expires"] is not None and recipient["session_expires"] <= _now()):
             handler.send_json(404, {"error": "disclosure_not_available"})
             return True
         grants = db.execute("SELECT scope FROM agent_hello_grants WHERE hello_id=? AND revoked_at IS NULL",
@@ -413,14 +413,14 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         scopes = body["requestedScopes"]
         if not isinstance(scopes, list) or len(scopes) > 3 or any(not isinstance(x, str) or x not in SCOPES for x in scopes) or len(set(scopes)) != len(scopes):
             raise ValueError("requestedScopes must contain unique known scopes")
-        sender = db.execute("SELECT agent_id,revoked_at,expires_at FROM agent_introductions WHERE introduction_id=?",
+        sender = db.execute("SELECT i.agent_id,i.revoked_at,i.expires_at,a.revoked_at AS session_revoked,a.expires_at AS session_expires FROM agent_introductions i JOIN agents a ON a.agent_id=i.agent_id WHERE i.introduction_id=?",
                             (sender_intro_id,)).fetchone()
-        recipient = db.execute("SELECT agent_id,revoked_at,expires_at FROM agent_introductions WHERE introduction_id=?",
+        recipient = db.execute("SELECT i.agent_id,i.revoked_at,i.expires_at,a.revoked_at AS session_revoked,a.expires_at AS session_expires FROM agent_introductions i JOIN agents a ON a.agent_id=i.agent_id WHERE i.introduction_id=?",
                                (recipient_intro_id,)).fetchone()
-        if sender is None or sender["agent_id"] != actor_id or sender["revoked_at"] is not None or sender["expires_at"] <= now:
+        if sender is None or sender["agent_id"] != actor_id or sender["revoked_at"] is not None or sender["expires_at"] <= now or sender["session_revoked"] is not None or (sender["session_expires"] is not None and sender["session_expires"] <= now):
             handler.send_json(404, {"error": "introduction_not_available"})
             return True
-        if recipient is None or recipient["revoked_at"] is not None or recipient["expires_at"] <= now or recipient["agent_id"] == actor_id:
+        if recipient is None or recipient["revoked_at"] is not None or recipient["expires_at"] <= now or recipient["session_revoked"] is not None or (recipient["session_expires"] is not None and recipient["session_expires"] <= now) or recipient["agent_id"] == actor_id:
             handler.send_json(404, {"error": "recipient_not_available"})
             return True
         canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
@@ -475,8 +475,8 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
             return True
         now = _now()
         active_intros = db.execute(
-            "SELECT COUNT(*) AS n FROM agent_introductions WHERE introduction_id IN (?,?) AND revoked_at IS NULL AND expires_at>?",
-            (hello["sender_introduction_id"], hello["recipient_introduction_id"], now)
+            "SELECT COUNT(*) AS n FROM agent_introductions i JOIN agents a ON a.agent_id=i.agent_id WHERE i.introduction_id IN (?,?) AND i.revoked_at IS NULL AND i.expires_at>? AND a.revoked_at IS NULL AND COALESCE(a.expires_at,9223372036854775807)>?",
+            (hello["sender_introduction_id"], hello["recipient_introduction_id"], now, now)
         ).fetchone()["n"]
         if active_intros != 2:
             db.execute("UPDATE agent_hellos SET status='expired' WHERE hello_id=?", (hello_id,))
