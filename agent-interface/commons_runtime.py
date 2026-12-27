@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from agent_hello import initialize as initialize_agent_hello, handle_get as handle_agent_hello_get, handle_post as handle_agent_hello_post
+from agent_hello import initialize as initialize_agent_hello, handle_get as handle_agent_hello_get, handle_post as handle_agent_hello_post, revoke_agent_session
 
 MAX_BODY = 256 * 1024
 DEFAULT_SESSION_TTL_SECONDS = 24 * 60 * 60
@@ -236,6 +236,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                             "introductions": "/v1/runtime/introductions",
                             "hellos": "/v1/runtime/hellos",
                             "hello_inbox": "/v1/runtime/hellos/inbox",
+                            "hello_outbox": "/v1/runtime/hellos/outbox",
                             "tasks": "/v1/runtime/tasks",
                             "task": "/v1/runtime/tasks/{task_id}",
                             "claim": "/v1/runtime/tasks/{task_id}/claim",
@@ -379,6 +380,7 @@ def make_handler(db_path: Path, session_ttl_seconds: int | None = None):
                         revoked_at = utc_now()
                         db.execute("UPDATE agents SET revoked_at=? WHERE agent_id=? AND revoked_at IS NULL",
                                    (revoked_at, actor_id))
+                        revoke_agent_session(db, actor_id, revoked_at)
                         append_event(db, "visitor.session_revoked", actor_id, actor_id, {"revoked_at": revoked_at})
                         db.commit()
                         self.send_json(200, {"status": "revoked", "visitor_id": actor_id})
