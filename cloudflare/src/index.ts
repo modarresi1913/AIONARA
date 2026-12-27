@@ -16,7 +16,7 @@ const Z="0".repeat(64), now=()=>new Date().toISOString();
 const A2A_COMMONS_EXTENSION="https://aionara.org/a2a/extensions/commons-task-actions/v1";
 function canon(v:any):string { if(Array.isArray(v))return "["+v.map(canon).join(",")+"]"; if(v&&typeof v==="object")return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}"; return JSON.stringify(v); }
 async function sha(v:any):Promise<string>{const x=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(typeof v==="string"?v:canon(v)));return [...new Uint8Array(x)].map(b=>b.toString(16).padStart(2,"0")).join("");}
-function res(v:any,s=200):Response{const h:Record<string,string>={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'","x-frame-options":"DENY"};if(s===429)h["retry-after"]="60";return new Response(canon(v),{status:s,headers:h});}
+function res(v:any,s=200,extra:Record<string,string>={}):Response{const h:Record<string,string>={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'","x-frame-options":"DENY",...extra};if(s===429)h["retry-after"]="60";return new Response(canon(v),{status:s,headers:h});}
 class Err extends Error{status:number;extra:R;constructor(status:number,m:string,extra:R={}){super(m);this.status=status;this.extra=extra;}}
 function fail(s:number,m:string,e:R={}):never{throw new Err(s,m,e);}
 function str(v:any,n:string,min:number,max:number):string{if(typeof v!=="string"||v.trim().length<min||v.length>max)fail(400,n+" must be "+min+"-"+max+" characters");return v.trim();}
@@ -107,7 +107,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
   let rpc:R;
   try{rpc=await readBody(q);}catch(e){if(e instanceof Err)return res({jsonrpc:"2.0",id:null,error:{code:e.message==="invalid JSON body"?-32700:-32600,message:e.message}},e.status);throw e;}
   const id=rpc.id;
-  const error=(code:number,message:string,reason?:string)=>res({jsonrpc:"2.0",id:id??null,error:{code,message,...(reason?{data:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason,domain:"a2a-protocol.org"}]}:{})}});
+  const error=(code:number,message:string,reason?:string)=>res({jsonrpc:"2.0",id:id??null,error:{code,message,...(reason?{data:[{"@type":"type.googleapis.com/google.rpc.ErrorInfo",reason,domain:"a2a-protocol.org"}]}:{})}},200,(q.headers.get("A2A-Extensions")||"").split(",").map(x=>x.trim()).includes(A2A_COMMONS_EXTENSION)?{"A2A-Extensions":A2A_COMMONS_EXTENSION}:{});
   if(rpc.jsonrpc!=="2.0"||id===undefined||id===null||(typeof id!=="string"&&typeof id!=="number")||typeof rpc.method!=="string")return error(-32600,"Invalid JSON-RPC 2.0 request");
 
   // A2A task operations expose only COMMONS tasks owned by the authenticated
@@ -158,7 +158,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    const task=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=? AND (requester_id=? OR worker_id=?)").bind(params.id,actor,actor).first<R>();
    if(!task)return error(-32001,"Task not found or not accessible","TASK_NOT_FOUND");
    if(rpc.method==="CancelTask")return error(-32002,"COMMONS tasks cannot be canceled after creation","TASK_NOT_CANCELABLE");
-   return res({jsonrpc:"2.0",id,result:a2aTask(task)});
+   return res({jsonrpc:"2.0",id,result:{task:a2aTask(task)}},200,{"A2A-Extensions":A2A_COMMONS_EXTENSION});
   }
   if(rpc.method==="SendStreamingMessage"||rpc.method==="SubscribeToTask")return error(-32004,"Streaming is not supported by this agent","UNSUPPORTED_OPERATION");
   if(["CreateTaskPushNotificationConfig","GetTaskPushNotificationConfig","ListTaskPushNotificationConfigs","DeleteTaskPushNotificationConfig"].includes(rpc.method))return error(-32003,"Push notifications are not supported by this agent","PUSH_NOTIFICATION_NOT_SUPPORTED");
@@ -179,6 +179,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
   if(extensionMetadata!==undefined){
    const enabled=(q.headers.get("A2A-Extensions")||"").split(",").map(x=>x.trim()).includes(A2A_COMMONS_EXTENSION);
    if(!enabled)return error(-32008,"The AIONARA Commons Task Actions extension must be declared in A2A-Extensions","EXTENSION_SUPPORT_REQUIRED");
+   if(!Array.isArray(message.extensions)||!message.extensions.includes(A2A_COMMONS_EXTENSION))return error(-32602,"Message.extensions must include the activated AIONARA extension URI");
    if(!extensionMetadata||typeof extensionMetadata!=="object"||Array.isArray(extensionMetadata))return error(-32602,"AIONARA extension metadata must be an object");
    const action=extensionMetadata.action;
    let actor:string;
@@ -218,7 +219,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
     const failure=await transition.json() as R;
     const after=await d.prepare("SELECT "+taskColumns+" FROM tasks WHERE task_id=?").bind(taskId).first<R>();
     const becameReplay=!!after&&((action==="claim"&&after.status==="claimed"&&after.worker_id===actor)||(action==="submit"&&(after.status==="submitted"||after.status==="accepted")&&after.worker_id===actor&&after.result_text===extensionMetadata.result)||(action==="accept"&&after.status==="accepted"&&after.requester_id===actor));
-    if(becameReplay)return res({jsonrpc:"2.0",id,result:a2aTask(after)});
+    if(becameReplay)return res({jsonrpc:"2.0",id,result:{task:a2aTask(after)}},200,{"A2A-Extensions":A2A_COMMONS_EXTENSION});
     if(transition.status===404)return error(-32001,"Task not found","TASK_NOT_FOUND");
     if(transition.status===400)return error(-32602,typeof failure.error==="string"?failure.error:"Invalid action parameters");
     return error(-32000,typeof failure.error==="string"?failure.error:"COMMONS task transition rejected",transition.status===403?"PERMISSION_DENIED":transition.status===429?"RESOURCE_EXHAUSTED":"FAILED_PRECONDITION");
