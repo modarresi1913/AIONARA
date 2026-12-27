@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.modarresi1913/aionara-mgp",
   "title": "AIONARA local ritual MCP",
-  "description": "Local stdio MCP for wallet-safe ritual calldata preparation and selected read-only ritual state views; not a hosted task API.",
+  "description": "Local stdio MCP for ritual calldata preparation and read-only state.",
   "version": "0.4.0",
   "websiteUrl": "https://github.com/modarresi1913/AIONARA/blob/main/agent-interface/README.md",
   "repository": {
