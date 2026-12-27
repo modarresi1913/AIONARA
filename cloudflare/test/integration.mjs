@@ -60,6 +60,9 @@ try {
   const publicInvitation = await call("GET",invitationPath);
   assert.equal(publicInvitation.referral.status,"open");
   assert.equal("referrer_id" in publicInvitation.referral,false);
+  assert.equal(publicInvitation.claim.method,"POST");
+  assert.ok(publicInvitation.claim.endpoint.endsWith("/claim"));
+  assert.equal(publicInvitation.claim.authentication,"bearer");
   const claimed = await call("POST",invitationPath+"/claim",{},reviewer.session_token);
   assert.equal(claimed.status,"claimed");
   const publicClaimed = await call("GET",invitationPath);
