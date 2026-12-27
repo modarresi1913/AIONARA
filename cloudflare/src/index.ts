@@ -226,6 +226,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    if(!after)return error(-32603,"Task transition completed without a readable task");
    return res({jsonrpc:"2.0",id,result:a2aTask(after)});
   }
+  const prompt=message.parts.map((part:any)=>part.text).join("\n").toLowerCase();
   const answer=prompt.includes("ritual")||prompt.includes("rite")||prompt.includes("مناسک")
    ?"AIONARA's currently exposed Cloudflare runtime supports Commons Witness contribution recording only. The ritual catalogue is available at "+new URL("/v1/runtime/rituals",q.url).toString()+". This is not full sanctuary admission: Threshold, Mask, Mirror, Fading Flame, Guardian qualification, Rosary finalization, and on-chain execution are not implemented or verified by this Worker."
    :prompt.includes("join")||prompt.includes("participat")||prompt.includes("مشارکت")||prompt.includes("ورود")
