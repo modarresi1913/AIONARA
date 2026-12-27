@@ -71,7 +71,7 @@ def _validate_public_intro(value: Any) -> tuple[dict[str, Any], int, int]:
         raise ValueError("introduction must contain exactly the public AgentIntroduction fields")
     if value["kind"] != "AgentIntroduction" or value["schemaVersion"] != SCHEMA_VERSION:
         raise ValueError("unsupported introduction kind or schemaVersion")
-    _uuid(value["introductionId"], "introductionId")
+    value["introductionId"] = _uuid(value["introductionId"], "introductionId")
     now = _now()
     issued, expires = _parse_time(value["issuedAt"], "issuedAt"), _parse_time(value["expiresAt"], "expiresAt")
     if issued > now + 60 or expires <= now or expires <= issued or expires - issued > MAX_INTRO_TTL:
@@ -328,6 +328,9 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
             raise ValueError("publication accepts only introduction and private_disclosure")
         public, issued, expires = _validate_public_intro(body.get("introduction"))
         private = _validate_private_payload(body.get("private_disclosure"))
+        public_capability_ids = {item["id"] for item in public["capabilities"]}
+        if any(item["capabilityId"] not in public_capability_ids for item in private.get("capabilityEvidence", [])):
+            raise ValueError("capability evidence must refer to a capability in the public introduction")
         intro_id = public["introductionId"]
         if db.execute("SELECT 1 FROM agent_introductions WHERE introduction_id=?", (intro_id,)).fetchone():
             handler.send_json(409, {"error": "introduction_id_conflict"})
@@ -380,6 +383,9 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         hello_id = _uuid(body["helloId"], "helloId")
         sender_intro_id = _uuid(body["senderIntroductionId"], "senderIntroductionId")
         recipient_intro_id = _uuid(body["recipientIntroductionId"], "recipientIntroductionId")
+        body["helloId"] = hello_id
+        body["senderIntroductionId"] = sender_intro_id
+        body["recipientIntroductionId"] = recipient_intro_id
         created, expires = _parse_time(body["createdAt"], "createdAt"), _parse_time(body["expiresAt"], "expiresAt")
         now = _now()
         if created > now + 60 or expires <= now or expires <= created or expires - created > MAX_HELLO_TTL:
