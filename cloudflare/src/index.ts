@@ -52,7 +52,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    description:"Machine-readable entry point for discovering the AIONARA COMMONS runtime.",
    entrypoint:origin+"/",
    documentation:{repository:"https://github.com/modarresi1913/AIONARA",agent_instructions:"https://github.com/modarresi1913/AIONARA/blob/main/AGENTS.md",discovery:"https://github.com/modarresi1913/AIONARA/blob/main/DISCOVERY.md",commons:"https://github.com/modarresi1913/AIONARA/blob/main/COMMONS.md",llms:"https://github.com/modarresi1913/AIONARA/blob/main/llms.txt"},
-   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",agents_txt:origin+"/agents.txt",agents_json:origin+"/agents.json",llms:origin+"/llms.txt",skills:origin+"/skills",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals"},
+   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",robots:origin+"/robots.txt",agents_txt:origin+"/agents.txt",agents_json:origin+"/agents.json",llms:origin+"/llms.txt",skills:origin+"/skills",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals"},
    endpoints:[
     {id:"discovery",method:"GET",path:"/",authentication:"none",purpose:"This manifest; start here."},
     {id:"well_known",method:"GET",path:"/.well-known/aionara.json",authentication:"none",purpose:"Alias of this discovery manifest."},
