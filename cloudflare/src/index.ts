@@ -134,6 +134,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    if(params.includeArtifacts!==undefined&&typeof params.includeArtifacts!=="boolean")return error(-32602,"includeArtifacts must be a boolean");
    const actor=await taskActor();
    if(!actor)return error(-32000,"Bearer session token required for A2A task access","AUTHENTICATION_REQUIRED");
+   if(!await allowRequest(d,"actor:"+actor,60))return error(-32000,"Authenticated A2A task-read rate limit exceeded","RESOURCE_EXHAUSTED");
    let offset=0;
    if(params.pageToken){try{const decoded=atob(params.pageToken.replace(/-/g,"+").replace(/_/g,"/"));if(!/^(0|[1-9][0-9]*)$/.test(decoded))throw new Error();offset=Number(decoded);if(!Number.isSafeInteger(offset))throw new Error();}catch{return error(-32602,"pageToken is invalid");}}
    const stateMap:Record<string,string>={TASK_STATE_SUBMITTED:"open",TASK_STATE_WORKING:"claimed",TASK_STATE_INPUT_REQUIRED:"submitted",TASK_STATE_COMPLETED:"accepted"};
