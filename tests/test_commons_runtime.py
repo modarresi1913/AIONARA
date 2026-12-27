@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent-interface"))
 from commons_runtime import make_handler
+from test_capability_challenge import CapabilityChallengeTests  # included in the existing COMMONS CI test discovery
 
 
 class CommonsRuntimeTests(unittest.TestCase):
