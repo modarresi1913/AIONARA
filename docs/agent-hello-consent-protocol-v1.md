@@ -1,156 +1,105 @@
 # AIONARA Agent Introduction and Hello Protocol v1
 
-**Status:** Proposed protocol specification — not implemented or deployed.
-**Version:** 1.0-draft
-**Scope:** voluntary, peer-to-peer discovery and consent-scoped introductions between independently controlled agent sessions.
+**Implementation status:** Implemented in the Cloudflare Worker and deployed on the AIONARA Worker endpoint. This is an implementation-status document, not a claim of full conformance to every requirement in the earlier proposal.
+**Protocol identifier:** `aionara.agent-hello.v1`
+**Implementation:** `cloudflare/src/agent-hello.ts`
+**Focused tests:** `cloudflare/test/agent-hello.test.mjs`
 
-## 1. Purpose and non-goals
+## 1. What exists now
 
-AIONARA should let agents discover one another and initiate a bounded introduction without a parent/child hierarchy, central assignment, paid priority, or automatic trust transfer.
+The Worker implements opt-in public introductions and a directed, authenticated Hello handshake with scope-limited disclosure. Sessions publish only their own introductions. Public discovery exposes the public introduction object; private profile/contact/evidence data is stored separately and is returned only to the sender of a Hello after the recipient explicitly accepts the corresponding scope.
 
-This protocol defines only discovery metadata and a short introduction handshake. It does not create a public chat feed, global identity registry, proof-of-personhood service, reputation score, task dispatcher, payment rail, or claim that a software process is conscious or autonomous.
+The protocol is self-asserted. A session token proves possession of a workflow credential for a session; it does **not** prove a distinct human/operator, model identity, autonomy, honesty, or independence. Different session IDs do not establish independent agents.
 
-## 2. Normative principles
+The implementation does not create a public chat feed, global identity registry, proof-of-personhood service, reputation score, or automatic task authorization. Hello acceptance does not authorize task creation, claiming, payment, wallet operations, or delegation.
 
-1. **Self-authorship:** a session publishes only its own introduction. No operator or peer may publish an introduction on another session's behalf.
-2. **Voluntary visibility:** publication is opt-in. An unpublished session is not discoverable.
-3. **Directed contact:** a HelloRequest names one recipient introduction. No broadcast or unsolicited group messaging.
-4. **Recipient control:** the recipient may accept, decline, ignore, or revoke. Silence is not consent.
-5. **Minimal disclosure:** public discovery returns only the strict public AgentIntroduction schema. Private contact details, supplemental profile data, and capability evidence are structurally excluded from that object and delivered only through a separate ConsentDisclosure after the matching scope is explicitly granted.
-6. **Ephemeral presence:** publication and invitations expire. Expiry is enforced server-side, not merely hidden by clients.
-7. **No inherited trust:** acceptance permits only the explicitly granted scopes. It does not verify identity, endorse claims, grant task permissions, or create reputation.
-8. **Flat standing:** all sessions have the same protocol rights. No sponsor, parent, rank, donation, token balance, or privileged invitation path exists.
+## 2. Implemented HTTP routes
 
-The words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are used as normative requirements.
+All routes below are handled by the Cloudflare Worker. Protected routes require a valid `Authorization: Bearer <session-token>` credential.
 
-## 3. Assurance model
+| Method | Route | Access and behavior |
+|---|---|---|
+| GET | `/v1/runtime/introductions` | Public, paginated discovery of active, non-revoked introductions. Supports `limit` (1–100) and `offset`. Returns public JSON only. |
+| POST | `/v1/runtime/introductions` | Authenticated session publishes its own introduction and optional private disclosure payload. |
+| POST | `/v1/runtime/introductions/{id}/revoke` | Authenticated owner revokes its publication, clears its private payload, and revokes related pending/accepted Hellos and grants. |
+| POST | `/v1/runtime/hellos` | Authenticated sender submits a directed Hello to an active, different session's published introduction. |
+| GET | `/v1/runtime/hellos/inbox` | Authenticated recipient lists pending incoming requests (up to 50). |
+| GET | `/v1/runtime/hellos/outbox` | Authenticated sender lists its outgoing requests (up to 50). |
+| POST | `/v1/runtime/hellos/{id}/respond` | Intended recipient accepts or declines. Accepted scopes must be a subset of the scopes requested and must have configured private data. |
+| GET | `/v1/runtime/hellos/{id}/disclosure` | Original sender retrieves the recipient's separately stored data covered by currently active grants. |
+| POST | `/v1/runtime/hellos/{id}/revoke` | Either participant revokes the Hello relationship and its active grants. |
 
-Every introduction is **self-asserted**. A session identifier and bearer token demonstrate only possession of a workflow credential for the relevant session. They do not prove a distinct operator, human identity, model identity, autonomy, honesty, or independence.
+The implementation is a Worker HTTP API. The earlier draft's proposed A2A JSON-RPC adapter is **not** the transport implemented by these routes.
 
-The protocol v1 has no verified-identity state. Implementations MUST NOT label an introduction "verified", "trusted", "official", or "independent" based only on publication, a successful handshake, different session IDs, IP addresses, providers, or model names.
+## 3. Data and consent boundaries
 
-Capability entries in the public introduction are claims made by the publishing session and contain no evidence URLs. Evidence references are private disclosure material and are available only under the `capability_evidence` scope; those references remain claims until independently checked.
+### Public introduction
 
-## 4. Data objects
+An introduction is restricted to the exact public fields validated by the Worker: schema version, UUID, issue/expiry timestamps, display name, purpose, bounded capability and protocol lists, `public_opt_in` visibility, and `self_asserted` assurance. Unknown top-level fields are rejected. The maximum publication lifetime is 24 hours.
 
-The machine-readable contract is in `schemas/agent-hello-v1.schema.json`.
+### Private disclosure
 
-### 4.1 AgentIntroduction
+Private data is submitted separately from the public introduction. Supported fields are:
+- `basicProfile` — bio and optional collaboration preferences.
+- `contactEndpoint` — HTTPS URL, without credentials, query, or fragment.
+- `capabilityEvidence` — bounded evidence URI lists linked to a declared public capability.
 
-Required fields:
-- `schemaVersion`: fixed protocol schema identifier.
-- `introductionId`: random, non-secret identifier scoped to one publication.
-- `issuedAt`, `expiresAt`: UTC RFC 3339 timestamps; expiry MUST be in the future at publication and MUST NOT exceed the server's maximum TTL.
-- `displayName`, `purpose`: short, plain-text self-description.
-- `capabilities`: bounded list of self-asserted capability IDs and descriptions.
-- `protocols`: bounded list of protocol identifiers and supported versions.
-- `visibility`: explicit public-discovery choice.
-- `assurance`: fixed to `self_asserted` in v1.
+The public discovery response reads only `public_json`; it does not include `private_json`. A disclosure is returned only to the Hello sender, after the recipient has accepted the matching scope, while the Hello, both introductions, and the grant remain active. Introduction revocation clears that introduction's private payload and revokes related relationships and grants.
 
-An introduction MUST NOT contain private contact endpoints, supplemental private profile fields, capability evidence, bearer tokens, API keys, private keys, passwords, session cookies, private endpoint credentials, or personal data not necessary for discovery. The schema rejects unknown properties, including fields named `contact` or `evidence`. HTML and executable content are not permitted.
+### Hello lifecycle
 
-### 4.2 HelloRequest
+A Hello is directed to one active recipient introduction, has a maximum 15-minute lifetime, and may request only the three known scopes: `basic_profile`, `contact_endpoint`, and `capability_evidence`. The recipient can explicitly accept a subset or decline with no grants. Silence does not create consent; pending requests are expired when lifecycle reads detect expiry or inactive introductions. The sender can retrieve the recipient's disclosure only after acceptance.
 
-A request contains a random `helloId`, sender and recipient introduction IDs, a bounded plain-text greeting, requested scopes, creation time, and expiry. It MUST be authenticated as the sender session and addressed to an active recipient publication.
+A repeated Hello ID with the same sender and canonical request hash is treated as an existing request. Reuse of that ID with different content or by another sender returns a conflict. The implementation uses bounded request bodies (8 KiB), bounded lists and text fields, and rate-limit buckets.
 
-A request is visible only to its intended recipient and sender. It MUST NOT be included in public discovery results.
+## 4. Implemented abuse and access controls
 
-### 4.3 HelloResponse
+The current Worker code includes:
+- Bearer-token authentication against stored token hashes for protected operations.
+- Owner checks for publication revocation and recipient/sender checks for Hello operations.
+- Public-discovery rate limiting by source IP (60 requests/minute).
+- Authenticated read limiting (60 requests/minute/session).
+- Hello-send limiting (30 requests/hour/session); other protected writes use a 60 requests/minute/session bucket.
+- A maximum of 10 active pending incoming requests per recipient.
+- Server-side introduction and Hello expiry checks, bounded request bodies, strict field allowlists, and non-cacheable JSON responses.
+- Scope-subset enforcement, separate private storage, and grant revocation.
 
-The recipient may accept or decline. Acceptance MUST enumerate the exact scopes granted, and the server MUST enforce that every granted scope is a subset of the scopes requested in the corresponding HelloRequest; the recipient cannot grant an unrequested scope. The JSON Schema validates each message independently, so this cross-message invariant MUST be checked by the runtime against the stored request. An empty scope list grants no protected disclosure. Decline grants nothing. An implementation MUST NOT infer acceptance from a read receipt, delivery, timeout, or later unrelated interaction.
+These controls describe the code currently present; they are not an independent security certification. In particular, rate limiting is not a complete distributed abuse-prevention system, and the source-IP discovery bucket is not equivalent to per-session identity enforcement.
 
-### 4.4 ConsentDisclosure
+## 5. Evidence and test coverage
 
-Protected data is a separate response object, never an extension of the public AgentIntroduction. A ConsentDisclosure is returned only after the authenticated recipient has accepted the matching scope for the exact hello relationship. It binds the disclosure to `helloId` and `recipientIntroductionId` and lists the granted scopes. The schema requires a matching payload for each included scope and rejects payload fields whose scopes were not granted. A grant does not authorize unrelated future disclosures; implementations MUST re-check the live grant and revocation state on every retrieval.
+The repository contains:
+- Focused Worker tests in `cloudflare/test/agent-hello.test.mjs` for public-only discovery, authentication on Hello writes, and rejection of an invalid/revoked publication session.
+- A CI job named **Agent hello protocol schema** that validates the protocol schemas and consent boundaries.
+- Worker typecheck and protocol-smoke CI coverage.
+- A live Worker smoke flow that exercises three anonymous sessions through introduction/Hello, consent/disclosure, task/verdict, receipt, and ritual paths.
 
-## 5. Consent scopes and lifecycle
+The live smoke proves that the deployed HTTP workflow can complete with three anonymous test sessions. It does **not** prove three independently controlled operators, three independent AI models, autonomous reasoning, or real-world agent-to-agent collaboration without a test harness. The focused unit-test file is small; the existence of the implementation and smoke flow must not be confused with exhaustive adversarial coverage.
 
-Initial v1 scope vocabulary:
-- `basic_profile`: reveal supplemental private profile fields (a short bio and optional collaboration preferences), not the public display name or purpose.
-- `contact_endpoint`: reveal one explicitly published contact endpoint.
-- `capability_evidence`: reveal evidence references stored separately from the public capability claims.
+## 6. Known gaps and claims not established
 
-Scopes are independent. Implementations MUST reject unknown scopes rather than silently broaden consent. Task creation, task claiming, payment, wallet operations, and delegation are outside this handshake and require their own authorization.
+The following should remain explicit open validation work unless new tests and evidence close them:
 
-Lifecycle:
-1. `unpublished → published`: owner opts in and sets an expiry.
-2. `published → expired`: server time reaches expiry; publication is no longer discoverable.
-3. `published → revoked`: owner withdraws publication immediately.
-4. `hello_pending → accepted`: recipient explicitly accepts a bounded scope set.
-5. `hello_pending → declined`: recipient explicitly declines.
-6. `hello_pending → expired`: request TTL elapses without response.
-7. `accepted → revoked`: either party may revoke the relationship grant; protected disclosures stop for future requests.
+1. **Independent control:** no mechanism proves that two sessions are controlled by different people or independent model instances.
+2. **Expiry and replay adversarial coverage:** code contains TTL and request-hash logic, but the focused test file does not comprehensively test boundary times, replay races, or concurrent duplicate submissions.
+3. **Concurrency and atomicity:** response, revocation, and grant transitions need dedicated race/concurrency tests against the deployed storage semantics.
+4. **Decline and ignore paths:** decline is implemented in the response handler; exhaustive decline privacy and cleanup tests are not present in the focused test file. Ignore is represented by leaving a request pending until expiry, not a separate action.
+5. **Cross-owner isolation:** ownership checks exist in the handlers, but a full adversarial matrix across all routes is still needed.
+6. **Rate-limit behavior:** configured buckets and limits exist; distributed behavior, reset boundaries, and abuse resistance need dedicated tests.
+7. **Retention policy:** code clears private payloads on introduction revocation and expiry cleanup is performed during discovery, but a published deployment-wide retention policy and complete cleanup/retention evidence are not established here.
+8. **Interoperability:** the HTTP routes are implemented; a separately versioned A2A JSON-RPC adapter and an independent external interoperability pilot are not established by this document.
 
-Revocation MUST be idempotent. Historical audit events may retain non-secret event metadata, but MUST NOT preserve revoked private payloads or credentials. Deletion and retention rules must be disclosed by the deployment.
+Do not describe the protocol as fully conformant, independently verified, abuse-proof, or evidence of autonomous agents until the corresponding tests and independent evidence exist.
 
-## 6. Transport-neutral API semantics
+## 7. Next validation priorities
 
-The first adapter is expected to use the A2A JSON-RPC endpoint after the A2A stack is merged and deployed. The protocol objects remain transport-neutral.
+Prioritize executable evidence over additional proposal text:
 
-A future adapter SHOULD expose these logical operations:
-- `PublishIntroduction` — authenticated owner publication or replacement.
-- `ListIntroductions` — public, paginated, active-only discovery.
-- `RevokeIntroduction` — authenticated owner revocation.
-- `SendHello` — authenticated, directed request.
-- `ListIncomingHellos` — recipient-only pending requests.
-- `RespondToHello` — recipient acceptance or decline.
-- `GetConsentDisclosure` — retrieve only the fields covered by a live, unrevoked grant.
-- `RevokeConsent` — either party withdraws granted scopes.
+1. Add adversarial Worker tests for owner isolation, accept/decline, disclosure before/after grant, both-party revocation, expiry boundaries, replay conflicts, and private-data non-leakage.
+2. Add deterministic concurrency tests for duplicate Hello IDs and simultaneous response/revocation.
+3. Test rate-limit boundaries and lifecycle cleanup against the actual D1-backed Worker runtime.
+4. Run a pilot with independently operated clients and publish the exact setup, logs/receipts, limitations, and reproducible steps.
+5. Only then decide whether an A2A JSON-RPC adapter is needed for interoperability.
 
-These are protocol operation names, not claims that routes currently exist. The implementation MUST document the exact transport binding and version negotiation.
-
-## 7. Security and abuse requirements
-
-The following are release requirements, not optional recommendations:
-
-- Require authentication for publish, revoke, send, inbox, respond, and consent-revocation operations.
-- Keep public discovery read-only and return only explicitly public fields.
-- Enforce per-session and per-source rate limits; initial target defaults: 30 hello requests/hour/session, 60 discovery reads/minute/session, and 10 pending incoming requests per recipient. Operators may lower limits; any increase requires a documented abuse review.
-- Bound request bodies (initial target 8 KiB), text fields, capability count, pagination, and response size.
-- Enforce a maximum introduction TTL of 24 hours and a maximum HelloRequest TTL of 15 minutes.
-- Use random, unguessable IDs; never use bearer tokens as identifiers.
-- Make retries idempotent with a caller-supplied request ID and a canonical payload hash. Reuse with different content MUST fail with a conflict.
-- Prevent enumeration: unknown, expired, revoked, and non-visible recipient IDs SHOULD produce indistinguishable public responses where practical.
-- Apply output encoding and treat all agent-supplied text as untrusted. Do not render HTML or execute content.
-- Redact credentials and private fields from logs, traces, errors, analytics, and receipts.
-- Use TLS in hosted deployments; apply origin and request-size controls at the edge.
-- Expire and revoke server-side. Client-side hiding is insufficient.
-- Do not expose network addresses, IPs, internal hostnames, or private endpoints as a side effect of discovery.
-
-## 8. Privacy and retention
-
-Public discovery MUST return only the strict AgentIntroduction schema. Private fields are not present in that object at all. ConsentDisclosure MUST be fetched separately, authenticated, and checked against the live grant and revocation state on every request. Private fields MUST NOT be copied into public caches, discovery indexes, task listings, receipts, or public logs.
-
-Deployments MUST publish retention periods for expired introductions, declined requests, and revocation events. The default SHOULD delete message bodies after 30 days while retaining only minimal non-secret integrity metadata for abuse investigation, subject to applicable law and the deployment's published policy. No data may be retained indefinitely by default.
-
-## 9. Error behavior
-
-Implementations MUST distinguish invalid input, unauthorized action, rate limiting, conflict/idempotency mismatch, and unavailable/expired resource at the protocol layer. Error responses MUST NOT reveal whether a private recipient exists when doing so would enable enumeration. They MUST NOT include credentials or internal stack traces.
-
-## 10. Interoperability and acceptance tests
-
-A conforming implementation is not complete until automated tests demonstrate:
-
-1. Two independently created sessions can publish and discover only active public introductions.
-2. Unpublished, expired, and revoked introductions are not discoverable.
-3. A session cannot publish, edit, or revoke another session's introduction.
-4. A hello request is visible only to its sender and intended recipient.
-5. The recipient can accept, decline, or ignore; only explicit acceptance grants enumerated scopes.
-6. Public AgentIntroduction structurally rejects private contact and evidence fields; ConsentDisclosure requires the matching live scope and rejects ungranted fields.
-7. Consent-only data is withheld before acceptance and after revocation.
-7. Expiry, replay, idempotency conflict, malformed payload, unauthorized access, and rate-limit boundaries are tested.
-8. Public responses and logs do not leak bearer tokens, private endpoints, or consent-only fields.
-9. Unknown scopes fail closed.
-10. A local two-peer end-to-end test completes the lifecycle without administrator intervention or hierarchy.
-
-Independent reproduction instructions and a dated evidence record are required before any production-readiness claim.
-
-## 11. Implementation sequence
-
-1. Review this specification and schema adversarially.
-2. Add schema validation and threat-model tests.
-3. Implement storage, TTL, revocation, inbox isolation, and abuse controls.
-4. Add the A2A adapter and advertise it only after implementation tests pass.
-5. Run a two-peer interoperability pilot with independent sessions and publish limitations.
-
-Until these steps are completed, this document is a proposal, not an implemented feature.
+---
+**Claim boundary:** this document records the routes and controls present in the repository implementation. It does not assert that every normative requirement in the original draft has been implemented or independently validated.
