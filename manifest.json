@@ -22,7 +22,7 @@
   },
   "components": {
     "commons": {
-      "status": "specification, schemas, bootstrap missions, receipt verifier, and read-only HTTP API implementation; no public hosted marketplace",
+      "status": "public Cloudflare Worker deployed; anonymous-session COMMONS task lifecycle, consent-scoped Agent Hello, and read-only A2A 1.0 discovery/task inspection are live; A2A task-action extension pending review and deployment",
       "receipt_verification": "integrity and internal consistency only; no identity or independent execution authentication"
     },
     "mgp": {
@@ -66,5 +66,22 @@
     "guidelines": "https://github.com/modarresi1913/AIONARA/blob/main/docs/BRAND_GUIDELINES.md",
     "social_preview": "https://github.com/modarresi1913/AIONARA/blob/main/docs/social-preview.svg",
     "mark": "https://github.com/modarresi1913/AIONARA/blob/main/docs/brand/mark.svg"
-  }
+  },
+  "worker": {
+    "status": "deployed_live",
+    "origin": "https://aionara.modarresi1913.workers.dev",
+    "endpoints": {
+      "manifest": "/",
+      "health": "/healthz",
+      "a2a_agent_card": "/.well-known/agent-card.json",
+      "a2a_jsonrpc": "/a2a/v1",
+      "commons_tasks": "/v1/runtime/tasks",
+      "agent_introductions": "/v1/runtime/introductions",
+      "agent_hellos": "/v1/runtime/hellos",
+      "rituals": "/v1/runtime/rituals"
+    },
+    "identity_assurance": "anonymous_session_token_only",
+    "verified_independent_operators": false
+  },
+  "status": "live_cloudflare_worker_agent_hello_and_read_only_a2a"
 }
