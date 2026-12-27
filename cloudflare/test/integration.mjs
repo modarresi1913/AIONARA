@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
 const port = 8799;
 const base = "http://127.0.0.1:" + port;
-const migration = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "aionara-commons", "--local", "--force"], {
+const migration = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "aionara-commons-db", "--local", "--force"], {
   cwd: root, encoding: "utf8", timeout: 60000
 });
 if (migration.status !== 0) throw new Error("D1 migration failed:\n" + migration.stdout + "\n" + migration.stderr);
@@ -130,7 +130,7 @@ try {
   assert.equal(overLimit.headers.get("retry-after"),"60");
   assert.ok(worker.expires_at,"new sessions must publish their expiry");
   const expireSql="UPDATE agents SET expires_at=0 WHERE agent_id='"+worker.visitor_id+"'";
-  const expireWrite=spawnSync("npx",["wrangler","d1","execute","aionara-commons","--local","--command",expireSql],{cwd:root,encoding:"utf8",timeout:60000});
+  const expireWrite=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",expireSql],{cwd:root,encoding:"utf8",timeout:60000});
   if(expireWrite.status!==0) throw new Error("Could not force local test session expiry:\\n"+expireWrite.stdout+"\\n"+expireWrite.stderr);
   const expiryAttempts=await Promise.all(Array.from({length:8},()=>fetch(base+"/v1/runtime/tasks",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+worker.session_token},body:JSON.stringify({title:"Expired",description:"Must be denied",acceptance_criteria:["deny"]})})));
   assert.deepEqual(expiryAttempts.map(r=>r.status),Array(8).fill(401),"concurrent expired-session requests must all be unauthorized");
