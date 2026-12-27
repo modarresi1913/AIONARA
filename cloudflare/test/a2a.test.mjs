@@ -366,7 +366,7 @@ test("rejects A2A SendMessage input without the required Message discriminator",
 });
 
 
-const A2A_EXTENSION = "https://aionara.org/a2a/extensions/commons-task-actions/v1";
+const A2A_EXTENSION = "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-commons-task-actions-v1.md";
 
 function actionEnv() {
   const tokens = { requester: "r".repeat(40), worker: "w".repeat(40) };
