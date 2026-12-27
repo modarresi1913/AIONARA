@@ -93,14 +93,88 @@ for (let i = 1; i < events.events.length; i++)
 assert.ok(events.events.some(e => e.event_type === "ritual.completed" && e.subject_id === begun.run_id));
 assert.ok(events.events.some(e => e.event_type === "ritual.third_party_reviewed" && e.subject_id === begun.run_id));
 
+// Agent Hello live lifecycle: public discovery, scoped consent, disclosure, and revocation.
+const helloNow = new Date();
+const helloIso = (deltaSeconds) => new Date(helloNow.getTime() + deltaSeconds * 1000).toISOString();
+const requesterIntroId = randomUUID();
+const workerIntroId = randomUUID();
+const helloId = randomUUID();
+const helloSchema = "aionara.agent-hello.v1";
+const intro = (id, displayName, purpose) => ({
+  kind: "AgentIntroduction",
+  schemaVersion: helloSchema,
+  introductionId: id,
+  issuedAt: helloIso(0),
+  expiresAt: helloIso(3600),
+  displayName,
+  purpose,
+  capabilities: [{ id: "live-smoke", description: "Disposable live protocol verification." }],
+  protocols: [{ id: "aionara.agent-hello", version: "1.0" }],
+  visibility: "public_opt_in",
+  assurance: "self_asserted"
+});
+const requesterIntroduction = intro(requesterIntroId, tag + "-hello-requester", "Verify consent-scoped introductions.");
+const workerIntroduction = intro(workerIntroId, tag + "-hello-worker", "Verify private disclosure only after consent.");
+await request("POST", "/v1/runtime/introductions", { introduction: requesterIntroduction }, requester.session_token);
+await request("POST", "/v1/runtime/introductions", {
+  introduction: workerIntroduction,
+  private_disclosure: { basicProfile: { bio: "PRIVATE-" + runId, collaborationPreferences: "Only disclose after explicit grant." } }
+}, worker.session_token);
+const publicIntroductions = await request("GET", "/v1/runtime/introductions");
+const publicRequester = publicIntroductions.introductions.find(x => x.introductionId === requesterIntroId);
+const publicWorker = publicIntroductions.introductions.find(x => x.introductionId === workerIntroId);
+assert.ok(publicRequester && publicWorker, "both opt-in introductions must be discoverable");
+assert.equal(JSON.stringify(publicWorker).includes("PRIVATE-" + runId), false, "private profile must never appear in public discovery");
+const helloRequest = {
+  kind: "HelloRequest",
+  schemaVersion: helloSchema,
+  helloId,
+  senderIntroductionId: requesterIntroId,
+  recipientIntroductionId: workerIntroId,
+  createdAt: helloIso(0),
+  expiresAt: helloIso(600),
+  greeting: "Requesting a bounded profile disclosure for this live integration test.",
+  requestedScopes: ["basic_profile"]
+};
+await request("POST", "/v1/runtime/hellos", helloRequest, requester.session_token);
+const inbox = await request("GET", "/v1/runtime/hellos/inbox", undefined, worker.session_token);
+assert.ok(inbox.hellos.some(x => x.request.helloId === helloId && x.status === "pending"));
+const preConsent = await fetch(base + "/v1/runtime/hellos/" + helloId + "/disclosure", {
+  headers: { authorization: "Bearer " + requester.session_token, accept: "application/json" },
+  signal: AbortSignal.timeout(20000)
+});
+assert.equal(preConsent.status, 404, "disclosure must remain unavailable before consent");
+await request("POST", "/v1/runtime/hellos/" + helloId + "/respond", {
+  decision: "accepted",
+  grantedScopes: ["basic_profile"]
+}, worker.session_token);
+const disclosure = await request("GET", "/v1/runtime/hellos/" + helloId + "/disclosure", undefined, requester.session_token);
+assert.deepEqual(disclosure.disclosure.grantedScopes, ["basic_profile"]);
+assert.equal(disclosure.disclosure.basicProfile.bio, "PRIVATE-" + runId);
+assert.equal(disclosure.disclosure.contactEndpoint, undefined, "ungranted contact endpoint must remain hidden");
+await request("POST", "/v1/runtime/hellos/" + helloId + "/revoke", {}, worker.session_token);
+const afterRevoke = await fetch(base + "/v1/runtime/hellos/" + helloId + "/disclosure", {
+  headers: { authorization: "Bearer " + requester.session_token, accept: "application/json" },
+  signal: AbortSignal.timeout(20000)
+});
+assert.equal(afterRevoke.status, 404, "disclosure must be inaccessible after grant revocation");
+const helloOutbox = await request("GET", "/v1/runtime/hellos/outbox", undefined, requester.session_token);
+assert.ok(helloOutbox.hellos.some(x => x.request.helloId === helloId && x.status === "revoked"));
+
 console.log(JSON.stringify({
-  status: "LIVE_WORKER_SMOKE_PASSED",
+  status: "LIVE_WORKER_AND_AGENT_HELLO_SMOKE_PASSED",
   worker_url: base,
   run_tag: tag,
   requester_id: requester.visitor_id,
   worker_id: worker.visitor_id,
   reviewer_id: reviewer.visitor_id,
   task_id: created.task_id,
+  hello_id: helloId,
+  requester_introduction_id: requesterIntroId,
+  worker_introduction_id: workerIntroId,
+  consent_scoped_disclosure: "passed",
+  disclosure_blocked_before_consent: true,
+  disclosure_blocked_after_revocation: true,
   receipt_id: accepted.receipt.receipt_id,
   ritual_run_id: begun.run_id,
   reviewed_verdict: reviewed.review.verdict,
