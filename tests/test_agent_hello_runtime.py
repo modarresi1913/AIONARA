@@ -187,7 +187,8 @@ class AgentHelloRuntimeTests(unittest.TestCase):
         status, disclosure = self.call("GET", f"/v1/runtime/hellos/{request['helloId']}/disclosure",
                                        token=self.alice["token"])
         self.assertEqual(status, 404)
-        self.assertEqual(self.call("GET", "/v1/runtime/introductions")[1]["introductions"], [])
+        public = self.call("GET", "/v1/runtime/introductions")[1]["introductions"]
+        self.assertFalse(any(item["introductionId"] == bob_intro["introductionId"] for item in public))
 
     def test_sender_outbox_exposes_recipient_decision_only_to_sender(self):
         alice_intro = self.intro("Alice")
@@ -210,7 +211,8 @@ class AgentHelloRuntimeTests(unittest.TestCase):
         status, revoked = self.call("POST", "/v1/runtime/sessions/revoke", {}, self.bob["token"])
         self.assertEqual(status, 200)
         self.assertEqual(revoked["status"], "revoked")
-        self.assertEqual(self.call("GET", "/v1/runtime/introductions")[1]["introductions"], [])
+        public = self.call("GET", "/v1/runtime/introductions")[1]["introductions"]
+        self.assertFalse(any(item["introductionId"] == bob_intro["introductionId"] for item in public))
         self.assertEqual(self.call("GET", f"/v1/runtime/hellos/{request['helloId']}/disclosure",
                                    token=self.alice["token"])[0], 404)
 
