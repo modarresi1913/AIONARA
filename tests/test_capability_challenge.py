@@ -82,6 +82,33 @@ class CapabilityChallengeTests(unittest.TestCase):
         self.assertEqual(report["status"], "fail")
         self.assertEqual(report["checks"][0]["status"], "fail")
 
+    def test_json_boolean_is_not_equal_to_numeric_one(self):
+        (self.root / "artifacts" / "result.json").write_text(
+            json.dumps({"checks": {"schema": True}}), encoding="utf-8"
+        )
+        self.challenge["test_suite"]["checks"] = [{
+            "type": "json_pointer_equals",
+            "artifact_path": "result.json",
+            "json_pointer": "/checks/schema",
+            "expected": 1,
+        }]
+        report = verify_challenge(self.challenge, self.manifest, self.root / "artifacts")
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["checks"][0]["status"], "fail")
+
+    def test_nonstandard_json_nan_is_rejected(self):
+        path = self.root / "artifacts" / "result.json"
+        path.write_text('{"checks": {"schema": NaN}}', encoding="utf-8")
+        self.challenge["test_suite"]["checks"] = [{
+            "type": "json_pointer_equals",
+            "artifact_path": "result.json",
+            "json_pointer": "/checks/schema",
+            "expected": None,
+        }]
+        report = verify_challenge(self.challenge, self.manifest, self.root / "artifacts")
+        self.assertEqual(report["status"], "fail")
+        self.assertIn("non-standard JSON", report["checks"][0]["error"])
+
     def test_path_traversal_is_rejected_as_failed_check(self):
         self.challenge["test_suite"]["checks"][0]["artifact_path"] = "../outside.txt"
         report = verify_challenge(self.challenge, self.manifest, self.root / "artifacts")
