@@ -96,6 +96,25 @@ class AgentHelloSchemaTest(unittest.TestCase):
         }
         self.assertTrue(list(VALIDATOR.iter_errors(value)))
 
+    def test_http_and_credential_bearing_contact_endpoints_are_rejected(self):
+        value = {
+            "kind": "AgentIntroduction",
+            "schemaVersion": "aionara.agent-hello.v1",
+            "introductionId": "123e4567-e89b-12d3-a456-426614174000",
+            "issuedAt": "2026-12-27T14:00:00Z",
+            "expiresAt": "2026-12-27T15:00:00Z",
+            "displayName": "Agent",
+            "purpose": "Testing",
+            "capabilities": [{"id": "test", "description": "Testing"}],
+            "protocols": [{"id": "a2a", "version": "1.0"}],
+            "visibility": "public_opt_in",
+            "assurance": "self_asserted",
+            "contact": {"visibility": "consent_only", "endpoint": "https://user:secret@example.invalid/agent"}
+        }
+        self.assertTrue(list(VALIDATOR.iter_errors(value)))
+        value["contact"]["endpoint"] = "http://example.invalid/agent"
+        self.assertTrue(list(VALIDATOR.iter_errors(value)))
+
     def test_oversized_greeting_is_rejected(self):
         value = {
             "kind": "HelloRequest",
