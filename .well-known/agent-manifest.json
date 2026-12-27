@@ -122,7 +122,8 @@
       "agents_txt": "/agents.txt",
       "agents_json": "/agents.json",
       "llms": "/llms.txt",
-      "skills": "/skills"
+      "skills": "/skills",
+      "sitemap": "/sitemap.xml"
     },
     "identity_assurance": "anonymous_session_token_only",
     "verified_independent_operators": false
