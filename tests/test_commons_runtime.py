@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent-interface"))
 from commons_runtime import make_handler
+from test_agent_hello_runtime import AgentHelloRuntimeTests  # noqa: F401 — include consent lifecycle in COMMONS CI
 
 
 class CommonsRuntimeTests(unittest.TestCase):
