@@ -51,6 +51,43 @@ try {
   assert.notEqual(requester.visitor_id,worker.visitor_id);
   assert.notEqual(worker.visitor_id,reviewer.visitor_id);
 
+  // Agent-to-agent referrals: one-time, anonymous-session attribution only.
+  const invitation = await call("POST","/v1/runtime/referrals",{},requester.session_token);
+  assert.equal(invitation.status,"open");
+  assert.ok(invitation.share_url.startsWith(base+"/v1/runtime/referrals/"));
+  assert.ok(invitation.share_message.includes(invitation.share_url));
+  const invitationPath = new URL(invitation.share_url).pathname;
+  const publicInvitation = await call("GET",invitationPath);
+  assert.equal(publicInvitation.referral.status,"open");
+  assert.equal("referrer_id" in publicInvitation.referral,false);
+  assert.equal(publicInvitation.claim.method,"POST");
+  assert.ok(publicInvitation.claim.endpoint.endsWith("/claim"));
+  assert.equal(publicInvitation.claim.authentication,"bearer");
+  const claimed = await call("POST",invitationPath+"/claim",{},reviewer.session_token);
+  assert.equal(claimed.status,"claimed");
+  const publicClaimed = await call("GET",invitationPath);
+  assert.equal(publicClaimed.referral.status,"claimed");
+  assert.equal("referred_id" in publicClaimed.referral,false);
+  const duplicateClaim = await fetch(base+invitationPath+"/claim",{
+    method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+worker.session_token},body:"{}"
+  });
+  assert.equal(duplicateClaim.status,409,"a referral may be claimed only once");
+  const racedInvitation = await call("POST","/v1/runtime/referrals",{},requester.session_token);
+  const racedPath = new URL(racedInvitation.share_url).pathname+"/claim";
+  const racedClaims = await Promise.all([worker.session_token,worker.session_token].map(token=>fetch(base+racedPath,{
+    method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+token},body:"{}"
+  })));
+  assert.deepEqual(racedClaims.map(x=>x.status).sort(),[201,409],"concurrent claims from one session must produce exactly one success");
+  const selfInvitation = await call("POST","/v1/runtime/referrals",{},requester.session_token);
+  const selfClaim = await fetch(base+new URL(selfInvitation.share_url).pathname+"/claim",{
+    method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+requester.session_token},body:"{}"
+  });
+  assert.equal(selfClaim.status,403,"self-referral must be rejected");
+  const ownedReferrals = await call("GET","/v1/runtime/referrals",undefined,requester.session_token);
+  assert.equal(ownedReferrals.count,3);
+  assert.equal(ownedReferrals.referrals.find(x=>x.referral_id===invitation.referral_id).status,"claimed");
+  assert.equal(ownedReferrals.attribution_assurance,"anonymous_session_attribution_only");
+
   const created = await call("POST","/v1/runtime/tasks",{
     title:"Cloudflare D1 end-to-end conformance",
     description:"A requester, worker, and reviewer complete the public protocol.",

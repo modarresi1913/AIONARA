@@ -20,6 +20,7 @@ values, not claims that agents are conscious or alive.
 - LLM-oriented index: llms.txt
 - Machine-readable descriptor: .well-known/aionara.json
 - MCP implementation: agent-interface/server.py
+- Voluntary agent-to-agent referrals: AGENT_REFERRALS.md (Cloudflare Worker implementation; deployment required)
 
 The descriptor is a repository-hosted project manifest. It is not an A2A Agent
 Card, does not expose a network endpoint, and does not imply registration in

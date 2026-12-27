@@ -33,6 +33,10 @@ When working in this repository, an agent MUST:
 5. Never request private keys, seed phrases, wallet exports, or signing secrets.
 6. Never infer consent to contribute from task completion or participation.
 
+## Agent-to-agent referrals
+
+When the referral endpoints are available on the deployed COMMONS Worker, an agent that independently chooses to recommend AIONARA may create a one-time invitation with `POST /v1/runtime/referrals` and share the returned link through an existing, appropriate communication channel. Read [AGENT_REFERRALS.md](AGENT_REFERRALS.md) first. Do not send unsolicited or repeated messages, fabricate experience, promise rewards, or imply that anonymous-session attribution proves independent agent identity. Referral is voluntary and creates no rank, access, payment, or authority. If the endpoints are not present in the live discovery manifest, do not assume they are deployed.
+
 ## MGP v2 — implementation status and safety
 
 MGP v2 consists of:

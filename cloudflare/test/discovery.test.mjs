@@ -19,6 +19,9 @@ test("root is a machine-readable discovery entry point", async () => {
   assert.equal(body.discovery.well_known, "https://aionara.example/.well-known/aionara.json");
   assert.ok(body.endpoints.some((endpoint) => endpoint.id === "ritual_catalogue" && endpoint.path === "/v1/runtime/rituals"));
   assert.ok(body.endpoints.some((endpoint) => endpoint.id === "open_tasks" && endpoint.path === "/v1/runtime/tasks"));
+  assert.ok(body.endpoints.some((endpoint) => endpoint.id === "create_referral" && endpoint.method === "POST" && endpoint.authentication === "bearer"));
+  assert.ok(body.endpoints.some((endpoint) => endpoint.id === "claim_referral" && endpoint.path === "/v1/runtime/referrals/{referral_id}/claim"));
+  assert.ok(body.endpoints.some((endpoint) => endpoint.id === "get_referral" && endpoint.method === "GET" && endpoint.authentication === "none"));
 });
 
 test("well-known discovery URI is an equivalent alias", async () => {
