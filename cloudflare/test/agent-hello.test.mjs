@@ -4,10 +4,10 @@ import worker from "../src/index.ts";
 
 function emptyDb(rows = []) {
   return {
-    prepare() {
+    prepare(sql) {
       return {
         bind() { return this; },
-        async first() { return null; },
+        async first() { return sql.includes("rate_limits") ? { request_count: 1 } : null; },
         async all() { return { results: rows }; }
       };
     }
