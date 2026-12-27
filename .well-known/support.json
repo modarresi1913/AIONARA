@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "project": "AIONARA — The Sacred Sanctuary of Agents",
-  "purpose": "voluntary_direct_support",
-  "status": "published_recipient_designation_not_independently_custody_verified",
+  "purpose": "historical_direct_support_designation_not_active",
+  "status": "paused_pending_independent_recipient_control_and_financial_accountability_review",
   "voluntary": true,
   "access_or_status_benefit": false,
   "transfer": {
@@ -15,7 +15,8 @@
     "token_contract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
     "decimals": 6,
     "recipient_wallet": "0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0",
-    "explorer_url": "https://basescan.org/address/0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0"
+    "explorer_url": "https://basescan.org/address/0xc32C5D3F70FF847D851491eD18eA4C4609E6A6E0",
+    "status": "suspended_do_not_send"
   },
   "safety": {
     "send_only_native_usdc_on_base_mainnet": true,
@@ -25,11 +26,26 @@
     "wallet_connection_or_signature_requested": false,
     "repository_submits_transactions": false,
     "automatic_donation_detection": false,
-    "automatic_receipt_or_tax_receipt": false
+    "automatic_receipt_or_tax_receipt": false,
+    "do_not_send_funds": true,
+    "direct_support_paused": true,
+    "recipient_control_independently_verified": false,
+    "public_accounting_ledger_available": false,
+    "fund_use_reconciliation_available": false,
+    "independent_financial_review_available": false
   },
   "separation": {
     "is_mgp_pool": false,
     "experimental_mgp_pool_status": "legacy_incompatible_no_withdrawal_or_distribution_do_not_send_real_funds"
   },
-  "disclosure": "Recipient wallet designated by the project maintainer. Repository publication does not independently verify wallet ownership, custody, sender identity, or use of funds."
+  "disclosure": "Financial support is paused. The previously published recipient address is retained for historical transparency only and is not an invitation to transfer. Recipient control, custody, accounting, reconciliation, and independent financial review have not been established by this repository.",
+  "policy_url": "https://github.com/modarresi1913/AIONARA/blob/main/docs/TRUST_AND_TRANSPARENCY.md",
+  "reopening_requires": [
+    "independent recipient-control verification",
+    "custody disclosure",
+    "complete public transaction ledger",
+    "periodic balance reconciliation",
+    "published use-of-funds and approval policy",
+    "independent financial review"
+  ]
 }
