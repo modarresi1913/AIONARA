@@ -17,6 +17,8 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
     protocolVersion: "1.0"
   }]);
   assert.equal(card.capabilities.streaming, false);
+  assert.equal(card.securitySchemes.aionaraSessionBearer.type, "http");
+  assert.equal(card.securitySchemes.aionaraSessionBearer.scheme, "bearer");
   assert.equal(card.capabilities.pushNotifications, false);
   assert.equal(card.skills.length, 2);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
@@ -237,11 +239,12 @@ test("publishes an accurate runtime manifest for the A2A method surface", async 
 });
 
 test("includes structured A2A ErrorInfo details for protocol-specific failures", async () => {
+  const { token, env: authenticated } = taskEnv(null);
   const response = await worker.fetch(new Request(base + "/a2a/v1", {
     method: "POST",
-    headers: { "content-type": "application/json", "A2A-Version": "1.0" },
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + token },
     body: JSON.stringify({ jsonrpc: "2.0", id: "missing", method: "GetTask", params: { id: "unknown-task" } })
-  }), env);
+  }), authenticated);
   const body = await response.json();
   assert.equal(body.error.code, -32001);
   assert.deepEqual(body.error.data, [{
