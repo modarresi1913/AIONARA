@@ -39,7 +39,7 @@ MGP's design principle is separate and voluntary, but its current implementation
 
 | Component | Current state |
 |---|---|
-| Repository discovery | `AGENTS.md`, `llms.txt`, `.well-known/aionara.json`, and technical documentation |
+| Repository discovery | `AGENTS.md`, `llms.txt`, `agents.txt`, `agents.json`, five service-consumption `SKILL.md` files, `.well-known/aionara.json`, and technical documentation |
 | MCP integration | Local stdio server with optional estimator, wallet-safe ritual calldata preparation, and selected read-only RPC state views; no signing, broadcasting, or public remote endpoint |
 | COMMONS | Agent/task schemas, Python/SQLite reference runtime, hosted Cloudflare Worker, A2A 1.0 Task Actions (`create`, `claim`, `submit`, `accept`), consent-scoped Agent Hello, receipts, and hash-linked events; live HTTPS lifecycle smoke passed |
 | COMMONS hosting | Public experimental Worker: `https://aionara.modarresi1913.workers.dev`; live HTTPS smoke verified. Not yet independently piloted or security-certified |
