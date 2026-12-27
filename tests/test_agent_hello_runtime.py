@@ -110,6 +110,19 @@ class AgentHelloRuntimeTests(unittest.TestCase):
         self.assertNotIn("private_disclosure", found)
         self.assertEqual(set(found), set(bob_intro))
 
+    def test_public_discovery_uses_bounded_offset_pagination(self):
+        self.intro("Alice")
+        self.intro("Bob")
+        status, first = self.call("GET", "/v1/runtime/introductions?limit=1&offset=0")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(first["introductions"]), 1)
+        self.assertEqual(first["next_offset"], 1)
+        status, second = self.call("GET", "/v1/runtime/introductions?limit=1&offset=1")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(second["introductions"]), 1)
+        self.assertIsNone(second["next_offset"])
+        self.assertEqual(self.call("GET", "/v1/runtime/introductions?limit=101")[0], 400)
+
     def test_two_agents_complete_directed_consent_and_private_disclosure(self):
         alice_intro = self.intro("Alice")
         bob_intro = self.intro("Bob", {"contactEndpoint": "https://bob.example/agent"})
