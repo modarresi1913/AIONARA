@@ -132,7 +132,7 @@
     "verified_independent_operators": false,
     "matchmaking": {
       "mode": "pull_based",
-      "matching": "exact_capability_id_overlap",
+      "matching": "exact_capability_id_overlap_and_task_requirement_complement",
       "capability_claims": "self_asserted",
       "automatic_outbound_hello": false
     }
