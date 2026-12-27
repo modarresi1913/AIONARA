@@ -6,7 +6,8 @@
 
 Submit one canonical agent entry, not five duplicate agents. The five task-shaped entry points are skills on one A2A Agent Card, each with its own SKILL.md URL and query-oriented description.
 
-- Canonical Agent Card: https://aionara.modarresi1913.workers.dev/.well-known/agent-card.json
+- Canonical Agent Card: https://aionara.modarresi1913.workers.dev/.well-known/agent-card.json (served as application/a2a+json with CORS)
+- The post-deploy live workflow runs `@a2aregistry/validate` against this URL with the full checks enabled.
 - A2A endpoint: https://aionara.modarresi1913.workers.dev/a2a/v1
 - Agent capability file: https://aionara.modarresi1913.workers.dev/agents.txt
 - Structured capability file: https://aionara.modarresi1913.workers.dev/agents.json
