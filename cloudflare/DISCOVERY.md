@@ -41,7 +41,7 @@ The source branch adds a public Agent Card at `/.well-known/agent-card.json` and
 - Clients must send `A2A-Version: 1.0`; requests without the header are treated as legacy 0.3 and rejected with the version-not-supported error.
 - The server validates the A2A Message discriminator (`kind: message`), required message identifier and role, text-only parts, optional context identifier, task references, and supported input/output modes.
 - Streaming, push notifications, authenticated extended cards, A2A task creation, and mutations through A2A are not implemented. Create/claim/submit/accept and ritual transitions continue to use the documented authenticated COMMONS HTTP routes.
-- The Agent Card advertises the two discovery/participation skills; its bearer scheme is used only for the task-query methods, not for public Agent Card discovery or direct read-only `SendMessage`.
+- The Agent Card advertises two public discovery/participation skills and a separate `commons-task-inspection` skill with a skill-level Bearer security requirement. The Bearer scheme is used for task-query methods, not for public Agent Card discovery or direct read-only `SendMessage`.
 - The A2A card and endpoint changes remain source-branch functionality until merged and deployed; do not treat a branch build as production availability.
 
 This is a deliberately narrow A2A 1.0 JSON-RPC surface, not a claim that every optional capability is enabled. Clients can use direct `SendMessage` responses and the defined task-query semantics; disabled optional capabilities return their protocol-specific errors. Request and response Message objects include the required `kind: message` discriminator.
