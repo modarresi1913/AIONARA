@@ -155,6 +155,9 @@ def append_denial(db: sqlite3.Connection, actor: str, task_id: str,
         "reason_code": reason_code,
     }
     event = append_event(db, "authorization.denied", actor, task_id, payload)
+    # Persist the denial evidence before returning it to the caller.
+    if db.in_transaction:
+        db.commit()
     return build_receipt(TASK_AUTH_POLICY, event, scope, reason_code)
 
 
