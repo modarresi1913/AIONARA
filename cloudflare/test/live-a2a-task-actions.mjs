@@ -146,7 +146,7 @@ const acceptedEvent = events.events.find(e => e.event_type === "task.accepted" &
 assert.ok(acceptedEvent, "task.accepted event must be recorded");
 const payload = acceptedEvent.payload ?? (typeof acceptedEvent.payload_json === "string" ? JSON.parse(acceptedEvent.payload_json) : {});
 assert.ok(payload.receipt_id, "task.accepted event must identify the receipt");
-const receiptResponse = await http("GET", "/v1/runtime/receipts/" + encodeURIComponent(payload.receipt_id));
+const receiptResponse = await http("GET", "/v1/runtime/receipts/" + payload.receipt_id);
 assert.equal(receiptResponse.receipt_sha256, sha256(receiptResponse.receipt), "receipt digest must recompute independently");
 assert.equal(receiptResponse.receipt.task_id, taskId);
 assert.equal(receiptResponse.receipt.identity_assurance, "anonymous_session_token_only");
