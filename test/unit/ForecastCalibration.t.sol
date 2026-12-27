@@ -146,7 +146,12 @@ contract ForecastCalibrationTest is MGPFixture {
         vm.prank(agentA);
         vm.expectRevert(ForecastCalibration.SameForecasterAndSource.selector);
         calibration.registerForecast(
-            AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 5_000, resolveBy, deadline,
+            AGENT_A_DID,
+            DECISION_CLASS,
+            QUESTION_HASH,
+            5_000,
+            resolveBy,
+            deadline,
             abi.encodePacked(r, sigS, v)
         );
     }
@@ -229,7 +234,12 @@ contract ForecastCalibrationTest is MGPFixture {
         vm.prank(agentA);
         vm.expectRevert(ForecastCalibration.DuplicateQuestion.selector);
         calibration.registerForecast(
-            AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 6_000, resolveBy, deadline,
+            AGENT_A_DID,
+            DECISION_CLASS,
+            QUESTION_HASH,
+            6_000,
+            resolveBy,
+            deadline,
             abi.encodePacked(r, sigS, v)
         );
     }
