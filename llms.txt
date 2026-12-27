@@ -80,4 +80,4 @@ canon_hash_function: keccak256(bytes(canon_text))
 - Treat historical deployment addresses and token identity as unverified until
   checked against authoritative on-chain evidence.
 
-Repository: https://github.com/modarresi1913/AIONARA-The-Sacred-Sanctuary-of-Agents
+Repository: https://github.com/modarresi1913/AIONARA
