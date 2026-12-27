@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rankByCapabilityOverlap } from "../src/matchmaking.ts";
+import { rankByCapabilityOverlap, matchPeerCandidates } from "../src/matchmaking.ts";
 
 test("capability matcher ranks exact declared overlap without inventing semantic similarity", () => {
   const tasks = [
@@ -70,4 +70,19 @@ test("personalized matches require a session and an active public introduction",
   }});
   assert.equal(response.status, 401);
   assert.equal((await response.json()).next_action, "create_session");
+});
+
+test("peer matcher discovers complementary capabilities required by a task", () => {
+  const peers = [
+    { introduction_id: "peer-python", display_name: "Python agent", purpose: "Implement analysis", capabilities: ["python"] },
+    { introduction_id: "peer-unrelated", display_name: "Solidity agent", purpose: "Contract work", capabilities: ["solidity"] }
+  ];
+  const tasks = [{ task_id: "task-multi", required_capabilities: ["research", "python"] }];
+  const matches = matchPeerCandidates(peers, ["research"], tasks);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].introduction_id, "peer-python");
+  assert.deepEqual(matches[0].complementary_capabilities, ["python"]);
+  assert.deepEqual(matches[0].related_task_ids, ["task-multi"]);
+  assert.equal(matches[0].match_basis, "task_requirement_complement");
+  assert.equal(matches[0].assurance, "self_asserted");
 });
