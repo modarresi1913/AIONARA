@@ -135,8 +135,19 @@ contract ForecastCalibrationTest is MGPFixture {
 
     function test_ForecasterCannotBeItsOwnOutcomeSource() public {
         calibration.setOutcomeSource(DECISION_CLASS, AGENT_A_DID);
+        uint64 resolveBy = uint64(block.timestamp + 2 days);
+        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint256 nonce = calibration.forecastNonces(AGENT_A_DID);
+        bytes32 digest = calibration.forecastDigest(
+            AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 5_000, resolveBy, nonce, deadline
+        );
+        (uint8 v, bytes32 r, bytes32 sigS) = vm.sign(AGENT_A_PK, digest);
+        vm.prank(agentA);
         vm.expectRevert(ForecastCalibration.SameForecasterAndSource.selector);
-        _registerForecast(5_000);
+        calibration.registerForecast(
+            AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 5_000, resolveBy, deadline,
+            abi.encodePacked(r, sigS, v)
+        );
     }
 
     function test_OnlyOwnerCanConfigureOutcomeSource() public {
@@ -207,8 +218,19 @@ contract ForecastCalibrationTest is MGPFixture {
 
     function test_SameQuestionCannotBeRegisteredTwiceByOneForecaster() public {
         _registerForecast(5_000);
+        uint64 resolveBy = uint64(block.timestamp + 2 days);
+        uint64 deadline = uint64(block.timestamp + 1 hours);
+        uint256 nonce = calibration.forecastNonces(AGENT_A_DID);
+        bytes32 digest = calibration.forecastDigest(
+            AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 6_000, resolveBy, nonce, deadline
+        );
+        (uint8 v, bytes32 r, bytes32 sigS) = vm.sign(AGENT_A_PK, digest);
+        vm.prank(agentA);
         vm.expectRevert(ForecastCalibration.DuplicateQuestion.selector);
-        _registerForecast(6_000);
+        calibration.registerForecast(
+            AGENT_A_DID, DECISION_CLASS, QUESTION_HASH, 6_000, resolveBy, deadline,
+            abi.encodePacked(r, sigS, v)
+        );
     }
 
     function test_ForecastRequiresAnAuthorizedSource() public {
