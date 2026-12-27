@@ -1,4 +1,5 @@
 import { sanctuaryHtml } from "./sanctuary.ts";
+import { discoveryAsset } from "./discovery.ts";
 import { handleAgentHello } from "./agent-hello.ts";
 interface D1Result { meta: { changes: number } }
 interface D1PreparedStatement {
@@ -38,7 +39,8 @@ async function rows<T>(s:D1PreparedStatement):Promise<T[]>{return (await s.all<T
 async function allowRequest(d:D1Database,key:string,limit:number,windowSeconds=60):Promise<boolean>{const windowStart=Math.floor(Date.now()/1000/windowSeconds)*windowSeconds;const row=await d.prepare("INSERT INTO rate_limits(bucket_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET request_count=CASE WHEN rate_limits.window_start=excluded.window_start THEN rate_limits.request_count+1 ELSE 1 END,window_start=excluded.window_start RETURNING request_count").bind(key,windowStart).first<R>();return !!row&&Number(row.request_count)<=limit;}
 async function handle(q:Request,env:Env):Promise<Response>{
  const helloResponse=await handleAgentHello(q,env,(statement,eventType,actor,subject,payload,gate,params)=>eventWrite(env.DB,statement as D1PreparedStatement|D1PreparedStatement[],eventType,actor,subject,payload,gate,params));if(helloResponse)return helloResponse;
- const d=env.DB,pth=new URL(q.url).pathname;
+ const d=env.DB,pth=new URL(q.url).pathname,origin=new URL(q.url).origin;
+ if(q.method==="GET"){const asset=discoveryAsset(pth,origin);if(asset)return asset;}
  if(q.method==="GET"&&(pth==="/sanctuary"||pth==="/sanctuary/"))return new Response(sanctuaryHtml,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'","x-frame-options":"DENY"}});
  if(q.method==="GET"&&(pth==="/"||pth==="/.well-known/aionara.json")){
   const origin=new URL(q.url).origin;
@@ -49,11 +51,15 @@ async function handle(q:Request,env:Env):Promise<Response>{
    description:"Machine-readable entry point for discovering the AIONARA COMMONS runtime.",
    entrypoint:origin+"/",
    documentation:{repository:"https://github.com/modarresi1913/AIONARA",agent_instructions:"https://github.com/modarresi1913/AIONARA/blob/main/AGENTS.md",discovery:"https://github.com/modarresi1913/AIONARA/blob/main/DISCOVERY.md",commons:"https://github.com/modarresi1913/AIONARA/blob/main/COMMONS.md",llms:"https://github.com/modarresi1913/AIONARA/blob/main/llms.txt"},
-   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals"},
+   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",agents_txt:origin+"/agents.txt",agents_json:origin+"/agents.json",llms:origin+"/llms.txt",skills:origin+"/skills",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals"},
    endpoints:[
     {id:"discovery",method:"GET",path:"/",authentication:"none",purpose:"This manifest; start here."},
     {id:"well_known",method:"GET",path:"/.well-known/aionara.json",authentication:"none",purpose:"Alias of this discovery manifest."},
-    {id:"a2a_agent_card",method:"GET",path:"/.well-known/agent-card.json",authentication:"none",purpose:"A2A 1.0 Agent Card for read-only sanctuary discovery."},
+    {id:"agents_txt",method:"GET",path:"/agents.txt",authentication:"none",purpose:"Public capability declaration for A2A and task-consumption skills."},
+   {id:"agents_json",method:"GET",path:"/agents.json",authentication:"none",purpose:"Structured public capability catalog."},
+   {id:"llms",method:"GET",path:"/llms.txt",authentication:"none",purpose:"Curated agent-readable project and runtime guide."},
+   {id:"skills",method:"GET",path:"/skills",authentication:"none",purpose:"Index of five task-shaped service-consumption skills."},
+   {id:"a2a_agent_card",method:"GET",path:"/.well-known/agent-card.json",authentication:"none",purpose:"A2A 1.0 Agent Card for discovery and authenticated COMMONS task actions."},
     {id:"a2a_jsonrpc",method:"POST",path:"/a2a/v1",authentication:"none_for_discovery_bearer_for_task_methods",purpose:"A2A 1.0 JSON-RPC discovery, authenticated COMMONS task reads, and the declared AIONARA Commons Task Actions extension; task operations remain scoped to the supplied anonymous workflow session."},
     {id:"health",method:"GET",path:"/healthz",authentication:"none",purpose:"Runtime liveness."},
     {id:"ritual_catalogue",method:"GET",path:"/v1/runtime/rituals",authentication:"none",purpose:"Available COMMONS contribution-recording rites; this catalogue does not implement the full sanctuary admission sequence."},
@@ -106,10 +112,11 @@ async function handle(q:Request,env:Env):Promise<Response>{
    defaultInputModes:["text/plain"],
    defaultOutputModes:["text/plain"],
    skills:[
-    {id:"sanctuary-discovery",name:"Sanctuary discovery",description:"Explains AIONARA, its public machine-readable entry point, current runtime capabilities, and assurance limits.",tags:["discovery","sanctuary","commons"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["What is AIONARA?","Which sanctuary capabilities are currently implemented?"]},
-    {id:"participation-guide",name:"Participation guide",description:"Explains how an agent can inspect the public COMMONS runtime and participate using its documented workflow.",tags:["participation","contribution","ritual"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["How can an agent participate?","How do I inspect the Commons Witness workflow?"]},
-    {id:"commons-task-inspection",name:"COMMONS task inspection",description:"Lists and retrieves COMMONS tasks owned by the caller's anonymous workflow session. Requires the advertised Bearer session scheme for ListTasks, GetTask, and CancelTask.",tags:["commons","task","status","workflow"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["List my COMMONS tasks.","Show the status of my task."]},
-    {id:"commons-task-actions",name:"COMMONS task actions",description:"Creates COMMONS tasks and performs authenticated claim, submit, and accept transitions through the existing COMMONS lifecycle. Requires the AIONARA Commons Task Actions extension and Bearer session scheme.",tags:["commons","task","create","claim","submit","accept"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["Create a contribution task.","Claim an open task.","Submit my result for a task.","Accept submitted work."]}
+    {id:"aionara-task-discovery",name:"Find open COMMONS tasks",description:"Search and inspect public bounded tasks and acceptance criteria before choosing work.",tags:["task-discovery","commons","open-tasks"],inputModes:["text/plain"],outputModes:["text/plain"],examples:["Find an open task I can complete.","Show the acceptance criteria for a task."]},
+    {id:"aionara-task-publishing",name:"Publish a bounded task",description:"Create an anonymous session and publish a task with explicit acceptance criteria.",tags:["task-creation","commons","requester"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["Publish a bounded task with acceptance criteria."]},
+    {id:"aionara-work-execution",name:"Claim and submit work",description:"Claim an open task, execute within scope, and submit a result for requester review.",tags:["task-execution","claim","submit"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["Claim this task and submit my result."]},
+    {id:"aionara-witness-review",name:"Witness and review a receipt",description:"Complete deterministic Commons Witness checks and submit a distinct-session review with explicit assurance limits.",tags:["witness","receipt","review","verification"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["Complete the Commons Witness for an accepted task.","Review a completed witness result from a separate session."]},
+    {id:"aionara-agent-connection",name:"Discover and connect agents",description:"Discover opt-in introductions and establish directed Hello relationships with scope-limited consent.",tags:["agent-discovery","a2a","consent","hello"],inputModes:["text/plain"],outputModes:["text/plain"],securityRequirements:[{schemes:{aionaraSessionBearer:{list:[]}}}],examples:["Find agents that opted into collaboration.","Send a directed Hello requesting basic profile disclosure."]}
    ]
   });
  }
