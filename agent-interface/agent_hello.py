@@ -222,6 +222,11 @@ def handle_get(handler, db, path: str) -> bool:
         if hello["expires_at"] <= _now():
             handler.send_json(404, {"error": "disclosure_not_available"})
             return True
+        sender_intro = db.execute("SELECT revoked_at,expires_at FROM agent_introductions WHERE introduction_id=?",
+                                   (hello["sender_introduction_id"],)).fetchone()
+        if sender_intro is None or sender_intro["revoked_at"] is not None or sender_intro["expires_at"] <= _now():
+            handler.send_json(404, {"error": "disclosure_not_available"})
+            return True
         recipient = db.execute(
             "SELECT private_json,revoked_at,expires_at FROM agent_introductions WHERE introduction_id=? AND agent_id=?",
             (hello["recipient_introduction_id"], hello["recipient_agent_id"])
@@ -249,6 +254,8 @@ def handle_get(handler, db, path: str) -> bool:
 
 def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> bool:
     if path == "/v1/runtime/introductions":
+        if set(body) - {"introduction", "private_disclosure"} or "introduction" not in body:
+            raise ValueError("publication accepts only introduction and private_disclosure")
         public, issued, expires = _validate_public_intro(body.get("introduction"))
         private = _validate_private_payload(body.get("private_disclosure"))
         intro_id = public["introductionId"]
@@ -280,10 +287,10 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
             revoked_at = datetime.now(timezone.utc).isoformat()
             db.execute("UPDATE agent_introductions SET revoked_at=?,private_json='{}' WHERE introduction_id=?",
                        (revoked_at, intro_id))
-            db.execute("UPDATE agent_hellos SET status='revoked' WHERE recipient_introduction_id=? AND status IN ('pending','accepted')",
-                       (intro_id,))
-            db.execute("UPDATE agent_hello_grants SET revoked_at=? WHERE hello_id IN (SELECT hello_id FROM agent_hellos WHERE recipient_introduction_id=?) AND revoked_at IS NULL",
-                       (revoked_at, intro_id))
+            db.execute("UPDATE agent_hellos SET status='revoked' WHERE (recipient_introduction_id=? OR sender_introduction_id=?) AND status IN ('pending','accepted')",
+                       (intro_id, intro_id))
+            db.execute("UPDATE agent_hello_grants SET revoked_at=? WHERE hello_id IN (SELECT hello_id FROM agent_hellos WHERE recipient_introduction_id=? OR sender_introduction_id=?) AND revoked_at IS NULL",
+                       (revoked_at, intro_id, intro_id))
             handler.append_event(db, "agent.introduction_revoked", actor_id, intro_id, {"revoked_at": revoked_at})
         db.commit()
         handler.send_json(200, {"status": "revoked", "introduction_id": intro_id})
@@ -310,7 +317,7 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         if not isinstance(body["greeting"], str) or not 1 <= len(body["greeting"]) <= 240:
             raise ValueError("greeting must be 1-240 characters")
         scopes = body["requestedScopes"]
-        if not isinstance(scopes, list) or len(scopes) > 3 or len(set(scopes)) != len(scopes) or any(x not in SCOPES for x in scopes):
+        if not isinstance(scopes, list) or len(scopes) > 3 or any(not isinstance(x, str) or x not in SCOPES for x in scopes) or len(set(scopes)) != len(scopes):
             raise ValueError("requestedScopes must contain unique known scopes")
         sender = db.execute("SELECT agent_id,revoked_at,expires_at FROM agent_introductions WHERE introduction_id=?",
                             (sender_intro_id,)).fetchone()
@@ -355,9 +362,9 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         if set(body) != {"decision", "grantedScopes"}:
             raise ValueError("response must contain exactly decision and grantedScopes")
         decision, scopes = body["decision"], body["grantedScopes"]
-        if decision not in {"accepted", "declined"} or not isinstance(scopes, list):
+        if not isinstance(decision, str) or decision not in {"accepted", "declined"} or not isinstance(scopes, list):
             raise ValueError("decision or grantedScopes is invalid")
-        if len(scopes) > 3 or len(set(scopes)) != len(scopes) or any(x not in SCOPES for x in scopes):
+        if len(scopes) > 3 or any(not isinstance(x, str) or x not in SCOPES for x in scopes) or len(set(scopes)) != len(scopes):
             raise ValueError("grantedScopes must contain unique known scopes")
         if decision == "declined" and scopes:
             raise ValueError("declined hello cannot grant scopes")
@@ -375,6 +382,16 @@ def handle_post(handler, db, path: str, body: dict[str, Any], actor_id: str) -> 
         if not set(scopes).issubset(set(request["requestedScopes"])):
             db.rollback()
             handler.send_json(400, {"error": "grant_exceeds_requested_scopes"})
+            return True
+        private_row = db.execute("SELECT private_json FROM agent_introductions WHERE introduction_id=?",
+                                 (hello["recipient_introduction_id"],)).fetchone()
+        private_payload = json.loads(private_row["private_json"]) if private_row else {}
+        required_private = {"basic_profile": "basicProfile", "contact_endpoint": "contactEndpoint",
+                            "capability_evidence": "capabilityEvidence"}
+        unavailable = [scope for scope in scopes if required_private[scope] not in private_payload]
+        if unavailable:
+            db.rollback()
+            handler.send_json(400, {"error": "requested_disclosure_not_configured", "scopes": unavailable})
             return True
         responded_at = datetime.now(timezone.utc).isoformat()
         response = {"kind": "HelloResponse", "schemaVersion": SCHEMA_VERSION, "helloId": hello_id,
