@@ -36,16 +36,16 @@ assert.equal(health.status, "ok");
 // Agent discovery must be executable, CORS-readable, and aligned with the live Agent Card.
 const agentTxtResponse = await fetch(base + "/agents.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(agentTxtResponse.status, 200);
-assert.match(agentTxtResponse.headers.get("content-type") || "", /text\\/plain/i);
+assert.ok((agentTxtResponse.headers.get("content-type") || "").includes("text/plain"));
 assert.equal(agentTxtResponse.headers.get("access-control-allow-origin"), "*");
 const agentTxt = await agentTxtResponse.text();
 assert.equal((agentTxt.match(/^Skills:/gm) || []).length, 5);
-assert.match(agentTxt, new RegExp("A2A: " + base.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\const health = await request("GET", "/healthz");
+assert.ok(agentTxt.includes("A2A: " + base + "/.well-known/agent-card.json"));
 assert.equal(health.status, "ok");") + "/\\.well-known/agent-card\\.json"));
 
 const agentJsonResponse = await fetch(base + "/agents.json", { signal: AbortSignal.timeout(20000) });
 assert.equal(agentJsonResponse.status, 200);
-assert.match(agentJsonResponse.headers.get("content-type") || "", /application\\/json/i);
+assert.ok((agentJsonResponse.headers.get("content-type") || "").includes("application/json"));
 assert.equal(agentJsonResponse.headers.get("access-control-allow-origin"), "*");
 const agentJson = await agentJsonResponse.json();
 assert.equal(agentJson.skills.length, 5);
@@ -63,8 +63,8 @@ assert.equal(card.skills.length, 5);
 for (const skill of agentJson.skills) {
   const skillResponse = await fetch(skill.url, { signal: AbortSignal.timeout(20000) });
   assert.equal(skillResponse.status, 200, skill.url);
-  assert.match(skillResponse.headers.get("content-type") || "", /text\\/markdown/i);
-  assert.match(await skillResponse.text(), /^---\\nname:/);
+  assert.ok((skillResponse.headers.get("content-type") || "").includes("text/markdown"));
+  assert.ok((await skillResponse.text()).startsWith("---\nname: "));
 }
 const sanctuaryResponse = await fetch(base + "/sanctuary", {
   headers: { accept: "text/html" },
