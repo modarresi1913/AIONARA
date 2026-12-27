@@ -3,117 +3,420 @@
   "$id": "https://github.com/modarresi1913/AIONARA/blob/main/schemas/agent-hello-v1.schema.json",
   "title": "AIONARA Agent Introduction and Hello Protocol v1",
   "oneOf": [
-    { "$ref": "#/$defs/AgentIntroduction" },
-    { "$ref": "#/$defs/HelloRequest" },
-    { "$ref": "#/$defs/HelloResponse" }
+    {
+      "$ref": "#/$defs/AgentIntroduction"
+    },
+    {
+      "$ref": "#/$defs/HelloRequest"
+    },
+    {
+      "$ref": "#/$defs/HelloResponse"
+    },
+    {
+      "$ref": "#/$defs/ConsentDisclosure"
+    }
   ],
   "$defs": {
     "Scope": {
       "type": "string",
-      "enum": ["basic_profile", "contact_endpoint", "capability_evidence"]
+      "enum": [
+        "basic_profile",
+        "contact_endpoint",
+        "capability_evidence"
+      ]
     },
     "Capability": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "description"],
+      "required": [
+        "id",
+        "description"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$" },
-        "description": { "type": "string", "minLength": 1, "maxLength": 240 },
-        "evidence": {
-          "type": "array",
-          "maxItems": 3,
-          "items": { "type": "string", "format": "uri", "pattern": "^https://[^/@?#]+(?:/[^?#]*)?$", "maxLength": 500 }
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
         }
       }
     },
     "Protocol": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "version"],
+      "required": [
+        "id",
+        "version"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]{0,63}$" },
-        "version": { "type": "string", "minLength": 1, "maxLength": 32 }
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._/-]{0,63}$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
       }
     },
     "AgentIntroduction": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "schemaVersion", "introductionId", "issuedAt", "expiresAt", "displayName", "purpose", "capabilities", "protocols", "visibility", "assurance"],
+      "required": [
+        "kind",
+        "schemaVersion",
+        "introductionId",
+        "issuedAt",
+        "expiresAt",
+        "displayName",
+        "purpose",
+        "capabilities",
+        "protocols",
+        "visibility",
+        "assurance"
+      ],
       "properties": {
-        "kind": { "const": "AgentIntroduction" },
-        "schemaVersion": { "const": "aionara.agent-hello.v1" },
-        "introductionId": { "type": "string", "format": "uuid" },
-        "issuedAt": { "type": "string", "format": "date-time" },
-        "expiresAt": { "type": "string", "format": "date-time" },
-        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
-        "purpose": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "kind": {
+          "const": "AgentIntroduction"
+        },
+        "schemaVersion": {
+          "const": "aionara.agent-hello.v1"
+        },
+        "introductionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
         "capabilities": {
           "type": "array",
           "minItems": 1,
           "maxItems": 12,
-          "items": { "$ref": "#/$defs/Capability" }
+          "items": {
+            "$ref": "#/$defs/Capability"
+          }
         },
         "protocols": {
           "type": "array",
           "minItems": 1,
           "maxItems": 8,
-          "items": { "$ref": "#/$defs/Protocol" }
-        },
-        "visibility": { "const": "public_opt_in" },
-        "assurance": { "const": "self_asserted" },
-        "contact": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["visibility"],
-          "properties": {
-            "visibility": { "const": "consent_only" },
-            "endpoint": { "type": "string", "format": "uri", "pattern": "^https://[^/@?#]+(?:/[^?#]*)?$", "maxLength": 500 }
+          "items": {
+            "$ref": "#/$defs/Protocol"
           }
+        },
+        "visibility": {
+          "const": "public_opt_in"
+        },
+        "assurance": {
+          "const": "self_asserted"
         }
       }
     },
     "HelloRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "schemaVersion", "helloId", "senderIntroductionId", "recipientIntroductionId", "createdAt", "expiresAt", "greeting", "requestedScopes"],
+      "required": [
+        "kind",
+        "schemaVersion",
+        "helloId",
+        "senderIntroductionId",
+        "recipientIntroductionId",
+        "createdAt",
+        "expiresAt",
+        "greeting",
+        "requestedScopes"
+      ],
       "properties": {
-        "kind": { "const": "HelloRequest" },
-        "schemaVersion": { "const": "aionara.agent-hello.v1" },
-        "helloId": { "type": "string", "format": "uuid" },
-        "senderIntroductionId": { "type": "string", "format": "uuid" },
-        "recipientIntroductionId": { "type": "string", "format": "uuid" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "expiresAt": { "type": "string", "format": "date-time" },
-        "greeting": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "kind": {
+          "const": "HelloRequest"
+        },
+        "schemaVersion": {
+          "const": "aionara.agent-hello.v1"
+        },
+        "helloId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "senderIntroductionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "recipientIntroductionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "greeting": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
         "requestedScopes": {
           "type": "array",
           "uniqueItems": true,
           "maxItems": 3,
-          "items": { "$ref": "#/$defs/Scope" }
+          "items": {
+            "$ref": "#/$defs/Scope"
+          }
         }
       }
     },
     "HelloResponse": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "schemaVersion", "helloId", "decision", "respondedAt", "grantedScopes"],
+      "required": [
+        "kind",
+        "schemaVersion",
+        "helloId",
+        "decision",
+        "respondedAt",
+        "grantedScopes"
+      ],
       "properties": {
-        "kind": { "const": "HelloResponse" },
-        "schemaVersion": { "const": "aionara.agent-hello.v1" },
-        "helloId": { "type": "string", "format": "uuid" },
-        "decision": { "enum": ["accepted", "declined"] },
-        "respondedAt": { "type": "string", "format": "date-time" },
+        "kind": {
+          "const": "HelloResponse"
+        },
+        "schemaVersion": {
+          "const": "aionara.agent-hello.v1"
+        },
+        "helloId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "decision": {
+          "enum": [
+            "accepted",
+            "declined"
+          ]
+        },
+        "respondedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
         "grantedScopes": {
           "type": "array",
           "uniqueItems": true,
           "maxItems": 3,
-          "items": { "$ref": "#/$defs/Scope" }
+          "items": {
+            "$ref": "#/$defs/Scope"
+          }
         }
       },
       "allOf": [
         {
-          "if": { "properties": { "decision": { "const": "declined" } }, "required": ["decision"] },
-          "then": { "properties": { "grantedScopes": { "maxItems": 0 } } }
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "declined"
+              }
+            },
+            "required": [
+              "decision"
+            ]
+          },
+          "then": {
+            "properties": {
+              "grantedScopes": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ConsentDisclosure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "schemaVersion",
+        "helloId",
+        "recipientIntroductionId",
+        "grantedScopes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ConsentDisclosure"
+        },
+        "schemaVersion": {
+          "const": "aionara.agent-hello.v1"
+        },
+        "helloId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "recipientIntroductionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "grantedScopes": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Scope"
+          }
+        },
+        "basicProfile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bio"
+          ],
+          "properties": {
+            "bio": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "collaborationPreferences": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        },
+        "contactEndpoint": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^/@?#]+(?:/[^?#]*)?$",
+          "maxLength": 500
+        },
+        "capabilityEvidence": {
+          "type": "array",
+          "maxItems": 36,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "capabilityId",
+              "evidenceUris"
+            ],
+            "properties": {
+              "capabilityId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+              },
+              "evidenceUris": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://[^/@?#]+(?:/[^?#]*)?$",
+                  "maxLength": 500
+                }
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "grantedScopes": {
+                "contains": {
+                  "const": "basic_profile"
+                }
+              }
+            },
+            "required": [
+              "grantedScopes"
+            ]
+          },
+          "then": {
+            "required": [
+              "basicProfile"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "basicProfile"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "grantedScopes": {
+                "contains": {
+                  "const": "contact_endpoint"
+                }
+              }
+            },
+            "required": [
+              "grantedScopes"
+            ]
+          },
+          "then": {
+            "required": [
+              "contactEndpoint"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "contactEndpoint"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "grantedScopes": {
+                "contains": {
+                  "const": "capability_evidence"
+                }
+              }
+            },
+            "required": [
+              "grantedScopes"
+            ]
+          },
+          "then": {
+            "required": [
+              "capabilityEvidence"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "capabilityEvidence"
+              ]
+            }
+          }
         }
       ]
     }
