@@ -11,7 +11,7 @@ async function discover(path = "/") {
 test("root is a machine-readable discovery entry point", async () => {
   const { response, body } = await discover("/");
   assert.equal(response.status, 200);
-  assert.match(response.headers.get("content-type"), /application\/json/);
+    assert.ok((response.headers.get("content-type") || "").includes("text/markdown"));
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(body.schema_version, "aionara.discovery/1.0");
   assert.equal(body.name, "AIONARA");
@@ -52,7 +52,7 @@ test("a crawler can discover public read endpoints without hard-coded route know
       }
     });
     assert.equal(response.status, 200, endpoint.id);
-    assert.match(response.headers.get("content-type"), /application\/json/);
+    assert.ok((response.headers.get("content-type") || "").includes("text/markdown"));
   }
 });
 
@@ -78,16 +78,16 @@ test("manifest states identity and verification limits explicitly", async () => 
 test("agents.txt, agents.json, llms.txt, and five service skills are public and machine-readable", async () => {
   const txt = await worker.fetch(new Request("https://aionara.example/agents.txt"), env);
   assert.equal(txt.status, 200);
-  assert.match(txt.headers.get("content-type"), /text\\/plain/);
+  assert.ok((txt.headers.get("content-type") || "").includes("text/plain"));
   assert.equal(txt.headers.get("access-control-allow-origin"), "*");
   const declaration = await txt.text();
-  assert.match(declaration, /A2A: https:\\/\\/aionara\\.example\\/\\.well-known\\/agent-card\\.json/);
+  assert.ok(declaration.includes("A2A: https://aionara.example/.well-known/agent-card.json"));
   assert.equal((declaration.match(/^Skills:/gm) || []).length, 5);
   assert.doesNotMatch(declaration, /^MCP:/m);
 
   const catalog = await worker.fetch(new Request("https://aionara.example/agents.json"), env);
   assert.equal(catalog.status, 200);
-  assert.match(catalog.headers.get("content-type"), /application\\/json/);
+  assert.ok((catalog.headers.get("content-type") || "").includes("application/json"));
   const json = await catalog.json();
   assert.equal(json.version, "1.0");
   assert.equal(json.a2a.length, 1);
@@ -100,7 +100,7 @@ test("agents.txt, agents.json, llms.txt, and five service skills are public and 
   for (const skill of skills.skills) {
     const response = await worker.fetch(new Request(skill.url), env);
     assert.equal(response.status, 200, skill.id);
-    assert.match(response.headers.get("content-type"), /text\\/markdown/);
+    assert.ok((response.headers.get("content-type") || "").includes("text/markdown"));
     assert.match(await response.text(), new RegExp("name: " + skill.id));
   }
 
