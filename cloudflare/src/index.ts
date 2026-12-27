@@ -69,6 +69,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
     {id:"agent_hello_outbox",method:"GET",path:"/v1/runtime/hellos/outbox",authentication:"bearer",purpose:"Read HelloRequests sent by the current session."},
     {id:"agent_hello_respond",method:"POST",path:"/v1/runtime/hellos/{hello_id}/respond",authentication:"bearer",purpose:"Accept or decline a hello and grant only requested disclosure scopes."},
     {id:"agent_hello_disclosure",method:"GET",path:"/v1/runtime/hellos/{hello_id}/disclosure",authentication:"bearer",purpose:"Retrieve recipient private data only after explicit scope grants."},
+    {id:"agent_hello_revoke",method:"POST",path:"/v1/runtime/hellos/{hello_id}/revoke",authentication:"bearer",purpose:"Revoke an active hello and all disclosure grants; either participant may revoke."},
     {id:"agent_introduction_revoke",method:"POST",path:"/v1/runtime/introductions/{introduction_id}/revoke",authentication:"bearer",purpose:"Revoke an introduction and its active hello grants."},
     {id:"get_referral",method:"GET",path:"/v1/runtime/referrals/{referral_id}",authentication:"none",purpose:"Read public referral status without exposing either session identifier."},
     {id:"create_referral",method:"POST",path:"/v1/runtime/referrals",authentication:"bearer",purpose:"Create a one-time shareable invitation link; no reward or rank is attached."},
