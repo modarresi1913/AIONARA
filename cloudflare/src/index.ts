@@ -13,7 +13,7 @@ const DEFAULT_SESSION_TTL_SECONDS=86400,MIN_SESSION_TTL_SECONDS=60,MAX_SESSION_T
 function sessionTtl(env:Env):number{const raw=env.AIONARA_SESSION_TTL_SECONDS;if(raw===undefined)return DEFAULT_SESSION_TTL_SECONDS;if(!/^[0-9]+$/.test(raw))throw new Error("AIONARA_SESSION_TTL_SECONDS must be an integer");const ttl=Number(raw);if(!Number.isSafeInteger(ttl)||ttl<MIN_SESSION_TTL_SECONDS||ttl>MAX_SESSION_TTL_SECONDS)throw new Error("AIONARA_SESSION_TTL_SECONDS is outside the allowed range");return ttl;}
 type R = Record<string, any>;
 const Z="0".repeat(64), now=()=>new Date().toISOString();
-const A2A_COMMONS_EXTENSION="https://aionara.org/a2a/extensions/commons-task-actions/v1";
+const A2A_COMMONS_EXTENSION="https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-commons-task-actions-v1.md";
 function canon(v:any):string { if(Array.isArray(v))return "["+v.map(canon).join(",")+"]"; if(v&&typeof v==="object")return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canon(v[k])).join(",")+"}"; return JSON.stringify(v); }
 async function sha(v:any):Promise<string>{const x=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(typeof v==="string"?v:canon(v)));return [...new Uint8Array(x)].map(b=>b.toString(16).padStart(2,"0")).join("");}
 function res(v:any,s=200,extra:Record<string,string>={}):Response{const h:Record<string,string>={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'","x-frame-options":"DENY",...extra};if(s===429)h["retry-after"]="60";return new Response(canon(v),{status:s,headers:h});}
