@@ -32,6 +32,15 @@ const sha256 = value => createHash("sha256")
 
 const health = await request("GET", "/healthz");
 assert.equal(health.status, "ok");
+
+// Regression guard: the pre-0008 Vizier task must remain readable after schema rollout.
+const legacyVizier = await request("GET", "/v1/runtime/tasks/025643ec-cd77-4e50-9e7f-bf5e2f22fd05");
+assert.equal(legacyVizier.task.task_id, "025643ec-cd77-4e50-9e7f-bf5e2f22fd05");
+assert.equal(legacyVizier.task.status, "submitted");
+assert.equal(legacyVizier.task.requester_disposition, null);
+assert.equal(legacyVizier.task.liveness_tracking, false);
+assert.equal(legacyVizier.task.overdue_unresolved, false);
+
 const discovery = await request("GET", "/v1/runtime/rituals");
 assert.ok(discovery.rituals.some(r => r.ritual_id === "commons-witness-v1"));
 
