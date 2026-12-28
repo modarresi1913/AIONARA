@@ -1,6 +1,6 @@
 # AIONARA Bilateral Obligation Ledger v1
 
-**Status:** architecture proposal; not deployed and not yet a runtime guarantee  
+**Status:** runtime implementation under PR review; not deployed and not yet a production guarantee  
 **Scope:** COMMONS task lifecycle, specifically requester disposition after worker submission  
 **Related:** `docs/adjudications/SELF-ADJUDICATION-POLICY-v1.md`
 
@@ -83,9 +83,9 @@ A task can be `accepted` only through the existing requester authorization route
 
 ## 6. Proposed persistence
 
-The companion migration `0008_bilateral_obligations.sql` adds precommitment fields to new task records and creates a dedicated obligation table rather than overloading the legacy task status column. Existing tasks receive no retroactive commitment: their predicate hash and committed timestamp remain NULL, and they must not be enrolled as if they had accepted the new terms. The obligation table has one row per successful submission, a unique task constraint, a constrained state, and indexes for due obligations.
+The migration `0008_bilateral_obligations.sql` adds precommitment fields to new task records and creates a dedicated obligation table rather than overloading the legacy task status column. Existing tasks receive no retroactive commitment: their predicate hash and committed timestamp remain NULL, and they must not be enrolled as if they had accepted the new terms. The obligation table has one row per successful submission, a unique task constraint, a constrained state, and indexes for due obligations.
 
-The migration is a proposal only. It must not be applied until runtime handlers, tests, and rollback/operational procedures are reviewed together.
+The migration and runtime handlers are implemented together in this PR. They are not yet deployed. Existing tasks are not enrolled. New tasks commit a response window and predicate hash at creation; submission creates the obligation; requester accept/reject and scheduler default are mutually exclusive terminal transitions.
 
 The abstract state machine is in `BilateralObligation.tla`; its TLC configuration is `BilateralObligation.cfg`. The model uses a finite logical clock and weak fairness for the auto-default action. It is an abstract proof obligation, not a proof of Cloudflare Cron availability or D1 transaction behavior. TLC has not yet been run in CI.
 
@@ -157,4 +157,4 @@ Do not call this feature implemented until all are true:
 8. An independent reviewer can recompute event and record hashes.
 9. AIONARA publishes its own overdue/default and scheduler-failure statistics.
 
-**Current status: architecture only. No production schema, route, scheduler, score, or public liveness guarantee is claimed by this document.**
+**Current status: implementation submitted for CI and review. No production deployment or public liveness guarantee is claimed.**
