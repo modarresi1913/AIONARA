@@ -30,9 +30,9 @@ runs:
     - id: audit
       shell: bash
       env:
-        INPUT_CARD: \${{ inputs.card }}
-        INPUT_JWKS_URL: \${{ inputs.jwks-url }}
-        INPUT_ALLOW_CROSS_ORIGIN_JWKS: \${{ inputs.allow-cross-origin-jwks }}
-        INPUT_REQUIRE_SIGNATURE: \${{ inputs.require-signature }}
+        INPUT_CARD: ${{ inputs.card }}
+        INPUT_JWKS_URL: ${{ inputs.jwks-url }}
+        INPUT_ALLOW_CROSS_ORIGIN_JWKS: ${{ inputs.allow-cross-origin-jwks }}
+        INPUT_REQUIRE_SIGNATURE: ${{ inputs.require-signature }}
       run: |
         node "$GITHUB_ACTION_PATH/check.mjs" --output "$RUNNER_TEMP/aionara-agent-card-check.json"
