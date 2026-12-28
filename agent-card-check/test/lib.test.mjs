@@ -112,6 +112,20 @@ test("JCS removes nested default security fields but preserves non-empty map ent
   assert.deepEqual(normalized.securityRequirements, [{ schemes: { bearer: {} } }]);
 });
 
+test("A2A securitySchemes rejects OpenAPI-style objects and accepts the A2A oneof shape", () => {
+  const malformed = cardV1();
+  malformed.securitySchemes = {
+    apiKey: { type: "apiKey", in: "header", name: "X-API-Key" }
+  };
+  assert.ok(validateAgentCard(malformed).some(item => item.code === "security_scheme_variant_invalid"));
+
+  const valid = cardV1();
+  valid.securitySchemes = {
+    apiKey: { apiKeySecurityScheme: { location: "header", name: "X-API-Key" } }
+  };
+  assert.deepEqual(validateAgentCard(valid), []);
+});
+
 test("A2A 1.0 card without iss or exp is not falsely rejected", () => {
   const card = cardV1();
   assert.equal(card.iss, undefined);
