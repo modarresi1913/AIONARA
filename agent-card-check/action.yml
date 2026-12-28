@@ -16,8 +16,6 @@ inputs:
     required: false
     default: "false"
 outputs:
-  status:
-    description: pass, warning, or error.
   payload_sha256:
     description: SHA-256 of RFC 8785 canonical JSON after excluding signatures.
     value: ${{ steps.audit.outputs.payload_sha256 }}
