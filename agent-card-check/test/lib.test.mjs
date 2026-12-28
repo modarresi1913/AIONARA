@@ -126,6 +126,38 @@ test("A2A securitySchemes rejects OpenAPI-style objects and accepts the A2A oneo
   assert.deepEqual(validateAgentCard(valid), []);
 });
 
+test("legacy dual-advertisement fixture flags malformed 1.0 interface and OpenAPI-shaped security", () => {
+  const card = {
+    protocolVersion: "0.3.0",
+    name: "Legacy dual-advertisement",
+    description: "Test fixture",
+    url: "https://agent.example/a2a",
+    version: "1.0.0",
+    preferredTransport: "JSONRPC",
+    supportedInterfaces: [{
+      url: "https://agent.example/a2a",
+      protocolBinding: "JSONRPC",
+      transport: "JSONRPC"
+    }],
+    capabilities: { streaming: false, pushNotifications: false },
+    securitySchemes: {
+      apiKey: { type: "apiKey", in: "header", name: "X-API-Key" }
+    },
+    security: [],
+    defaultInputModes: ["application/json"],
+    defaultOutputModes: ["application/json"],
+    skills: [{
+      id: "read",
+      name: "Read",
+      description: "Read data",
+      tags: ["read"]
+    }]
+  };
+  const codes = validateAgentCard(card).map(item => item.code);
+  assert.ok(codes.includes("interface_protocol_version_missing"));
+  assert.ok(codes.includes("security_scheme_variant_invalid"));
+});
+
 test("A2A 1.0 card without iss or exp is not falsely rejected", () => {
   const card = cardV1();
   assert.equal(card.iss, undefined);
