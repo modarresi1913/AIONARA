@@ -165,15 +165,6 @@ function normalizeV1Skill(skill) {
   if (!skill || typeof skill !== "object" || Array.isArray(skill)) return;
   for (const key of ["examples","inputModes","outputModes","securityRequirements"]) omitEmptyArray(skill, key);
 }
-function normalizeV03Skill(skill) {
-  if (!skill || typeof skill !== "object" || Array.isArray(skill)) return;
-  for (const key of ["examples","inputModes","outputModes","security"]) omitEmptyArray(skill, key);
-}
-function normalizeExtension(extension) {
-  // uri is required; description and required are optional. Preserve every
-  // explicitly present value, including empty strings and false.
-  return extension;
-}
 function normalizeSecurityRequirements(requirements) {
   if (!Array.isArray(requirements)) return;
   for (const requirement of requirements) {
@@ -186,53 +177,13 @@ function normalizeSecurityRequirements(requirements) {
   }
 }
 
-function normalizeFlow(flow) {
-  if (!flow || typeof flow !== "object" || Array.isArray(flow)) return;
-  // Authorization/token URLs and scopes are required by the selected OAuth flow.
-  // refreshUrl and pkceRequired are non-required proto defaults.
-  if (flow.refreshUrl === "") delete flow.refreshUrl;
-  if (flow.pkceRequired === false) delete flow.pkceRequired;
-}
-function normalizeSecuritySchemeMap(schemes) {
-  if (!schemes || typeof schemes !== "object" || Array.isArray(schemes)) return;
-  for (const scheme of Object.values(schemes)) {
-    if (!scheme || typeof scheme !== "object" || Array.isArray(scheme)) continue;
-    const oauth = scheme.oauth2SecurityScheme;
-    if (oauth && typeof oauth === "object" && oauth.flows && typeof oauth.flows === "object") {
-      for (const flow of Object.values(oauth.flows)) normalizeFlow(flow);
-    }
-  }
-}
-function normalizeLegacySecuritySchemeMap(schemes) {
-  if (!schemes || typeof schemes !== "object" || Array.isArray(schemes)) return;
-  for (const scheme of Object.values(schemes)) {
-    if (!scheme || typeof scheme !== "object" || Array.isArray(scheme)) continue;
-    if (scheme.type === "oauth2" && scheme.flows && typeof scheme.flows === "object") {
-      for (const flow of Object.values(scheme.flows)) normalizeFlow(flow);
-    }
-  }
-}
 function normalizeV1Card(payload) {
   omitEmptyObject(payload, "securitySchemes");
-  normalizeSecuritySchemeMap(payload.securitySchemes);
   omitEmptyArray(payload, "securityRequirements");
   normalizeSecurityRequirements(payload.securityRequirements);
   if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeV1Skill);
   if (payload.capabilities && typeof payload.capabilities === "object" && !Array.isArray(payload.capabilities)) {
     omitEmptyArray(payload.capabilities, "extensions");
-    if (Array.isArray(payload.capabilities.extensions)) payload.capabilities.extensions.forEach(normalizeExtension);
-  }
-}
-function normalizeV03Card(payload) {
-  normalizeLegacySecuritySchemeMap(payload.securitySchemes);
-  omitEmptyObject(payload, "securitySchemes");
-  omitEmptyArray(payload, "security");
-  normalizeSecurityRequirements(payload.security);
-  omitEmptyArray(payload, "additionalInterfaces");
-  if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeV03Skill);
-  if (payload.capabilities && typeof payload.capabilities === "object" && !Array.isArray(payload.capabilities)) {
-    omitEmptyArray(payload.capabilities, "extensions");
-    if (Array.isArray(payload.capabilities.extensions)) payload.capabilities.extensions.forEach(normalizeExtension);
   }
 }
 export function unsignedCardPayload(card) {
