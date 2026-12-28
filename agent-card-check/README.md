@@ -34,6 +34,7 @@ Requires Node.js 20 or newer. No npm install is needed.
 - The card is reachable over public HTTPS and returns JSON.
 - Two independent fetches produce the same JCS SHA-256 over the unsigned card payload.
 - A2A 1.x supportedInterfaces entries declare an absolute HTTPS url, protocolBinding, and protocolVersion.
+- Security schemes use the A2A SecurityScheme oneof shape; OpenAPI-style objects such as type/in/name are not silently accepted as A2A security schemes.
 - Legacy 0.3 cards are checked against their legacy required fields. A declared supportedInterfaces array is validated rather than silently ignored.
 - If signatures are present, the protected JWS header must contain alg and kid. ES256 signatures are checked against the matching P-256 key in the selected JWKS.
 - Signature byte differences are not treated as payload changes. The signatures property is excluded from the canonical payload digest.
