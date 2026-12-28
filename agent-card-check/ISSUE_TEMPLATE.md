@@ -33,4 +33,4 @@ Provide a one-line or smallest-possible diff that fixes the exact finding.
 This report does not claim that the agent is malicious, that its operator identity is verified, or that its runtime is secure. A2A Agent Card signatures are optional. Missing iss/exp/nbf claims are not defects under the A2A AgentCardSignature format unless a separate declared profile requires them.
 
 ### Re-check
-After merging the proposed fix, reply with the single word: recheck.
+After merging the proposed fix, reply with the single word: recheck. This currently records interest only; automated re-check task creation and bilateral deadlines are not yet enabled. Do not treat the comment as a submitted task or active obligation until AIONARA publishes that intake endpoint.
