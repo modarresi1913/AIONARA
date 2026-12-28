@@ -69,7 +69,7 @@ test("JCS payload applies proto presence rules without dropping explicitly set o
   assert.deepEqual(normalized.skills[0].tags, ["test"]);
 });
 
-test("legacy 0.3 canonicalization omits implicit proto defaults and empty repeated fields", () => {
+test("legacy 0.3 digest preserves the raw unsigned JSON rather than applying the 1.x profile", () => {
   const legacy = {
     protocolVersion: "0.3.0",
     name: "Legacy Agent",
@@ -87,19 +87,18 @@ test("legacy 0.3 canonicalization omits implicit proto defaults and empty repeat
   };
   const normalized = unsignedCardPayload(legacy);
   assert.equal(normalized.protocolVersion, "0.3.0");
-  assert.equal("description" in normalized, false);
-  assert.equal("preferredTransport" in normalized, false);
-  assert.equal("provider" in normalized, true);
-  assert.deepEqual(normalized.provider, {});
-  assert.deepEqual(normalized.capabilities, {});
-  assert.equal("defaultInputModes" in normalized, false);
-  assert.equal("defaultOutputModes" in normalized, false);
-  assert.equal("skills" in normalized, false);
-  assert.equal("additionalInterfaces" in normalized, false);
+  assert.equal(normalized.description, "");
+  assert.equal(normalized.preferredTransport, "");
+  assert.deepEqual(normalized.provider, { organization: "", url: "" });
+  assert.deepEqual(normalized.capabilities, { streaming: false, pushNotifications: false, extensions: [] });
+  assert.deepEqual(normalized.defaultInputModes, []);
+  assert.deepEqual(normalized.defaultOutputModes, []);
+  assert.deepEqual(normalized.skills, []);
+  assert.deepEqual(normalized.additionalInterfaces, []);
   assert.equal("signatures" in normalized, false);
 });
 
-test("JCS removes nested default security fields but preserves non-empty map entries", () => {
+test("JCS preserves explicitly present optional security fields and omits empty repeated scope lists", () => {
   const card = cardV1();
   card.securitySchemes = {
     bearer: { httpAuthSecurityScheme: { description: "", scheme: "Bearer", bearerFormat: "" } }
@@ -107,7 +106,7 @@ test("JCS removes nested default security fields but preserves non-empty map ent
   card.securityRequirements = [{ schemes: { bearer: { list: [] } } }];
   const normalized = unsignedCardPayload(card);
   assert.deepEqual(normalized.securitySchemes, {
-    bearer: { httpAuthSecurityScheme: { scheme: "Bearer" } }
+    bearer: { httpAuthSecurityScheme: { description: "", scheme: "Bearer", bearerFormat: "" } }
   });
   assert.deepEqual(normalized.securityRequirements, [{ schemes: { bearer: {} } }]);
 });
@@ -126,7 +125,7 @@ test("A2A securitySchemes rejects OpenAPI-style objects and accepts the A2A oneo
   assert.deepEqual(validateAgentCard(valid), []);
 });
 
-test("legacy dual-advertisement fixture flags malformed 1.0 interface and OpenAPI-shaped security", () => {
+test("legacy card accepts its OpenAPI-style security scheme but flags incomplete v1 interface data", () => {
   const card = {
     protocolVersion: "0.3.0",
     name: "Legacy dual-advertisement",
@@ -155,7 +154,8 @@ test("legacy dual-advertisement fixture flags malformed 1.0 interface and OpenAP
   };
   const codes = validateAgentCard(card).map(item => item.code);
   assert.ok(codes.includes("interface_protocol_version_missing"));
-  assert.ok(codes.includes("security_scheme_variant_invalid"));
+  assert.ok(!codes.includes("legacy_security_scheme_type_invalid"));
+  assert.ok(!codes.includes("security_scheme_variant_invalid"));
 });
 
 test("A2A 1.0 card without iss or exp is not falsely rejected", () => {
@@ -228,7 +228,7 @@ test("an explicitly trusted JWKS URL can verify a card whose protected header ha
   assert.equal(result.validSignatureCount, 1);
 });
 
-test("legacy v0.3 JWS can be verified without kid only when its JWKS has one candidate key", () => {
+test("legacy v0.3 signatures are not misrepresented as v1-verified", () => {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const publicJwk = publicKey.export({ format: "jwk" });
   const legacy = {
@@ -253,7 +253,8 @@ test("legacy v0.3 JWS can be verified without kid only when its JWKS has one can
     protected: protectedHeader,
     signature
   }, { keys: [{ ...publicJwk, use: "sig" }] });
-  assert.equal(result.status, "valid");
+  assert.equal(result.status, "unsupported");
+  assert.equal(result.reason, "legacy_v03_signature_profile_not_verified");
 });
 
 test("a signature with an unknown kid cannot be verified", () => {
