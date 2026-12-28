@@ -74,7 +74,6 @@ RequesterReject ==
 AutoDefault ==
   /\ phase = "submitted"
   /\ requesterEntry = NoEntry
-  /\ now < deadline
   /\ now >= deadline
   /\ requesterEntry' = Default
   /\ phase' = "defaulted"
