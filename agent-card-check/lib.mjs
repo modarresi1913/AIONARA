@@ -332,7 +332,7 @@ export function auditCardDocuments(first, second, options = {}) {
       try { return JSON.parse(decodeBase64Url(signature.protected).toString("utf8")); }
       catch { return {}; }
     })();
-    const keyUrl = header.jku || options.jwksUrl;
+    const keyUrl = options.jwksUrl || header.jku;
     const jwks = keyUrl && options.jwksByUrl ? options.jwksByUrl[keyUrl] : options.jwks;
     const result = verifyAgentCardSignature(second, signature, jwks);
     return { ...result, jku: typeof header.jku === "string" ? header.jku : null };
