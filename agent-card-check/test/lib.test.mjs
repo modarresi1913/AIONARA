@@ -154,6 +154,7 @@ test("legacy card accepts its OpenAPI-style security scheme but flags incomplete
   };
   const codes = validateAgentCard(card).map(item => item.code);
   assert.ok(codes.includes("interface_protocol_version_missing"));
+  assert.equal(validateAgentCard(card).find(item => item.code === "interface_protocol_version_missing").severity, "warning");
   assert.ok(!codes.includes("legacy_security_scheme_type_invalid"));
   assert.ok(!codes.includes("security_scheme_variant_invalid"));
 });
