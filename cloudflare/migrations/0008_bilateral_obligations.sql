@@ -1,5 +1,6 @@
--- PROPOSAL ONLY: do not apply until Worker handlers and tests ship together.
--- Existing tasks retain NULL commitment metadata and are not retroactively enrolled.
+-- Bilateral requester disposition for tasks created after this migration.
+-- Existing tasks are intentionally not retroactively enrolled: their committed_at_epoch
+-- and disposition_predicate_hash remain NULL.
 ALTER TABLE tasks
   ADD COLUMN requester_response_window_seconds INTEGER
     NOT NULL DEFAULT 86400
@@ -9,8 +10,7 @@ ALTER TABLE tasks
 ALTER TABLE tasks
   ADD COLUMN committed_at_epoch INTEGER;
 
--- One obligation is created atomically with each successful task.submitted event.
-CREATE TABLE IF NOT EXISTS bilateral_obligations (
+CREATE TABLE bilateral_obligations (
   obligation_id TEXT PRIMARY KEY,
   task_id TEXT NOT NULL UNIQUE REFERENCES tasks(task_id),
   spec_hash TEXT NOT NULL CHECK(length(spec_hash) = 64),
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS bilateral_obligations (
     (state = 'defaulted' AND requester_disposition = 'default_no_response' AND requester_disposition_at_epoch IS NOT NULL)
   )
 );
-CREATE INDEX IF NOT EXISTS bilateral_obligations_due
+CREATE INDEX bilateral_obligations_due
   ON bilateral_obligations(state, disposition_deadline_epoch, obligation_id);
-CREATE INDEX IF NOT EXISTS bilateral_obligations_requester_history
+CREATE INDEX bilateral_obligations_requester_history
   ON bilateral_obligations(requester_id, submitted_at_epoch);
