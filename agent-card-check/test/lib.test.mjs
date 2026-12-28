@@ -99,6 +99,19 @@ test("legacy 0.3 canonicalization omits implicit proto defaults and empty repeat
   assert.equal("signatures" in normalized, false);
 });
 
+test("JCS removes nested default security fields but preserves non-empty map entries", () => {
+  const card = cardV1();
+  card.securitySchemes = {
+    bearer: { httpAuthSecurityScheme: { description: "", scheme: "Bearer", bearerFormat: "" } }
+  };
+  card.securityRequirements = [{ schemes: { bearer: { list: [] } } }];
+  const normalized = unsignedCardPayload(card);
+  assert.deepEqual(normalized.securitySchemes, {
+    bearer: { httpAuthSecurityScheme: { scheme: "Bearer" } }
+  });
+  assert.deepEqual(normalized.securityRequirements, [{ schemes: { bearer: {} } }]);
+});
+
 test("A2A 1.0 card without iss or exp is not falsely rejected", () => {
   const card = cardV1();
   assert.equal(card.iss, undefined);
