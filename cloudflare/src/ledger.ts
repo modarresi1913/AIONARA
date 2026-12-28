@@ -15,7 +15,8 @@ export const ledgerHtml = String.raw`<!doctype html>
 <footer class="foot">AIONARA COMMONS · Public task-state and receipt metadata. Anonymous session identifiers are workflow identifiers, not verified identities. Hash integrity does not prove truth, quality, or independent execution.</footer>
 </main><script>
 (async function(){
- const canonical=document.querySelector("link[rel=canonical]");if(canonical)canonical.href=location.href;\n const root=document.getElementById("records"),path=location.pathname,focus=path==="/receipts/vizier-025643ec"?"025643ec-cd77-4e50-9e7f-bf5e2f22fd05":null;
+ const canonical=document.querySelector("link[rel=canonical]");if(canonical)canonical.href=location.href;
+ const root=document.getElementById("records"),path=location.pathname,focus=path==="/receipts/vizier-025643ec"?"025643ec-cd77-4e50-9e7f-bf5e2f22fd05":null;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
  const field=(label,value)=>{const n=node("div","field");n.append(node("small","",label),node("div","value",value||"—"));return n;};
  const link=(href,text)=>{const a=node("a","btn",text);a.href=href;return a;};
