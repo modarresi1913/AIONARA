@@ -35,14 +35,15 @@ const outJson = resolve(option("output", "a2a-registry-scan.json"));
 const outMarkdown = resolve(option("markdown", "a2a-registry-scan.md"));
 
 const candidates = [];
-for (let page = 0; page < 5 && candidates.length < limit; page++) {
+let targets = [];
+for (let page = 0; page < 5 && targets.length < limit; page++) {
   const url = registryUrl + "?limit=100&offset=" + (offset + page * 100) + "&sort=ranked";
   const pageResult = await safeGetJson(url);
   const agents = Array.isArray(pageResult.value?.agents) ? pageResult.value.agents : [];
   candidates.push(...agents);
+  targets = selectDiverseAgents(candidates, limit);
   if (agents.length < 100) break;
 }
-const targets = selectDiverseAgents(candidates, limit);
 const reports = [];
 for (const agent of targets) {
   const report = await auditCardUrl(agent.wellKnownURI);
