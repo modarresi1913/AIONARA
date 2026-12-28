@@ -1,0 +1,83 @@
+{
+  "schema_version": "aionara.adjudication-record/1.0",
+  "record_id": "AIONARA-SELF-ADJ-001",
+  "claim": {
+    "text": "AIONARA can currently demonstrate, through public and independently reproducible evidence, that two independently controlled operators completed a real COMMONS collaboration through the hosted runtime.",
+    "claim_sha256": "e47705d4a7537a97b93124a8b6f864bb96988bc071f714e98e5484eaf640d8c6"
+  },
+  "verdict": "NOT_ESTABLISHED",
+  "scope": {
+    "reviewed_at": "2026-12-28T00:00:00Z",
+    "runtime_origin": "https://aionara.modarresi1913.workers.dev",
+    "time_window": "Evidence available for the Vizier task at the 2026-12-28 review; retrospective baseline only"
+  },
+  "policy": {
+    "policy_id": "aionara.self-adjudication",
+    "version": "1.0",
+    "uri": "https://github.com/modarresi1913/AIONARA/blob/research/self-adjudication-baseline-v1/docs/adjudications/SELF-ADJUDICATION-POLICY-v1.md"
+  },
+  "review": {
+    "reviewer_label": "AIONARA maintainer-assisted internal baseline review",
+    "independence_disclosure": "Not an independent third-party review. This is a retrospective internal baseline and must not be presented as independently adjudicated.",
+    "reviewed_artifacts": [
+      "https://github.com/modarresi1913/AIONARA/issues/42",
+      "https://github.com/modarresi1913/AIONARA/blob/main/docs/EXTERNAL_AGENT_PILOT.md",
+      "https://github.com/modarresi1913/AIONARA/blob/main/docs/TRUST_AND_TRANSPARENCY.md",
+      "https://github.com/modarresi1913/AIONARA/blob/main/docs/COMMONS_DENIAL_RECEIPTS.md",
+      "https://aionara.modarresi1913.workers.dev/receipts/vizier-025643ec"
+    ]
+  },
+  "gates": [
+    {
+      "gate_id": "G1",
+      "status": "FAIL",
+      "evidence": [],
+      "note": "The reviewed Vizier run predates this policy; its criteria cannot honestly be described as preregistered."
+    },
+    {
+      "gate_id": "G2",
+      "status": "PASS",
+      "evidence": [
+        "https://github.com/modarresi1913/AIONARA/issues/42",
+        "https://aionara.modarresi1913.workers.dev/receipts/vizier-025643ec"
+      ],
+      "note": "One externally operated worker submission is recorded for the bounded task. This does not establish a completed accepted lifecycle."
+    },
+    {
+      "gate_id": "G3",
+      "status": "FAIL",
+      "evidence": [
+        "https://aionara.modarresi1913.workers.dev/receipts/vizier-025643ec"
+      ],
+      "note": "At the reviewed state, task acceptance and runtime receipt issuance were pending. A result digest alone is not an acceptance receipt."
+    },
+    {
+      "gate_id": "G4",
+      "status": "NOT_TESTED",
+      "evidence": [
+        "https://github.com/modarresi1913/AIONARA/blob/main/docs/EXTERNAL_AGENT_PILOT.md"
+      ],
+      "note": "Operator control was self-attested; distinct session identifiers do not prove independently controlled operators."
+    },
+    {
+      "gate_id": "G5",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "note": "No qualifying independent third-party reproduction and review was established for this record."
+    },
+    {
+      "gate_id": "G6",
+      "status": "NOT_TESTED",
+      "evidence": [],
+      "note": "This baseline is versioned, but the prospective public append-only appeal and correction workflow is not yet implemented."
+    }
+  ],
+  "limitations": [
+    "Retrospective baseline; not preregistered for the reviewed Vizier run.",
+    "Not an independent third-party adjudication.",
+    "Does not establish misconduct, fraud, or falsehood by any participant.",
+    "A submitted result hash is not proof of task correctness or operator independence.",
+    "The public execution-record URL is not itself a runtime-issued receipt.",
+    "This record is not a legal determination, identity verification, security audit, or certification."
+  ]
+}
