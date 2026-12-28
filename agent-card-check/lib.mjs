@@ -232,8 +232,8 @@ export function validateAgentCard(card) {
           findings.push(finding("interface_url_invalid", "error", path + ".url must be an absolute HTTPS URL.", { path: path + ".url" }));
         if (typeof item.protocolBinding !== "string" || !item.protocolBinding.trim())
           findings.push(finding("interface_protocol_binding_missing", "error", path + ".protocolBinding is required and must be a non-empty string.", { path: path + ".protocolBinding" }));
-        if (typeof item.protocolVersion !== "string" || !/^1\.\d+(?:\.\d+)?$/.test(item.protocolVersion))
-          findings.push(finding("interface_protocol_version_invalid", "error", path + ".protocolVersion must declare an A2A 1.x version.", { path: path + ".protocolVersion" }));
+        if (typeof item.protocolVersion !== "string" || !/^\d+\.\d+(?:\.\d+)?$/.test(item.protocolVersion))
+          findings.push(finding("interface_protocol_version_invalid", "error", path + ".protocolVersion must declare a valid A2A protocol version.", { path: path + ".protocolVersion" }));
       });
     }
   } else {
@@ -332,7 +332,8 @@ export function auditCardDocuments(first, second, options = {}) {
       try { return JSON.parse(decodeBase64Url(signature.protected).toString("utf8")); }
       catch { return {}; }
     })();
-    const jwks = options.jwksByUrl && header.jku ? options.jwksByUrl[header.jku] : options.jwks;
+    const keyUrl = header.jku || options.jwksUrl;
+    const jwks = keyUrl && options.jwksByUrl ? options.jwksByUrl[keyUrl] : options.jwks;
     const result = verifyAgentCardSignature(second, signature, jwks);
     return { ...result, jku: typeof header.jku === "string" ? header.jku : null };
   });
@@ -387,12 +388,12 @@ export async function auditCardUrl(cardUrl, options = {}) {
       let header;
       try { header = JSON.parse(decodeBase64Url(signature.protected).toString("utf8")); }
       catch { continue; }
-      const jku = typeof header.jku === "string" ? header.jku : options.jwksUrl;
+      const jku = options.jwksUrl || (typeof header.jku === "string" ? header.jku : null);
       if (!jku || jwksByUrl[jku]) continue;
       try {
         const cardOrigin = new URL(second.finalUrl).origin;
         const jwksOrigin = new URL(jku).origin;
-        if (jwksOrigin !== cardOrigin && !options.allowCrossOriginJwks) {
+        if (jwksOrigin !== cardOrigin && !options.allowCrossOriginJwks && !options.jwksUrl) {
           jwksByUrl[jku] = null;
           continue;
         }
@@ -403,7 +404,8 @@ export async function auditCardUrl(cardUrl, options = {}) {
     }
     const result = auditCardDocuments(first.value, card, {
       requireSignature: options.requireSignature,
-      jwksByUrl
+      jwksByUrl,
+      jwksUrl: options.jwksUrl
     });
     return {
       ...base,
