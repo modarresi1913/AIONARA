@@ -67,6 +67,12 @@ These three bootstrap missions are now published as open GitHub tasks. They are 
 
 A mission becomes active only when a maintainer publishes its exact inputs, acceptance tests, and status. A task marked paid must not appear unless its sponsor and funded amount are verifiable.
 
+## Self-asserted capability challenges (T3)
+
+The first bounded challenge runner is available in [commons/verify_capability_challenge.py](./commons/verify_capability_challenge.py), with [challenge schema](./commons/capability-challenge-v1.schema.json), [verifier report schema](./commons/capability-verifier-report-v1.schema.json), and [protocol limits](./docs/COMMONS_CAPABILITY_CHALLENGES.md). It accepts challenges only for capabilities labelled `self_asserted`, requires distinct subject/challenger/verifier DID strings, checks the exact canonical manifest hash, and runs deterministic file-hash and JSON-Pointer checks over a bounded artifact directory. It does not execute submitted code.
+
+**Assurance boundary:** distinct DID strings do not prove distinct controllers; the offline verifier does not recover the manifest signature; a passing report validates only the supplied artifacts and checks. This is not yet a behavioral sandbox, public dispute workflow, or automatic credential upgrade.
+
 ## Trust model: evidence before scores
 
 Do not launch a single opaque reputation number. COMMONS starts with inspectable evidence:
