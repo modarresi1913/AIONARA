@@ -1,0 +1,135 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateKeyPairSync, sign as cryptoSign } from "node:crypto";
+import {
+  auditCardDocuments,
+  canonicalizeJcs,
+  isPublicAddress,
+  payloadSha256,
+  unsignedCardPayload,
+  validateAgentCard,
+  verifyAgentCardSignature
+} from "../lib.mjs";
+
+function cardV1() {
+  return {
+    name: "Example Agent",
+    description: "A public test agent.",
+    version: "1.0.0",
+    supportedInterfaces: [{
+      url: "https://agent.example/a2a",
+      protocolBinding: "JSONRPC",
+      protocolVersion: "1.0"
+    }],
+    capabilities: { streaming: false, pushNotifications: false },
+    defaultInputModes: ["text/plain"],
+    defaultOutputModes: ["text/plain"],
+    skills: [{
+      id: "example",
+      name: "Example",
+      description: "Example skill",
+      tags: ["test"]
+    }]
+  };
+}
+
+function signedCard(privateKey, publicJwk, card = cardV1()) {
+  const protectedHeader = Buffer.from(JSON.stringify({
+    alg: "ES256",
+    typ: "JOSE",
+    kid: "test-key-1"
+  })).toString("base64url");
+  const payload = canonicalizeJcs(unsignedCardPayload(card));
+  const signingInput = protectedHeader + "." + Buffer.from(payload, "utf8").toString("base64url");
+  const signature = cryptoSign("sha256", Buffer.from(signingInput, "ascii"), {
+    key: privateKey,
+    dsaEncoding: "ieee-p1363"
+  }).toString("base64url");
+  return {
+    card: { ...card, signatures: [{ protected: protectedHeader, signature }] },
+    jwks: { keys: [{ ...publicJwk, kid: "test-key-1", use: "sig", key_ops: ["verify"] }] }
+  };
+}
+
+test("JCS sorts object keys recursively and preserves explicitly supplied defaults", () => {
+  assert.equal(canonicalizeJcs({ z: 1, a: { y: false, x: 0 } }), '{"a":{"x":0,"y":false},"z":1}');
+  assert.equal(canonicalizeJcs({ flag: false }), '{"flag":false}');
+});
+
+test("A2A 1.0 card without iss or exp is not falsely rejected", () => {
+  const card = cardV1();
+  assert.equal(card.iss, undefined);
+  assert.equal(card.exp, undefined);
+  assert.deepEqual(validateAgentCard(card), []);
+});
+
+test("multi-version interfaces accept both A2A 1.x and legacy 0.3 declarations", () => {
+  const card = cardV1();
+  card.protocolVersion = "0.3.0";
+  card.url = "https://agent.example/a2a";
+  card.supportedInterfaces.push({
+    url: "https://agent.example/a2a-v03",
+    protocolBinding: "JSONRPC",
+    protocolVersion: "0.3"
+  });
+  assert.deepEqual(validateAgentCard(card), []);
+});
+
+test("a declared interface missing protocolBinding or protocolVersion is rejected", () => {
+  const card = cardV1();
+  card.supportedInterfaces[0] = {
+    url: "https://agent.example/a2a",
+    transport: "JSONRPC"
+  };
+  const codes = validateAgentCard(card).map(item => item.code);
+  assert.ok(codes.includes("interface_protocol_binding_missing"));
+  assert.ok(codes.includes("interface_protocol_version_invalid"));
+});
+
+test("ES256 verifies against the matching published JWKS kid", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const publicJwk = publicKey.export({ format: "jwk" });
+  const signed = signedCard(privateKey, publicJwk);
+  assert.equal(verifyAgentCardSignature(signed.card, signed.card.signatures[0], signed.jwks).status, "valid");
+});
+
+test("signature byte rotation does not change the canonical unsigned payload digest", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const publicJwk = publicKey.export({ format: "jwk" });
+  const first = signedCard(privateKey, publicJwk);
+  const second = signedCard(privateKey, publicJwk);
+  assert.notEqual(first.card.signatures[0].signature, second.card.signatures[0].signature);
+  assert.equal(payloadSha256(first.card), payloadSha256(second.card));
+  const result = auditCardDocuments(first.card, second.card, { jwks: first.jwks });
+  assert.equal(result.stable, true);
+  assert.equal(result.status, "pass");
+  assert.equal(result.validSignatureCount, 1);
+});
+
+test("a changed unsigned payload is reported even if signatures are excluded", () => {
+  const first = cardV1();
+  const second = { ...cardV1(), description: "Changed description." };
+  const result = auditCardDocuments(first, second);
+  assert.equal(result.stable, false);
+  assert.ok(result.findings.some(item => item.code === "card_payload_changed_between_fetches"));
+});
+
+test("a signature with an unknown kid cannot be verified", () => {
+  const card = cardV1();
+  const protectedHeader = Buffer.from(JSON.stringify({ alg: "ES256" })).toString("base64url");
+  const result = verifyAgentCardSignature(card, {
+    protected: protectedHeader,
+    signature: Buffer.from("x").toString("base64url")
+  }, { keys: [] });
+  assert.equal(result.status, "invalid");
+  assert.equal(result.reason, "protected_header_kid_missing");
+});
+
+test("public-address guard blocks private and link-local IPs", () => {
+  assert.equal(isPublicAddress("127.0.0.1"), false);
+  assert.equal(isPublicAddress("10.0.0.4"), false);
+  assert.equal(isPublicAddress("169.254.169.254"), false);
+  assert.equal(isPublicAddress("192.168.1.1"), false);
+  assert.equal(isPublicAddress("8.8.8.8"), true);
+  assert.equal(isPublicAddress("2606:4700:4700::1111"), true);
+});
