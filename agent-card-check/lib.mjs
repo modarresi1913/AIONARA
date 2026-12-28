@@ -183,15 +183,15 @@ function normalizeSecurityRequirements(requirements) {
     for (const value of Object.values(schemes)) {
       if (value && typeof value === "object" && !Array.isArray(value)) omitEmptyArray(value, "list");
     }
-    omitEmptyObject(requirement, "schemes");
   }
 }
 
 function normalizeFlow(flow) {
   if (!flow || typeof flow !== "object" || Array.isArray(flow)) return;
-  // scopes is a map (empty maps are omitted); explicitly present URL strings
-  // are preserved because OAuthFlow required/optional presence is significant.
-  omitEmptyObject(flow, "scopes");
+  // Authorization/token URLs and scopes are required by the selected OAuth flow.
+  // refreshUrl and pkceRequired are non-required proto defaults.
+  if (flow.refreshUrl === "") delete flow.refreshUrl;
+  if (flow.pkceRequired === false) delete flow.pkceRequired;
 }
 function normalizeSecuritySchemeMap(schemes) {
   if (!schemes || typeof schemes !== "object" || Array.isArray(schemes)) return;
@@ -239,9 +239,10 @@ export function unsignedCardPayload(card) {
   if (!card || typeof card !== "object" || Array.isArray(card)) throw new Error("agent_card_must_be_object");
   const payload = JSON.parse(JSON.stringify(card));
   delete payload.signatures;
-  const legacy = typeof payload.protocolVersion === "string" && /^0\./.test(payload.protocolVersion);
-  if (legacy) normalizeV03Card(payload);
-  else normalizeV1Card(payload);
+  const v1 = /^1\./.test(typeof payload.protocolVersion === "string" ? payload.protocolVersion : "") || hasV1Interface(payload);
+  // A2A 1.x defines the canonical signature payload and protobuf presence rules.
+  // For a pure 0.3 card, retain the exact unsigned JSON for stability hashing only.
+  if (v1) normalizeV1Card(payload);
   return payload;
 }
 
@@ -438,19 +439,17 @@ export function verifyAgentCardSignature(card, signature, jwks) {
       return { status: "invalid", reason: "protected_header_malformed" };
     if (typeof header.alg !== "string" || !header.alg || header.alg === "none")
       return { status: "invalid", reason: "protected_header_alg_missing_or_forbidden" };
-    const legacyV03 = typeof card.protocolVersion === "string" && /^0\./.test(card.protocolVersion);
-    if ((!legacyV03 && (typeof header.kid !== "string" || !header.kid)))
+    const legacyV03 = typeof card.protocolVersion === "string" && /^0\./.test(card.protocolVersion) && !hasV1Interface(card);
+    if (legacyV03)
+      return { status: "unsupported", reason: "legacy_v03_signature_profile_not_verified" };
+    if (typeof header.kid !== "string" || !header.kid)
       return { status: "invalid", reason: "protected_header_kid_missing" };
     const typWarning = !legacyV03 && header.typ !== "JOSE";
     if (header.alg !== "ES256")
       return { status: "unsupported", reason: "unsupported_algorithm", kid: header.kid ?? null, alg: header.alg };
     if (!jwks || !Array.isArray(jwks.keys))
       return { status: "unverified", reason: "jwks_unavailable", kid: header.kid ?? null, alg: header.alg };
-    const matchingKeys = typeof header.kid === "string" && header.kid
-      ? jwks.keys.filter(key => key && key.kid === header.kid)
-      : legacyV03 ? jwks.keys.filter(key => key && key.kty === "EC" && key.crv === "P-256") : [];
-    if (!header.kid && legacyV03 && matchingKeys.length !== 1)
-      return { status: "unverified", reason: "legacy_key_id_missing_or_ambiguous", alg: header.alg };
+    const matchingKeys = jwks.keys.filter(key => key && key.kid === header.kid);
     const jwk = matchingKeys[0];
     if (!jwk) return { status: "invalid", reason: "jwks_kid_not_found", kid: header.kid ?? null, alg: header.alg };
     if (jwk.kty !== "EC" || jwk.crv !== "P-256" || typeof jwk.x !== "string" || typeof jwk.y !== "string")
@@ -502,11 +501,14 @@ export function auditCardDocuments(first, second, options = {}) {
     findings.push(finding("protected_header_typ_recommended", "warning",
       "A2A 1.x recommends typ=JOSE in the protected JWS header; the signature is still checked."));
   if (signatures.length > 0 && validSignatureCount === 0) {
+    const legacyV03 = typeof second.protocolVersion === "string" && /^0\./.test(second.protocolVersion) && !hasV1Interface(second);
     const result = signatureResults[0] ?? { status: "unverified", reason: "no_signature_result" };
     findings.push(finding(
       result.status === "invalid" ? "signature_verification_failed" : "signature_not_verified",
-      "error",
-      "No published Agent Card signature could be verified against a matching public key.",
+      legacyV03 && result.reason === "legacy_v03_signature_profile_not_verified" ? "warning" : "error",
+      legacyV03
+        ? "Legacy 0.3 signatures are not evaluated using the A2A 1.x canonicalization profile."
+        : "No published Agent Card signature could be verified against a matching public key.",
       { signatureResults }
     ));
   } else if (signatureResults.some(result => result.status !== "valid")) {
@@ -546,8 +548,9 @@ export async function auditCardUrl(cardUrl, options = {}) {
     const second = await safeGetJson(cardUrl, options);
     const card = second.value;
     const signatureList = Array.isArray(card?.signatures) ? card.signatures : [];
+    const legacyV03 = typeof card?.protocolVersion === "string" && /^0\./.test(card.protocolVersion) && !hasV1Interface(card);
     const jwksByUrl = {};
-    for (const signature of signatureList) {
+    for (const signature of (legacyV03 ? [] : signatureList)) {
       let header;
       try { header = JSON.parse(decodeBase64Url(signature.protected).toString("utf8")); }
       catch { continue; }
