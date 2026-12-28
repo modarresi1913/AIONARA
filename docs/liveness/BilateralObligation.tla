@@ -81,10 +81,10 @@ AutoDefault ==
 Next ==
   Claim \/ Submit \/ RequesterAccept \/ RequesterReject \/ AutoDefault \/ Tick
 
-Spec == Init /\ [][Next]_vars
+Spec == Init /\ [][Next]_vars /\ WF_vars(AutoDefault)
 
 NoOrphanAfterDeadline ==
-  (phase = "submitted" /\ now >= deadline) => requesterEntry # NoEntry
+  []( (phase = "submitted" /\ now >= deadline) => <> (requesterEntry # NoEntry) )
 
 NoDoubleDisposition ==
   requesterEntry \in {NoEntry, Accept, Reject, Default}
