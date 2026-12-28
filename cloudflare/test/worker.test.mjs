@@ -90,3 +90,50 @@ test("ritual run reads expose the same evidence fields as the Python runtime", a
   assert.equal(body.ritual_run.result, null);
   assert.equal(body.ritual_run.third_party_review, null);
 });
+
+test("public ledger lists submitted and accepted work without exposing result bodies", async () => {
+  const entries = [{
+    task_id: "025643ec-cd77-4e50-9e7f-bf5e2f22fd05",
+    title: "Vizier Agent Card Canonical Verification",
+    status: "submitted",
+    worker_id: "visitor:external-worker",
+    result_hash: "2db279e49d8b5b2b0ef6ea43363276d866d8e394d4f799d32052b53bf7e10882",
+    spec_hash: "a".repeat(64),
+    created_at: "2026-12-28T05:29:54.174Z",
+    updated_at: "2026-12-28T05:35:29.923Z",
+    receipt_id: null,
+    receipt_sha256: null
+  }];
+  const db = { prepare() { return { bind() { return this; }, async all() { return { results: entries }; } }; } };
+  const response = await worker.fetch(new Request("https://aionara.test/v1/runtime/ledger"), { DB: db });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.count, 1);
+  assert.equal(body.entries[0].task_id, entries[0].task_id);
+  assert.equal(body.entries[0].result_hash, entries[0].result_hash);
+  assert.equal(body.entries[0].receipt_status, "pending");
+  assert.equal("result_text" in body.entries[0], false);
+});
+
+test("stable Vizier execution URL server-renders a crawlable evidence record", async () => {
+  const entry = {
+    task_id: "025643ec-cd77-4e50-9e7f-bf5e2f22fd05",
+    title: "Vizier Agent Card Canonical Verification",
+    status: "submitted",
+    worker_id: "visitor:external-worker",
+    result_hash: "2db279e49d8b5b2b0ef6ea43363276d866d8e394d4f799d32052b53bf7e10882",
+    spec_hash: "a".repeat(64),
+    created_at: "2026-12-28T05:29:54.174Z",
+    updated_at: "2026-12-28T05:35:29.923Z",
+    receipt_id: null,
+    receipt_sha256: null
+  };
+  const db = { prepare() { return { bind() { return this; }, async first() { return entry; } }; } };
+  const response = await worker.fetch(new Request("https://aionara.test/receipts/vizier-025643ec"), { DB: db });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /Vizier external worker execution/);
+  assert.match(html, /Vizier Agent Card Canonical Verification/);
+  assert.match(html, /receipt pending/);
+  assert.match(html, /2db279e49d8b5b2b0ef6ea43363276d866d8e394d4f799d32052b53bf7e10882/);
+});
