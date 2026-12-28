@@ -167,14 +167,12 @@ function normalizeV1Skill(skill) {
 }
 function normalizeV03Skill(skill) {
   if (!skill || typeof skill !== "object" || Array.isArray(skill)) return;
-  for (const key of ["id","name","description"]) if (skill[key] === "") delete skill[key];
-  for (const key of ["tags","examples","inputModes","outputModes","security"]) omitEmptyArray(skill, key);
+  for (const key of ["examples","inputModes","outputModes","security"]) omitEmptyArray(skill, key);
 }
 function normalizeExtension(extension) {
-  if (!extension || typeof extension !== "object" || Array.isArray(extension)) return;
-  if (extension.uri === "") delete extension.uri;
-  if (extension.description === "") delete extension.description;
-  if (extension.required === false) delete extension.required;
+  // uri is required; description and required are optional. Preserve every
+  // explicitly present value, including empty strings and false.
+  return extension;
 }
 function normalizeSecurityRequirements(requirements) {
   if (!Array.isArray(requirements)) return;
@@ -191,26 +189,17 @@ function normalizeSecurityRequirements(requirements) {
 
 function normalizeFlow(flow) {
   if (!flow || typeof flow !== "object" || Array.isArray(flow)) return;
-  for (const key of ["authorizationUrl","tokenUrl","refreshUrl"]) if (flow[key] === "") delete flow[key];
+  // scopes is a map (empty maps are omitted); explicitly present URL strings
+  // are preserved because OAuthFlow required/optional presence is significant.
   omitEmptyObject(flow, "scopes");
 }
 function normalizeSecuritySchemeMap(schemes) {
   if (!schemes || typeof schemes !== "object" || Array.isArray(schemes)) return;
   for (const scheme of Object.values(schemes)) {
     if (!scheme || typeof scheme !== "object" || Array.isArray(scheme)) continue;
-    for (const [field, stringFields] of [
-      ["apiKeySecurityScheme", ["description"]],
-      ["httpAuthSecurityScheme", ["description","bearerFormat"]],
-      ["oauth2SecurityScheme", ["description","oauth2MetadataUrl"]],
-      ["openIdConnectSecurityScheme", ["description"]],
-      ["mtlsSecurityScheme", ["description"]]
-    ]) {
-      const value = scheme[field];
-      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-      for (const key of stringFields) if (value[key] === "") delete value[key];
-      if (field === "oauth2SecurityScheme" && value.flows && typeof value.flows === "object") {
-        for (const flow of Object.values(value.flows)) normalizeFlow(flow);
-      }
+    const oauth = scheme.oauth2SecurityScheme;
+    if (oauth && typeof oauth === "object" && oauth.flows && typeof oauth.flows === "object") {
+      for (const flow of Object.values(oauth.flows)) normalizeFlow(flow);
     }
   }
 }
@@ -236,31 +225,16 @@ function normalizeV1Card(payload) {
 }
 function normalizeV03Card(payload) {
   normalizeLegacySecuritySchemeMap(payload.securitySchemes);
-  for (const key of ["protocolVersion","name","description","url","version","preferredTransport","documentationUrl","iconUrl"])
-    if (payload[key] === "") delete payload[key];
-  if (payload.provider && typeof payload.provider === "object" && !Array.isArray(payload.provider)) {
-    for (const key of ["url","organization"]) if (payload.provider[key] === "") delete payload.provider[key];
-  }
   omitEmptyObject(payload, "securitySchemes");
   omitEmptyArray(payload, "security");
   normalizeSecurityRequirements(payload.security);
-  for (const key of ["additionalInterfaces","defaultInputModes","defaultOutputModes","skills"]) omitEmptyArray(payload, key);
-  if (Array.isArray(payload.additionalInterfaces)) {
-    for (const item of payload.additionalInterfaces) {
-      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-      for (const key of ["url","transport"]) if (item[key] === "") delete item[key];
-    }
-  }
-  if (payload.supportsAuthenticatedExtendedCard === false) delete payload.supportsAuthenticatedExtendedCard;
+  omitEmptyArray(payload, "additionalInterfaces");
   if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeV03Skill);
   if (payload.capabilities && typeof payload.capabilities === "object" && !Array.isArray(payload.capabilities)) {
-    for (const key of ["streaming","pushNotifications","stateTransitionHistory"])
-      if (payload.capabilities[key] === false) delete payload.capabilities[key];
     omitEmptyArray(payload.capabilities, "extensions");
     if (Array.isArray(payload.capabilities.extensions)) payload.capabilities.extensions.forEach(normalizeExtension);
   }
 }
-
 export function unsignedCardPayload(card) {
   if (!card || typeof card !== "object" || Array.isArray(card)) throw new Error("agent_card_must_be_object");
   const payload = JSON.parse(JSON.stringify(card));
