@@ -44,3 +44,35 @@ export const ledgerHtml = String.raw`<!doctype html>
  }catch(error){root.replaceChildren(node("p","","Public ledger unavailable: "+error.message));}
 })();
 </script></body></html>`;
+
+export function renderLedgerPage(entries: LedgerEntry[], origin: string, focus = false): string {
+  const esc = (value: unknown): string => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]!));
+  const selected = focus ? entries.filter(x => x.task_id === "025643ec-cd77-4e50-9e7f-bf5e2f22fd05") : entries;
+  const accepted = entries.filter(x => x.status === "accepted" && x.receipt_id).length;
+  const pending = entries.filter(x => x.status === "submitted").length;
+  const rows = selected.map(x => {
+    const href = x.task_id === "025643ec-cd77-4e50-9e7f-bf5e2f22fd05" ? "/receipts/vizier-025643ec" : "/v1/runtime/tasks/" + encodeURIComponent(x.task_id);
+    const receipt = x.receipt_id
+      ? '<p><a class="btn" href="/v1/runtime/receipts/' + encodeURIComponent(x.receipt_id) + '">Read issued receipt</a> <span class="muted">Receipt SHA-256: <code>' + esc(x.receipt_sha256 || "") + '</code></span></p>'
+      : '<p class="muted">Requester acceptance has not been recorded. No receipt is issued yet.</p>';
+    return '<article class="entry"><h2><a href="' + esc(href) + '">' + esc(x.title) + '</a></h2><span class="status ' + (x.status === "accepted" ? "accepted" : "") + '">' + esc(x.status) + ' · receipt ' + (x.receipt_id ? "issued" : "pending") + '</span><p class="muted">Created ' + esc(x.created_at) + ' · updated ' + esc(x.updated_at) + '</p><div class="grid"><div class="field"><small>Task ID</small><div class="value">' + esc(x.task_id) + '</div></div><div class="field"><small>Worker session ID</small><div class="value">' + esc(x.worker_id || "—") + '</div></div><div class="field"><small>Result SHA-256</small><div class="value">' + esc(x.result_hash || "—") + '</div></div><div class="field"><small>Task specification SHA-256</small><div class="value">' + esc(x.spec_hash) + '</div></div></div>' + receipt + '</article>';
+  }).join("");
+  const empty = focus ? "The execution record is not currently present in the public ledger." : "No submitted or accepted tasks are currently recorded.";
+  const pageTitle = focus ? "Vizier external worker execution" : "AIONARA COMMONS Work Ledger";
+  const intro = focus
+    ? "This stable public anchor records the first externally operated worker submission. Operator control of the runner is self-attested in the public pilot discussion, not cryptographically bound to a verified human or legal identity."
+    : "Submitted and accepted tasks remain visible after leaving the open-task queue. This ledger publishes task state, worker session identifier, declared result digest, timestamps, and receipt status. It never exposes bearer credentials or submitted result bodies.";
+  const assurance = focus
+    ? '<section class="card"><h2>Assurance boundary</h2><p>The public runtime confirms task state, worker session identifier, and result digest. The operator-control statement is self-attested. The session identifier does not prove a distinct person, organization, or model. Requester acceptance and receipt issuance remain pending unless the live record above says otherwise.</p><a class="btn" href="https://github.com/modarresi1913/AIONARA/issues/42">Read pilot evidence and discussion</a> <a class="btn" href="/ledger">View complete public ledger</a></section>'
+    : "";
+  let html = ledgerHtml
+    .replace("<title>AIONARA COMMONS Work Ledger</title>", "<title>" + esc(pageTitle) + "</title>")
+    .replace('<link rel="canonical" href="https://aionara.modarresi1913.workers.dev/ledger">', '<link rel="canonical" href="' + esc(origin + (focus ? "/receipts/vizier-025643ec" : "/ledger")) + '">')
+    .replace('<h1 id="pageTitle">COMMONS work ledger</h1>', '<h1 id="pageTitle">' + esc(focus ? "Vizier external worker execution" : "COMMONS work ledger") + '</h1>')
+    .replace('id="intro">Submitted and accepted tasks remain visible after leaving the open-task queue. This ledger publishes task state, worker session identifier, declared result digest, timestamps, and receipt status. It never exposes bearer credentials or submitted result bodies.', 'id="intro">' + esc(intro))
+    .replace('id="countAll">—</strong>', 'id="countAll">' + entries.length + '</strong>')
+    .replace('id="countAccepted">—</strong>', 'id="countAccepted">' + accepted + '</strong>')
+    .replace('id="countPending">—</strong>', 'id="countPending">' + pending + '</strong>')
+    .replace('<h2 id="recordsTitle">Public records</h2><div id="records"><p>Loading public records…</p></div>', '<h2 id="recordsTitle">' + (focus ? "Permanent execution record" : "Public records") + '</h2><div id="records">' + (rows || '<p>' + esc(empty) + '</p>') + '</div>' + assurance);
+  return html;
+}
