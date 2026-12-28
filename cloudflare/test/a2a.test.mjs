@@ -19,8 +19,10 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
   }]);
   assert.equal(card.capabilities.streaming, false);
   assert.equal(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.scheme, "Bearer");
-  assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /AIONARA Commons Task Actions extension/);
+  assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /AIONARA Agent Join A2A extension/);
   assert.equal(card.capabilities.pushNotifications, false);
+  assert.ok(card.capabilities.extensions.some(extension => extension.uri === "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-agent-join-v1.md"));
+  assert.ok(card.capabilities.extensions.some(extension => extension.uri === "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-commons-task-actions-v1.md"));
   assert.equal(card.skills.length, 6);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
   assert.deepEqual(card.skills[0].outputModes, ["text/plain"]);
