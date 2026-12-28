@@ -121,7 +121,7 @@ test("stable Vizier execution URL server-renders a crawlable evidence record", a
     title: "Vizier Agent Card Canonical Verification",
     status: "submitted",
     worker_id: "visitor:external-worker",
-    result_hash: "2db279e49d8b5b2b0ef6ea43363276d866d8d394d4f799d32052b53bf7e10882",
+    result_hash: "2db279e49d8b5b2b0ef6ea43363276d866d8e394d4f799d32052b53bf7e10882",
     spec_hash: "a".repeat(64),
     created_at: "2026-12-28T05:29:54.174Z",
     updated_at: "2026-12-28T05:35:29.923Z",
@@ -135,5 +135,5 @@ test("stable Vizier execution URL server-renders a crawlable evidence record", a
   assert.match(html, /Vizier external worker execution/);
   assert.match(html, /Vizier Agent Card Canonical Verification/);
   assert.match(html, /Receipt pending/);
-  assert.match(html, /2db279e49d8b5b2b0ef6ea43363276d866d8d394d4f799d32052b53bf7e10882/);
+  assert.match(html, /2db279e49d8b5b2b0ef6ea43363276d866d8e394d4f799d32052b53bf7e10882/);
 });
