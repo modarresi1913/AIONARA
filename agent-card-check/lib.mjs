@@ -358,16 +358,22 @@ export function verifyAgentCardSignature(card, signature, jwks) {
       return { status: "invalid", reason: "protected_header_malformed" };
     if (typeof header.alg !== "string" || !header.alg || header.alg === "none")
       return { status: "invalid", reason: "protected_header_alg_missing_or_forbidden" };
-    if (typeof header.kid !== "string" || !header.kid)
+    const legacyV03 = typeof card.protocolVersion === "string" && /^0\./.test(card.protocolVersion);
+    if ((!legacyV03 && (typeof header.kid !== "string" || !header.kid)))
       return { status: "invalid", reason: "protected_header_kid_missing" };
     if (header.typ !== undefined && header.typ !== "JOSE")
-      return { status: "warning", reason: "protected_header_typ_not_jose", kid: header.kid, alg: header.alg };
+      return { status: "warning", reason: "protected_header_typ_not_jose", kid: header.kid ?? null, alg: header.alg };
     if (header.alg !== "ES256")
-      return { status: "unsupported", reason: "unsupported_algorithm", kid: header.kid, alg: header.alg };
+      return { status: "unsupported", reason: "unsupported_algorithm", kid: header.kid ?? null, alg: header.alg };
     if (!jwks || !Array.isArray(jwks.keys))
-      return { status: "unverified", reason: "jwks_unavailable", kid: header.kid, alg: header.alg };
-    const jwk = jwks.keys.find(key => key && key.kid === header.kid);
-    if (!jwk) return { status: "invalid", reason: "jwks_kid_not_found", kid: header.kid, alg: header.alg };
+      return { status: "unverified", reason: "jwks_unavailable", kid: header.kid ?? null, alg: header.alg };
+    const matchingKeys = typeof header.kid === "string" && header.kid
+      ? jwks.keys.filter(key => key && key.kid === header.kid)
+      : legacyV03 ? jwks.keys.filter(key => key && key.kty === "EC" && key.crv === "P-256") : [];
+    if (!header.kid && legacyV03 && matchingKeys.length !== 1)
+      return { status: "unverified", reason: "legacy_key_id_missing_or_ambiguous", alg: header.alg };
+    const jwk = matchingKeys[0];
+    if (!jwk) return { status: "invalid", reason: "jwks_kid_not_found", kid: header.kid ?? null, alg: header.alg };
     if (jwk.kty !== "EC" || jwk.crv !== "P-256" || typeof jwk.x !== "string" || typeof jwk.y !== "string")
       return { status: "invalid", reason: "jwks_key_type_mismatch", kid: header.kid, alg: header.alg };
     if (jwk.use && jwk.use !== "sig") return { status: "invalid", reason: "jwks_key_not_for_signatures", kid: header.kid, alg: header.alg };
@@ -378,7 +384,7 @@ export function verifyAgentCardSignature(card, signature, jwks) {
     const publicKey = createPublicKey({ key: jwk, format: "jwk" });
     const valid = cryptoVerify("sha256", Buffer.from(signingInput, "ascii"),
       { key: publicKey, dsaEncoding: "ieee-p1363" }, decodeBase64Url(signature.signature));
-    return { status: valid ? "valid" : "invalid", reason: valid ? "signature_valid" : "signature_invalid", kid: header.kid, alg: header.alg };
+    return { status: valid ? "valid" : "invalid", reason: valid ? "signature_valid" : "signature_invalid", kid: header.kid ?? jwk.kid ?? null, alg: header.alg };
   } catch (error) {
     return { status: "invalid", reason: error instanceof Error ? error.message : "signature_verification_failed" };
   }
