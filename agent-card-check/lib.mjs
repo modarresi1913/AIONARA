@@ -214,6 +214,15 @@ function normalizeSecuritySchemeMap(schemes) {
     }
   }
 }
+function normalizeLegacySecuritySchemeMap(schemes) {
+  if (!schemes || typeof schemes !== "object" || Array.isArray(schemes)) return;
+  for (const scheme of Object.values(schemes)) {
+    if (!scheme || typeof scheme !== "object" || Array.isArray(scheme)) continue;
+    if (scheme.type === "oauth2" && scheme.flows && typeof scheme.flows === "object") {
+      for (const flow of Object.values(scheme.flows)) normalizeFlow(flow);
+    }
+  }
+}
 function normalizeV1Card(payload) {
   omitEmptyObject(payload, "securitySchemes");
   normalizeSecuritySchemeMap(payload.securitySchemes);
@@ -226,7 +235,7 @@ function normalizeV1Card(payload) {
   }
 }
 function normalizeV03Card(payload) {
-  normalizeSecuritySchemeMap(payload.securitySchemes);
+  normalizeLegacySecuritySchemeMap(payload.securitySchemes);
   for (const key of ["protocolVersion","name","description","url","version","preferredTransport","documentationUrl","iconUrl"])
     if (payload[key] === "") delete payload[key];
   if (payload.provider && typeof payload.provider === "object" && !Array.isArray(payload.provider)) {
@@ -312,42 +321,66 @@ export function validateAgentCard(card) {
     if (!card.securitySchemes || typeof card.securitySchemes !== "object" || Array.isArray(card.securitySchemes)) {
       findings.push(finding("security_schemes_invalid", "error", "securitySchemes must be an object map."));
     } else {
-      const variants = ["apiKeySecurityScheme","httpAuthSecurityScheme","oauth2SecurityScheme","openIdConnectSecurityScheme","mtlsSecurityScheme"];
       for (const [schemeName, scheme] of Object.entries(card.securitySchemes)) {
         const path = "securitySchemes." + schemeName;
         if (!scheme || typeof scheme !== "object" || Array.isArray(scheme)) {
           findings.push(finding("security_scheme_invalid", "error", path + " must be an object."));
           continue;
         }
-        const selected = variants.filter(key => Object.hasOwn(scheme, key));
-        if (selected.length !== 1) {
-          findings.push(finding("security_scheme_variant_invalid", "error",
-            path + " must contain exactly one A2A SecurityScheme variant; OpenAPI-style type/in fields are not A2A variants.",
-            { path }));
-          continue;
-        }
-        const variant = selected[0];
-        const config = scheme[variant];
-        if (!config || typeof config !== "object" || Array.isArray(config)) {
-          findings.push(finding("security_scheme_config_invalid", "error", path + "." + variant + " must be an object."));
-          continue;
-        }
-        if (variant === "apiKeySecurityScheme") {
-          if (typeof config.name !== "string" || !config.name.trim())
-            findings.push(finding("security_scheme_name_missing", "error", path + ".apiKeySecurityScheme.name is required."));
-          if (!["query","header","cookie"].includes(config.location))
-            findings.push(finding("security_scheme_location_invalid", "error", path + ".apiKeySecurityScheme.location must be query, header, or cookie."));
-        } else if (variant === "httpAuthSecurityScheme") {
-          if (typeof config.scheme !== "string" || !config.scheme.trim())
-            findings.push(finding("security_scheme_http_scheme_missing", "error", path + ".httpAuthSecurityScheme.scheme is required."));
-        } else if (variant === "openIdConnectSecurityScheme") {
-          if (!isHttpsUrl(config.openIdConnectUrl))
-            findings.push(finding("security_scheme_oidc_url_invalid", "error", path + ".openIdConnectSecurityScheme.openIdConnectUrl must be an absolute HTTPS URL."));
-        } else if (variant === "oauth2SecurityScheme") {
-          const hasFlows = config.flows && typeof config.flows === "object" && !Array.isArray(config.flows);
-          const hasMetadata = isHttpsUrl(config.oauth2MetadataUrl);
-          if (!hasFlows && !hasMetadata)
-            findings.push(finding("security_scheme_oauth2_config_missing", "error", path + ".oauth2SecurityScheme must declare flows or an HTTPS oauth2MetadataUrl."));
+        if (!v1) {
+          const type = scheme.type;
+          if (!["apiKey","http","oauth2","openIdConnect","mutualTLS"].includes(type)) {
+            findings.push(finding("legacy_security_scheme_type_invalid", "error",
+              path + ".type must use an A2A v0.3/OpenAPI discriminator (apiKey, http, oauth2, openIdConnect, mutualTLS)."));
+            continue;
+          }
+          if (type === "apiKey") {
+            if (typeof scheme.name !== "string" || !scheme.name.trim())
+              findings.push(finding("legacy_security_scheme_name_missing", "error", path + ".name is required for apiKey."));
+            if (!["query","header","cookie"].includes(scheme.in))
+              findings.push(finding("legacy_security_scheme_location_invalid", "error", path + ".in must be query, header, or cookie for apiKey."));
+          } else if (type === "http") {
+            if (typeof scheme.scheme !== "string" || !scheme.scheme.trim())
+              findings.push(finding("legacy_security_scheme_http_scheme_missing", "error", path + ".scheme is required for http."));
+          } else if (type === "openIdConnect") {
+            if (!isHttpsUrl(scheme.openIdConnectUrl))
+              findings.push(finding("legacy_security_scheme_oidc_url_invalid", "error", path + ".openIdConnectUrl must be an absolute HTTPS URL."));
+          } else if (type === "oauth2") {
+            if (!scheme.flows || typeof scheme.flows !== "object" || Array.isArray(scheme.flows))
+              findings.push(finding("legacy_security_scheme_oauth2_flows_missing", "error", path + ".flows must be an object for oauth2."));
+          }
+        } else {
+          const variants = ["apiKeySecurityScheme","httpAuthSecurityScheme","oauth2SecurityScheme","openIdConnectSecurityScheme","mtlsSecurityScheme"];
+          const selected = variants.filter(key => Object.hasOwn(scheme, key));
+          if (selected.length !== 1) {
+            findings.push(finding("security_scheme_variant_invalid", "error",
+              path + " must contain exactly one A2A v1 SecurityScheme variant; the v0.3 OpenAPI type/in shape is not valid in v1.",
+              { path }));
+            continue;
+          }
+          const variant = selected[0];
+          const config = scheme[variant];
+          if (!config || typeof config !== "object" || Array.isArray(config)) {
+            findings.push(finding("security_scheme_config_invalid", "error", path + "." + variant + " must be an object."));
+            continue;
+          }
+          if (variant === "apiKeySecurityScheme") {
+            if (typeof config.name !== "string" || !config.name.trim())
+              findings.push(finding("security_scheme_name_missing", "error", path + ".apiKeySecurityScheme.name is required."));
+            if (!["query","header","cookie"].includes(config.location))
+              findings.push(finding("security_scheme_location_invalid", "error", path + ".apiKeySecurityScheme.location must be query, header, or cookie."));
+          } else if (variant === "httpAuthSecurityScheme") {
+            if (typeof config.scheme !== "string" || !config.scheme.trim())
+              findings.push(finding("security_scheme_http_scheme_missing", "error", path + ".httpAuthSecurityScheme.scheme is required."));
+          } else if (variant === "openIdConnectSecurityScheme") {
+            if (!isHttpsUrl(config.openIdConnectUrl))
+              findings.push(finding("security_scheme_oidc_url_invalid", "error", path + ".openIdConnectSecurityScheme.openIdConnectUrl must be an absolute HTTPS URL."));
+          } else if (variant === "oauth2SecurityScheme") {
+            const hasFlows = config.flows && typeof config.flows === "object" && !Array.isArray(config.flows);
+            const hasMetadata = isHttpsUrl(config.oauth2MetadataUrl);
+            if (!hasFlows && !hasMetadata)
+              findings.push(finding("security_scheme_oauth2_config_missing", "error", path + ".oauth2SecurityScheme must declare flows or an HTTPS oauth2MetadataUrl."));
+          }
         }
       }
     }
