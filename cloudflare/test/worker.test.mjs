@@ -134,6 +134,6 @@ test("stable Vizier execution URL server-renders a crawlable evidence record", a
   const html = await response.text();
   assert.match(html, /Vizier external worker execution/);
   assert.match(html, /Vizier Agent Card Canonical Verification/);
-  assert.match(html, /Receipt pending/);
+  assert.match(html, /receipt pending/);
   assert.match(html, /2db279e49d8b5b2b0ef6ea43363276d866d8e394d4f799d32052b53bf7e10882/);
 });
