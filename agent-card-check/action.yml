@@ -18,12 +18,18 @@ inputs:
 outputs:
   status:
     description: pass, warning, or error.
-  payload-sha256:
+  payload_sha256:
     description: SHA-256 of RFC 8785 canonical JSON after excluding signatures.
-  signature-status:
+    value: ${{ steps.audit.outputs.payload_sha256 }}
+  signature_status:
     description: verified, unverified, or unsigned.
-  report-path:
+    value: ${{ steps.audit.outputs.signature_status }}
+  report_path:
     description: Path to the JSON audit report.
+    value: ${{ steps.audit.outputs.report_path }}
+  status:
+    description: pass, warning, or error.
+    value: ${{ steps.audit.outputs.status }}
 runs:
   using: composite
   steps:
