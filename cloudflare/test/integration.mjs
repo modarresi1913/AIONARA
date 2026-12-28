@@ -139,7 +139,7 @@ try {
   const joinedBody = await joinedResponse.json();
   assert.equal(joinedBody.id, joinPayload.id);
   const joinResult = joinedBody.result.message.metadata[joinExtension];
-  assert.equal(joinResult.status, "joined");
+  assert.equal(joinResult.status, "session_created");
   assert.equal(joinResult.joinRequestId, "723e4567-e89b-42d3-a456-426614174004");
   assert.equal(joinResult.session.identity_type, "anonymous_session");
   assert.ok(joinResult.session.session_token.length >= 32);
