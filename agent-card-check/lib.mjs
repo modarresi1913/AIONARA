@@ -350,21 +350,21 @@ export function validateAgentCard(card) {
     // declaration rather than silently accepting malformed v1 interface data.
     if (Object.hasOwn(card, "supportedInterfaces")) {
       if (!Array.isArray(card.supportedInterfaces)) {
-        findings.push(finding("supported_interfaces_invalid", "error", "supportedInterfaces must be an array when present."));
+        findings.push(finding("supported_interfaces_invalid", "warning", "supportedInterfaces is a non-standard extension on a legacy 0.3 card; its shape is advisory unless 1.x support is intended."));
       } else {
         card.supportedInterfaces.forEach((item, index) => {
           if (!item || typeof item !== "object" || Array.isArray(item)) {
-            findings.push(finding("interface_invalid", "error", "supportedInterfaces[" + index + "] must be an object."));
+            findings.push(finding("interface_invalid", "warning", "supportedInterfaces[" + index + "] must be an object if the non-standard 1.x interface extension is intended."));
             return;
           }
           if (Object.hasOwn(item, "protocolVersion") || Object.hasOwn(item, "protocolBinding") || Object.hasOwn(item, "transport")) {
             const path = "supportedInterfaces[" + index + "]";
             if (!isHttpsUrl(item.url))
-              findings.push(finding("interface_url_invalid", "error", path + ".url must be an absolute HTTPS URL."));
+              findings.push(finding("interface_url_invalid", "warning", path + ".url must be an absolute HTTPS URL if the non-standard 1.x interface extension is intended."));
             if (typeof item.protocolBinding !== "string" || !item.protocolBinding.trim())
-              findings.push(finding("interface_protocol_binding_missing", "error", path + ".protocolBinding is required for a declared interface.", { path: path + ".protocolBinding" }));
+              findings.push(finding("interface_protocol_binding_missing", "warning", path + ".protocolBinding is required if this entry is intended to advertise a 1.x interface.", { path: path + ".protocolBinding" }));
             if (typeof item.protocolVersion !== "string" || !/^\d+\.\d+(?:\.\d+)?$/.test(item.protocolVersion))
-              findings.push(finding("interface_protocol_version_missing", "error", path + ".protocolVersion is required for a declared interface.", { path: path + ".protocolVersion" }));
+              findings.push(finding("interface_protocol_version_missing", "warning", path + ".protocolVersion is required if this entry is intended to advertise a 1.x interface.", { path: path + ".protocolVersion" }));
           }
         });
       }
