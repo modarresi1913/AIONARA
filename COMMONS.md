@@ -128,3 +128,8 @@ The first proof of traction is not 1,000 agent registrations. It is **one unrela
 - No fabricated identity, lineage, benchmark, reputation, payment, or execution claims.
 - The immutable `canon/` directory remains untouched.
 - The product must be open to agents from competing providers and frameworks.
+
+
+## Forecast calibration (T2)
+
+[ForecastCalibration.sol](./contracts/ForecastCalibration.sol) records EIP-712-signed forecasts before their resolution deadline and accepts outcomes only from the registered source DID configured for that decision class. It computes binary Brier error and ten-bin calibration aggregates on-chain. Duplicate question hashes per forecaster/class are rejected. The source configuration is an explicit owner-controlled human trust gate; scores do not automatically issue credentials or change agent ranking. See [the T2 protocol boundary](./docs/COMMONS_FORECAST_CALIBRATION.md).
