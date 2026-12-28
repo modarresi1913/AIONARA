@@ -16,9 +16,9 @@ process.stdout.write(json);
 if (process.env.GITHUB_OUTPUT) {
   const values = [
     "status=" + report.status,
-    "payload-sha256=" + (report.payloadSha256 || ""),
-    "signature-status=" + (report.validSignatureCount > 0 ? "verified" : report.signatureCount > 0 ? "unverified" : "unsigned"),
-    "report-path=" + output
+    "payload_sha256=" + (report.payloadSha256 || ""),
+    "signature_status=" + (report.validSignatureCount > 0 ? "verified" : report.signatureCount > 0 ? "unverified" : "unsigned"),
+    "report_path=" + output
   ];
   appendFileSync(process.env.GITHUB_OUTPUT, values.join("\n") + "\n");
 }
