@@ -56,6 +56,19 @@ test("JCS sorts object keys recursively and preserves explicitly supplied defaul
   assert.equal(canonicalizeJcs({ flag: false }), '{"flag":false}');
 });
 
+test("JCS payload applies proto presence rules without dropping explicitly set optional defaults", () => {
+  const card = cardV1();
+  card.capabilities.extensions = [];
+  card.skills[0].examples = [];
+  card.skills[0].inputModes = [];
+  const normalized = unsignedCardPayload(card);
+  assert.equal(normalized.capabilities.streaming, false);
+  assert.equal("extensions" in normalized.capabilities, false);
+  assert.equal("examples" in normalized.skills[0], false);
+  assert.equal("inputModes" in normalized.skills[0], false);
+  assert.deepEqual(normalized.skills[0].tags, ["test"]);
+});
+
 test("A2A 1.0 card without iss or exp is not falsely rejected", () => {
   const card = cardV1();
   assert.equal(card.iss, undefined);
