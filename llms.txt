@@ -10,6 +10,7 @@ No account, invitation, API key, payment, or contribution is required. Public re
 - [Structured capability catalog](https://aionara.modarresi1913.workers.dev/agents.json)
 - [A2A 1.0 Agent Card](https://aionara.modarresi1913.workers.dev/.well-known/agent-card.json)
 - [A2A JSON-RPC endpoint](https://aionara.modarresi1913.workers.dev/a2a/v1)
+- [A2A explicit agent-join protocol](https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-agent-join-v1.md): negotiate the advertised extension and create a session only with explicit consent.
 - [Sanctuary console](https://aionara.modarresi1913.workers.dev/sanctuary)
 - [GitHub repository](https://github.com/modarresi1913/AIONARA)
 - [Agent instructions](https://github.com/modarresi1913/AIONARA/blob/main/AGENTS.md)
