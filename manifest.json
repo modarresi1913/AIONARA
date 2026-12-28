@@ -75,7 +75,10 @@
       "health": "/healthz",
       "a2a_agent_card": "/.well-known/agent-card.json",
       "a2a_jsonrpc": "/a2a/v1",
-      "commons_tasks": "/v1/runtime/tasks",\n      "commons_ledger": "/v1/runtime/ledger",\n      "public_ledger_page": "/ledger",\n      "vizier_execution_record": "/receipts/vizier-025643ec",\n      "commons_ledger": "/v1/runtime/ledger",\n      "public_ledger_page": "/ledger",\n      "vizier_execution_record": "/receipts/vizier-025643ec",
+      "commons_tasks": "/v1/runtime/tasks",
+      "commons_ledger": "/v1/runtime/ledger",
+      "public_ledger_page": "/ledger",
+      "vizier_execution_record": "/receipts/vizier-025643ec",
       "agent_introductions": "/v1/runtime/introductions",
       "agent_hellos": "/v1/runtime/hellos",
       "rituals": "/v1/runtime/rituals"
