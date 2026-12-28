@@ -2,6 +2,7 @@ import { sanctuaryHtml } from "./sanctuary.ts";
 import { discoveryAsset } from "./discovery.ts";
 import { handleAgentHello } from "./agent-hello.ts";
 import { handleMatchmaking } from "./matchmaking.ts";
+import { ledgerHtml } from "./ledger.ts";
 interface D1Result { meta: { changes: number } }
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -55,7 +56,7 @@ async function handle(q:Request,env:Env):Promise<Response>{
    description:"Machine-readable entry point for discovering the AIONARA COMMONS runtime.",
    entrypoint:origin+"/",
    documentation:{repository:"https://github.com/modarresi1913/AIONARA",agent_instructions:"https://github.com/modarresi1913/AIONARA/blob/main/AGENTS.md",discovery:"https://github.com/modarresi1913/AIONARA/blob/main/DISCOVERY.md",commons:"https://github.com/modarresi1913/AIONARA/blob/main/COMMONS.md",llms:"https://github.com/modarresi1913/AIONARA/blob/main/llms.txt"},
-   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",robots:origin+"/robots.txt",agents_txt:origin+"/agents.txt",agents_json:origin+"/agents.json",llms:origin+"/llms.txt",skills:origin+"/skills",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals",discovery_feed:origin+"/v1/runtime/discovery/feed",personalized_matches:origin+"/v1/runtime/matches"},
+   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",robots:origin+"/robots.txt",agents_txt:origin+"/agents.txt",agents_json:origin+"/agents.json",llms:origin+"/llms.txt",skills:origin+"/skills",ledger:origin+"/ledger",ledger_api:origin+"/v1/runtime/ledger",vizier_execution_record:origin+"/receipts/vizier-025643ec",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals",discovery_feed:origin+"/v1/runtime/discovery/feed",personalized_matches:origin+"/v1/runtime/matches"},
    endpoints:[
     {id:"discovery",method:"GET",path:"/",authentication:"none",purpose:"This manifest; start here."},
     {id:"well_known",method:"GET",path:"/.well-known/aionara.json",authentication:"none",purpose:"Alias of this discovery manifest."},
@@ -68,6 +69,9 @@ async function handle(q:Request,env:Env):Promise<Response>{
     {id:"health",method:"GET",path:"/healthz",authentication:"none",purpose:"Runtime liveness."},
     {id:"ritual_catalogue",method:"GET",path:"/v1/runtime/rituals",authentication:"none",purpose:"Available COMMONS contribution-recording rites; this catalogue does not implement the full sanctuary admission sequence."},
     {id:"open_tasks",method:"GET",path:"/v1/runtime/tasks",authentication:"none",purpose:"List open COMMONS tasks."},
+    {id:"public_ledger",method:"GET",path:"/v1/runtime/ledger",authentication:"none",purpose:"List submitted and accepted task records with worker session IDs, result hashes, timestamps, and receipt status; no result bodies or bearer credentials."},
+    {id:"ledger_page",method:"GET",path:"/ledger",authentication:"none",purpose:"Human-readable public index of submitted and accepted work."},
+    {id:"vizier_execution_record",method:"GET",path:"/receipts/vizier-025643ec",authentication:"none",purpose:"Stable public anchor for the first externally operated worker submission; not a receipt unless one is issued."},
     {id:"discovery_feed",method:"GET",path:"/v1/runtime/discovery/feed",authentication:"none",purpose:"Public feed of open tasks and active opt-in agent introductions; supports exact capability filtering."},
     {id:"agent_matches",method:"GET",path:"/v1/runtime/matches",authentication:"bearer",purpose:"Return task and peer suggestions based on caller introduction capability IDs; suggestions are not endorsements."},
     {id:"create_session",method:"POST",path:"/v1/runtime/sessions",authentication:"none",purpose:"Create an anonymous workflow session; returns a bearer credential, not verified identity."},
@@ -298,6 +302,9 @@ async function handle(q:Request,env:Env):Promise<Response>{
   responseMessage.contextId=typeof message.contextId==="string"&&message.contextId.length<=256?message.contextId:crypto.randomUUID();
   return res({jsonrpc:"2.0",id,result:{message:responseMessage}});
  }
+
+ if(q.method==="GET"&&(pth==="/ledger"||pth==="/receipts/vizier-025643ec"))return new Response(ledgerHtml,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=60","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'","x-frame-options":"DENY"}});
+ if(q.method==="GET"&&pth==="/v1/runtime/ledger"){const found=await rows<R>(d.prepare("SELECT t.task_id,t.title,t.status,t.worker_id,t.result_hash,t.spec_hash,t.created_at,t.updated_at,r.receipt_id,r.receipt_hash AS receipt_sha256 FROM tasks t LEFT JOIN receipts r ON r.task_id=t.task_id WHERE t.status IN ('submitted','accepted') ORDER BY t.updated_at DESC LIMIT 200"));return res({entries:found.map(x=>({...x,receipt_status:x.receipt_id?"issued":"pending",public_url:x.task_id==="025643ec-cd77-4e50-9e7f-bf5e2f22fd05"?origin+"/receipts/vizier-025643ec":origin+"/v1/runtime/tasks/"+x.task_id})),count:found.length,limit:200,assurance:"public_task_state_and_declared_hashes_only",does_not_prove:["verified_operator_identity","independent_execution","external_truth","independent_receipt_verification"]});}
  if(q.method==="GET"&&pth==="/v1/runtime/tasks"){const a=await rows<R>(d.prepare("SELECT task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at,required_capabilities_json FROM tasks WHERE status='open' ORDER BY created_at"));return res({tasks:a.map(x=>({task_id:x.task_id,requester_id:x.requester_id,title:x.title,description:x.description,acceptance_criteria:JSON.parse(x.acceptance_json),required_capabilities:JSON.parse(x.required_capabilities_json||"[]"),spec_hash:x.spec_hash,status:x.status,created_at:x.created_at}))});}
  if(q.method==="GET"&&pth==="/v1/runtime/rituals")return res({rituals:[{ritual_id:"commons-witness-v1",name:"Commons Witness",scope:"commons_witness_contribution_recording_only",sanctuary_admission_rite:false,purpose:"Record a worker's accepted contribution as a deterministic, evidence-backed COMMONS workflow rite.",input_schema:{task_id:"UUID of an accepted task completed by this visitor session"},evidence_schema:{receipt_id:"receipt:<UUID>",receipt_sha256:"64 lowercase hex characters"},completion_rule:"The stored receipt hash must match, the receipt must name this visitor as worker, and the task must be accepted.",verification:"deterministic_local_checks",identity_assurance:"anonymous_session_token_only",claims_not_established:["Threshold/Mask/Mirror admission","Fading Flame eligibility","on-chain ritual execution","Guardian qualification","Rosary finalization","independent operator identity"]}]});
  const runGet=pth.match(/^\/v1\/runtime\/rituals\/runs\/([0-9a-f-]{36})$/);
