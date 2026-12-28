@@ -154,10 +154,70 @@ export function canonicalizeJcs(value) {
   throw new Error("unsupported_json_value");
 }
 
+function omitEmptyArray(object, key) {
+  if (Array.isArray(object[key]) && object[key].length === 0) delete object[key];
+}
+function omitEmptyObject(object, key) {
+  if (object[key] && typeof object[key] === "object" && !Array.isArray(object[key]) && Object.keys(object[key]).length === 0)
+    delete object[key];
+}
+function normalizeSkill(skill) {
+  if (!skill || typeof skill !== "object" || Array.isArray(skill)) return;
+  for (const key of ["examples","inputModes","outputModes","securityRequirements"]) omitEmptyArray(skill, key);
+}
+function normalizeExtension(extension) {
+  if (!extension || typeof extension !== "object" || Array.isArray(extension)) return;
+  if (extension.uri === "") delete extension.uri;
+  if (extension.description === "") delete extension.description;
+  if (extension.required === false) delete extension.required;
+}
+function normalizeSecurityRequirements(requirements) {
+  if (!Array.isArray(requirements)) return;
+  for (const requirement of requirements) {
+    if (!requirement || typeof requirement !== "object" || Array.isArray(requirement)) continue;
+    const schemes = requirement.schemes;
+    if (!schemes || typeof schemes !== "object" || Array.isArray(schemes)) continue;
+    for (const value of Object.values(schemes)) {
+      if (value && typeof value === "object" && !Array.isArray(value)) omitEmptyArray(value, "list");
+    }
+    omitEmptyObject(requirement, "schemes");
+  }
+}
+function normalizeV1Card(payload) {
+  omitEmptyObject(payload, "securitySchemes");
+  omitEmptyArray(payload, "securityRequirements");
+  normalizeSecurityRequirements(payload.securityRequirements);
+  if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeSkill);
+  if (payload.capabilities && typeof payload.capabilities === "object" && !Array.isArray(payload.capabilities)) {
+    omitEmptyArray(payload.capabilities, "extensions");
+    if (Array.isArray(payload.capabilities.extensions)) payload.capabilities.extensions.forEach(normalizeExtension);
+  }
+}
+function normalizeV03Card(payload) {
+  omitEmptyObject(payload, "securitySchemes");
+  omitEmptyArray(payload, "security");
+  normalizeSecurityRequirements(payload.security);
+  omitEmptyArray(payload, "additionalInterfaces");
+  if (payload.supportsAuthenticatedExtendedCard === false) delete payload.supportsAuthenticatedExtendedCard;
+  if (payload.preferredTransport === "") delete payload.preferredTransport;
+  if (payload.documentationUrl === "") delete payload.documentationUrl;
+  if (payload.iconUrl === "") delete payload.iconUrl;
+  if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeSkill);
+  if (payload.capabilities && typeof payload.capabilities === "object" && !Array.isArray(payload.capabilities)) {
+    for (const key of ["streaming","pushNotifications","stateTransitionHistory"])
+      if (payload.capabilities[key] === false) delete payload.capabilities[key];
+    omitEmptyArray(payload.capabilities, "extensions");
+    if (Array.isArray(payload.capabilities.extensions)) payload.capabilities.extensions.forEach(normalizeExtension);
+  }
+}
+
 export function unsignedCardPayload(card) {
   if (!card || typeof card !== "object" || Array.isArray(card)) throw new Error("agent_card_must_be_object");
-  const payload = { ...card };
+  const payload = JSON.parse(JSON.stringify(card));
   delete payload.signatures;
+  const legacy = typeof payload.protocolVersion === "string" && /^0\./.test(payload.protocolVersion);
+  if (legacy) normalizeV03Card(payload);
+  else normalizeV1Card(payload);
   return payload;
 }
 
