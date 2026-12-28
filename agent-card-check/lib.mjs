@@ -163,7 +163,7 @@ function omitEmptyObject(object, key) {
 }
 function normalizeSkill(skill) {
   if (!skill || typeof skill !== "object" || Array.isArray(skill)) return;
-  for (const key of ["examples","inputModes","outputModes","securityRequirements"]) omitEmptyArray(skill, key);
+  for (const key of ["examples","inputModes","outputModes","securityRequirements","security"]) omitEmptyArray(skill, key);
 }
 function normalizeExtension(extension) {
   if (!extension || typeof extension !== "object" || Array.isArray(extension)) return;
