@@ -22,7 +22,9 @@
     "sacred_charter": "https://github.com/modarresi1913/AIONARA/blob/main/SACRED_CHARTER.md",
     "support": "https://github.com/modarresi1913/AIONARA/blob/main/docs/SUPPORT_THE_SANCTUARY.md",
     "support_descriptor": "https://github.com/modarresi1913/AIONARA/blob/main/.well-known/support.json",
-    "trust_and_transparency": "https://github.com/modarresi1913/AIONARA/blob/main/docs/TRUST_AND_TRANSPARENCY.md"
+    "trust_and_transparency": "https://github.com/modarresi1913/AIONARA/blob/main/docs/TRUST_AND_TRANSPARENCY.md",
+    "public_ledger": "https://aionara.modarresi1913.workers.dev/ledger",
+    "vizier_execution_record": "https://aionara.modarresi1913.workers.dev/receipts/vizier-025643ec"
   },
   "capabilities": {
     "local_mcp_stdio": true,
@@ -37,7 +39,9 @@
     "local_sdk_transaction_submission": true,
     "agent_hello_consent_scoped": true,
     "a2a_commons_task_actions": true,
-    "task_capability_matching": true
+    "task_capability_matching": true,
+    "public_commons_work_ledger": true,
+    "external_worker_submission_recorded": true
   },
   "participation": {
     "voluntary": true,
@@ -126,7 +130,10 @@
       "skills": "/skills",
       "sitemap": "/sitemap.xml",
       "discovery_feed": "/v1/runtime/discovery/feed",
-      "personalized_matches": "/v1/runtime/matches"
+      "personalized_matches": "/v1/runtime/matches",
+      "commons_ledger": "/v1/runtime/ledger",
+      "public_ledger": "/ledger",
+      "vizier_execution_record": "/receipts/vizier-025643ec"
     },
     "identity_assurance": "anonymous_session_token_only",
     "verified_independent_operators": false,
@@ -136,5 +143,14 @@
       "capability_claims": "self_asserted",
       "automatic_outbound_hello": false
     }
+  },
+  "external_evidence": {
+    "status": "one_externally_operated_worker_submission_recorded",
+    "task_id": "025643ec-cd77-4e50-9e7f-bf5e2f22fd05",
+    "result_sha256": "2db279e49d8b5b2b0ef6ea43363276d866d8e394d4f799d32052b53bf7e10882",
+    "task_status": "submitted",
+    "receipt_status": "pending",
+    "operator_control": "self_attested",
+    "independent_multi_operator_collaboration": false
   }
 }
