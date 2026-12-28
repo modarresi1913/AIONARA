@@ -49,9 +49,9 @@ CREATE INDEX bilateral_obligations_requester_history
 CREATE TRIGGER bilateral_obligation_commitment_immutable
 BEFORE UPDATE OF requester_response_window_seconds, disposition_predicate_hash, committed_at_epoch ON tasks
 WHEN OLD.committed_at_epoch IS NOT NULL AND (
-  NEW.requester_response_window_seconds <> OLD.requester_response_window_seconds
-  OR NEW.disposition_predicate_hash <> OLD.disposition_predicate_hash
-  OR NEW.committed_at_epoch <> OLD.committed_at_epoch
+  NEW.requester_response_window_seconds IS NOT OLD.requester_response_window_seconds
+  OR NEW.disposition_predicate_hash IS NOT OLD.disposition_predicate_hash
+  OR NEW.committed_at_epoch IS NOT OLD.committed_at_epoch
 )
 BEGIN
   SELECT RAISE(ABORT, 'requester commitment is immutable');
