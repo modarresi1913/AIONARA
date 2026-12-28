@@ -2,6 +2,7 @@ import { sanctuaryHtml } from "./sanctuary.ts";
 import { discoveryAsset } from "./discovery.ts";
 import { handleAgentHello } from "./agent-hello.ts";
 import { handleMatchmaking } from "./matchmaking.ts";
+import { renderLedgerPage, type LedgerEntry, type LedgerOutcome } from "./ledger.ts";
 interface D1Result { meta: { changes: number } }
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -38,6 +39,51 @@ async function eventWrite(d:D1Database,m:D1PreparedStatement|D1PreparedStatement
  try{await d.batch([...(Array.isArray(m)?m:[m]),d.prepare(sql).bind(crypto.randomUUID(),t,a,s,canon(p),at,prev,h,Z,prev,...params,Z,prev,...params)]);return;}catch(e){const latest=await d.prepare("SELECT event_hash FROM events ORDER BY seq DESC LIMIT 1").first<R>();if((latest?.event_hash||Z)!==prev){if(n===7)throw e;continue;}const message=e instanceof Error?e.message:String(e);if(message.includes("UNIQUE constraint failed")||message.includes("NOT NULL constraint failed: events.event_id"))fail(409,"conflict");throw e;}}
 }
 async function rows<T>(s:D1PreparedStatement):Promise<T[]>{return (await s.all<T>()).results||[];}
+function publicLedgerEntry(r:R,origin:string):LedgerEntry {
+ const receiptId=typeof r.receipt_id==="string"&&r.receipt_id.length?r.receipt_id:null;
+ const receiptHash=typeof r.receipt_sha256==="string"&&r.receipt_sha256.length?r.receipt_sha256:null;
+ const receiptStatus:LedgerEntry["receipt_status"]=receiptId&&receiptHash?"issued":receiptId||receiptHash?"inconsistent":"not_issued";
+ const taskStatus=String(r.task_status||"");
+ const obligationState=typeof r.obligation_state==="string"?r.obligation_state:null;
+ const disposition=typeof r.requester_disposition==="string"?r.requester_disposition:null;
+ const deadline=Number.isFinite(Number(r.disposition_deadline_epoch))&&r.disposition_deadline_epoch!==null?Number(r.disposition_deadline_epoch):null;
+ let outcome:LedgerOutcome="inconsistent";
+ if(receiptStatus==="inconsistent")outcome="inconsistent";
+ else if(taskStatus==="accepted"&&receiptStatus==="issued"&&(!obligationState||obligationState==="accepted"))outcome="accepted";
+ else if(taskStatus==="submitted"&&obligationState==="rejected"&&disposition==="reject"&&receiptStatus==="not_issued")outcome="rejected";
+ else if(taskStatus==="submitted"&&obligationState==="defaulted"&&disposition==="default_no_response"&&receiptStatus==="not_issued")outcome="default_no_response";
+ else if(taskStatus==="submitted"&&obligationState==="awaiting_requester"&&receiptStatus==="not_issued")outcome=deadline!==null&&deadline<=Math.floor(Date.now()/1000)?"awaiting_scheduler":"awaiting_requester";
+ else if(taskStatus==="submitted"&&!obligationState&&receiptStatus==="not_issued")outcome="legacy_unresolved";
+ const labels:Record<LedgerOutcome,string>={
+  accepted:"Requester accepted",
+  rejected:"Requester rejected",
+  default_no_response:"Requester did not respond",
+  awaiting_requester:"Awaiting requester response",
+  awaiting_scheduler:"Deadline elapsed · scheduler pending",
+  legacy_unresolved:"Legacy submission · unresolved",
+  inconsistent:"Inconsistent task/receipt state"
+ };
+ const explanations:Record<LedgerOutcome,string>={
+  accepted:"The task is accepted and a stored receipt with a digest is present. This records requester acceptance, not independent verification of the work.",
+  rejected:"The authorized requester recorded rejection. This is a task disposition, not a misconduct finding or a universal quality judgment.",
+  default_no_response:"The requester did not respond within a precommitted response window. This is a liveness disposition only; it is not a quality judgment or misconduct finding.",
+  awaiting_requester:"The worker submitted the task and the requester response window is still open.",
+  awaiting_scheduler:"The committed response deadline has elapsed, but the scheduler has not yet recorded default_no_response. No default is inferred before that transition.",
+  legacy_unresolved:"This task predates the bilateral-obligation commitment. No response deadline or default is inferred retroactively.",
+  inconsistent:"The task, obligation, or stored receipt fields conflict. Do not treat this record as accepted or use it for reputation."
+ };
+ const receiptUrl=receiptStatus==="issued"&&receiptId?origin+"/v1/runtime/receipts/"+encodeURIComponent(receiptId):null;
+ const publicUrl=r.task_id==="025643ec-cd77-4e50-9e7f-bf5e2f22fd05"?origin+"/receipts/vizier-025643ec":origin+"/v1/runtime/tasks/"+encodeURIComponent(String(r.task_id));
+ return {
+  task_id:String(r.task_id),title:String(r.title),task_status:taskStatus,outcome,outcome_label:labels[outcome],outcome_explanation:explanations[outcome],
+  obligation_state:obligationState,requester_disposition:disposition,disposition_deadline_epoch:deadline,
+  worker_id:typeof r.worker_id==="string"?r.worker_id:null,result_hash:typeof r.result_hash==="string"?r.result_hash:null,
+  spec_hash:String(r.spec_hash||""),created_at:String(r.created_at||""),updated_at:String(r.updated_at||""),
+  receipt_id:receiptId,receipt_sha256:receiptHash,receipt_status:receiptStatus,receipt_url:receiptUrl,public_url:publicUrl
+ };
+}
+const PUBLIC_LEDGER_SQL="SELECT t.task_id,t.title,t.status AS task_status,t.worker_id,t.result_hash,t.spec_hash,t.created_at,t.updated_at,o.state AS obligation_state,o.requester_disposition,o.disposition_deadline_epoch,r.receipt_id,r.receipt_hash AS receipt_sha256 FROM tasks t LEFT JOIN bilateral_obligations o ON o.task_id=t.task_id LEFT JOIN receipts r ON r.task_id=t.task_id WHERE t.status IN ('submitted','accepted') ORDER BY t.updated_at DESC LIMIT 200";
+
 async function allowRequest(d:D1Database,key:string,limit:number,windowSeconds=60):Promise<boolean>{const windowStart=Math.floor(Date.now()/1000/windowSeconds)*windowSeconds;const row=await d.prepare("INSERT INTO rate_limits(bucket_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET request_count=CASE WHEN rate_limits.window_start=excluded.window_start THEN rate_limits.request_count+1 ELSE 1 END,window_start=excluded.window_start RETURNING request_count").bind(key,windowStart).first<R>();return !!row&&Number(row.request_count)<=limit;}
 async function handle(q:Request,env:Env):Promise<Response>{
  const matchResponse=await handleMatchmaking(q,env);if(matchResponse)return matchResponse;
@@ -105,6 +151,9 @@ async function handle(q:Request,env:Env):Promise<Response>{
    cache_control:"no-store"
   });
  }
+ if(q.method==="GET"&&pth==="/v1/runtime/ledger"){const found=await rows<R>(d.prepare(PUBLIC_LEDGER_SQL));const entries=found.map(x=>publicLedgerEntry(x,origin));return res({entries,count:entries.length,limit:200,assurance:"protocol_observed_task_and_stored_receipt_metadata_only",does_not_prove:["verified_operator_identity","independent_execution","external_truth","independent_receipt_verification"]});}
+ if(q.method==="GET"&&pth==="/ledger"){const found=await rows<R>(d.prepare(PUBLIC_LEDGER_SQL));return new Response(renderLedgerPage(found.map(x=>publicLedgerEntry(x,origin)),origin),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=60","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'","x-frame-options":"DENY"}});}
+ if(q.method==="GET"&&pth==="/receipts/vizier-025643ec"){const found=await d.prepare(PUBLIC_LEDGER_SQL.replace("ORDER BY t.updated_at DESC LIMIT 200","AND t.task_id=?")).bind("025643ec-cd77-4e50-9e7f-bf5e2f22fd05").first<R>();if(!found)fail(404,"execution_record_not_found");return new Response(renderLedgerPage([publicLedgerEntry(found,origin)],origin,true),{headers:{"content-type":"text/html; charset=utf-8","cache-control":"public, max-age=60","x-content-type-options":"nosniff","referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'","x-frame-options":"DENY"}});}
  if(q.method==="GET"&&pth==="/healthz")return res({status:"ok",service:"aionara-commons-cloudflare",version:"0.1.0"});
 
  if(q.method==="GET"&&pth==="/.well-known/agent-card.json"){
