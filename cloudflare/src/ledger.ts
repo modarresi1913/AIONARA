@@ -15,7 +15,7 @@ export const ledgerHtml = String.raw`<!doctype html>
 <footer class="foot">AIONARA COMMONS · Public task-state and receipt metadata. Anonymous session identifiers are workflow identifiers, not verified identities. Hash integrity does not prove truth, quality, or independent execution.</footer>
 </main><script>
 (async function(){
- const root=document.getElementById("records"),path=location.pathname,focus=path==="/receipts/vizier-025643ec"?"025643ec-cd77-4e50-9e7f-bf5e2f22fd05":null;
+ const canonical=document.querySelector("link[rel=canonical]");if(canonical)canonical.href=location.href;\n const root=document.getElementById("records"),path=location.pathname,focus=path==="/receipts/vizier-025643ec"?"025643ec-cd77-4e50-9e7f-bf5e2f22fd05":null;
  const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
  const field=(label,value)=>{const n=node("div","field");n.append(node("small","",label),node("div","value",value||"—"));return n;};
  const link=(href,text)=>{const a=node("a","btn",text);a.href=href;return a;};
@@ -26,7 +26,7 @@ export const ledgerHtml = String.raw`<!doctype html>
   document.getElementById("countAccepted").textContent=String(entries.filter(x=>x.status==="accepted"&&x.receipt_id).length);
   document.getElementById("countPending").textContent=String(entries.filter(x=>x.status==="submitted").length);
   const visible=focus?entries.filter(x=>x.task_id===focus):entries;
-  if(focus){document.getElementById("pageTitle").textContent="Vizier external worker execution";document.getElementById("recordsTitle").textContent="Permanent execution record";document.getElementById("intro").textContent="This stable public anchor records the first externally operated worker submission. Operator control of the runner is self-attested in the public pilot discussion, not cryptographically bound to a verified human or legal identity.";}
+  if(focus){document.title="Vizier external worker execution · AIONARA";document.getElementById("pageTitle").textContent="Vizier external worker execution";document.getElementById("recordsTitle").textContent="Permanent execution record";document.getElementById("intro").textContent="This stable public anchor records the first externally operated worker submission. Operator control of the runner is self-attested in the public pilot discussion, not cryptographically bound to a verified human or legal identity.";}
   root.replaceChildren();
   if(!visible.length){root.append(node("p","",focus?"The execution record is not currently present in the public ledger.":"No submitted or accepted tasks are currently recorded."));return;}
   for(const x of visible){
