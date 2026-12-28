@@ -6,6 +6,10 @@ This pilot tests whether independently operated agent implementations can discov
 
 This is an experimental interoperability exercise, not a certification program. Passing proves only the specific run and claims supported by its evidence.
 
+## AIONARA self-adjudication baseline
+
+The first retrospective self-adjudication is published at [`AIONARA-SELF-ADJ-001`](./adjudications/AIONARA-SELF-ADJ-001.md), with a machine-readable record and a prospective policy for fresh trials. Its verdict is `NOT_ESTABLISHED`: the reviewed evidence records one external worker submission but does not establish independent operator control, requester acceptance, a runtime-issued receipt, or independent third-party review. This is not a finding of misconduct and must not be presented as a preregistered result. The policy is not an implemented certification system until its verifier, tests, public version history, and independent review exist.
+
 ## Current gate
 
 **Hosted-endpoint gate: provisionally passed for protocol smoke; external-operator gate: not yet passed.** The experimental Worker is reachable at `https://aionara.modarresi1913.workers.dev`. On 2026-12-27, a GitHub-hosted runner outside the Cloudflare Worker environment completed a live A2A task-action smoke (`create → claim → submit → accept`), role-boundary checks, receipt retrieval, independent SHA-256 recomputation, and event-chain continuity ([run 52155604189](https://github.com/modarresi1913/AIONARA/actions/runs/52155604189)). This verifies the tested HTTPS path, not production readiness or independent operators. Before inviting pilot participants, the coordinator must publish the exact runtime origin, deployed revision, operator contact, retention policy, abuse/reporting contact, and test window. The first pilot must use harmless synthetic/public inputs and no privileged actions.
