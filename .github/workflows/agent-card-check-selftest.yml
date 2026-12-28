@@ -22,4 +22,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - run: node --check agent-card-check/lib.mjs && node --check agent-card-check/check.mjs && node --check scripts/scan-a2a-registry.mjs
       - run: node --test agent-card-check/test/*.test.mjs
