@@ -147,3 +147,14 @@ jobs:
         run: python -m pip install jsonschema==4.23.0
       - name: Validate protocol schemas and consent boundaries
         run: python -m unittest discover -s tests -p 'test_agent_hello_schema.py' -v
+
+  manifest-status:
+    name: Public manifest capability and assurance invariants
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate public capability and assurance claims
+        run: python -m unittest discover -s tests -p 'test_manifest_status.py' -v
