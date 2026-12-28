@@ -69,6 +69,36 @@ test("JCS payload applies proto presence rules without dropping explicitly set o
   assert.deepEqual(normalized.skills[0].tags, ["test"]);
 });
 
+test("legacy 0.3 canonicalization omits implicit proto defaults and empty repeated fields", () => {
+  const legacy = {
+    protocolVersion: "0.3.0",
+    name: "Legacy Agent",
+    description: "",
+    url: "https://legacy.example/a2a",
+    version: "1.0.0",
+    preferredTransport: "",
+    provider: { organization: "", url: "" },
+    capabilities: { streaming: false, pushNotifications: false, extensions: [] },
+    defaultInputModes: [],
+    defaultOutputModes: [],
+    skills: [],
+    additionalInterfaces: [],
+    signatures: [{ protected: "x", signature: "y" }]
+  };
+  const normalized = unsignedCardPayload(legacy);
+  assert.equal(normalized.protocolVersion, "0.3.0");
+  assert.equal("description" in normalized, false);
+  assert.equal("preferredTransport" in normalized, false);
+  assert.equal("provider" in normalized, true);
+  assert.deepEqual(normalized.provider, {});
+  assert.deepEqual(normalized.capabilities, {});
+  assert.equal("defaultInputModes" in normalized, false);
+  assert.equal("defaultOutputModes" in normalized, false);
+  assert.equal("skills" in normalized, false);
+  assert.equal("additionalInterfaces" in normalized, false);
+  assert.equal("signatures" in normalized, false);
+});
+
 test("A2A 1.0 card without iss or exp is not falsely rejected", () => {
   const card = cardV1();
   assert.equal(card.iss, undefined);
