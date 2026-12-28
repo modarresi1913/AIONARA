@@ -56,6 +56,7 @@ Claim ==
 RequesterAccept ==
   /\ phase = "submitted"
   /\ requesterEntry = NoEntry
+  /\ now < deadline
   /\ requesterEntry' = Accept
   /\ phase' = "accepted"
   /\ UNCHANGED <<now, deadline, workerEntry, predicateHash,
@@ -64,6 +65,7 @@ RequesterAccept ==
 RequesterReject ==
   /\ phase = "submitted"
   /\ requesterEntry = NoEntry
+  /\ now < deadline
   /\ requesterEntry' = Reject
   /\ phase' = "rejected"
   /\ UNCHANGED <<now, deadline, workerEntry, predicateHash,
@@ -72,6 +74,7 @@ RequesterReject ==
 AutoDefault ==
   /\ phase = "submitted"
   /\ requesterEntry = NoEntry
+  /\ now < deadline
   /\ now >= deadline
   /\ requesterEntry' = Default
   /\ phase' = "defaulted"
