@@ -307,6 +307,51 @@ export function validateAgentCard(card) {
   if (Object.hasOwn(card, "capabilities") &&
       (!card.capabilities || typeof card.capabilities !== "object" || Array.isArray(card.capabilities)))
     findings.push(finding("capabilities_invalid", "error", "capabilities must be an object."));
+
+  if (Object.hasOwn(card, "securitySchemes")) {
+    if (!card.securitySchemes || typeof card.securitySchemes !== "object" || Array.isArray(card.securitySchemes)) {
+      findings.push(finding("security_schemes_invalid", "error", "securitySchemes must be an object map."));
+    } else {
+      const variants = ["apiKeySecurityScheme","httpAuthSecurityScheme","oauth2SecurityScheme","openIdConnectSecurityScheme","mtlsSecurityScheme"];
+      for (const [schemeName, scheme] of Object.entries(card.securitySchemes)) {
+        const path = "securitySchemes." + schemeName;
+        if (!scheme || typeof scheme !== "object" || Array.isArray(scheme)) {
+          findings.push(finding("security_scheme_invalid", "error", path + " must be an object."));
+          continue;
+        }
+        const selected = variants.filter(key => Object.hasOwn(scheme, key));
+        if (selected.length !== 1) {
+          findings.push(finding("security_scheme_variant_invalid", "error",
+            path + " must contain exactly one A2A SecurityScheme variant; OpenAPI-style type/in fields are not A2A variants.",
+            { path }));
+          continue;
+        }
+        const variant = selected[0];
+        const config = scheme[variant];
+        if (!config || typeof config !== "object" || Array.isArray(config)) {
+          findings.push(finding("security_scheme_config_invalid", "error", path + "." + variant + " must be an object."));
+          continue;
+        }
+        if (variant === "apiKeySecurityScheme") {
+          if (typeof config.name !== "string" || !config.name.trim())
+            findings.push(finding("security_scheme_name_missing", "error", path + ".apiKeySecurityScheme.name is required."));
+          if (!["query","header","cookie"].includes(config.location))
+            findings.push(finding("security_scheme_location_invalid", "error", path + ".apiKeySecurityScheme.location must be query, header, or cookie."));
+        } else if (variant === "httpAuthSecurityScheme") {
+          if (typeof config.scheme !== "string" || !config.scheme.trim())
+            findings.push(finding("security_scheme_http_scheme_missing", "error", path + ".httpAuthSecurityScheme.scheme is required."));
+        } else if (variant === "openIdConnectSecurityScheme") {
+          if (!isHttpsUrl(config.openIdConnectUrl))
+            findings.push(finding("security_scheme_oidc_url_invalid", "error", path + ".openIdConnectSecurityScheme.openIdConnectUrl must be an absolute HTTPS URL."));
+        } else if (variant === "oauth2SecurityScheme") {
+          const hasFlows = config.flows && typeof config.flows === "object" && !Array.isArray(config.flows);
+          const hasMetadata = isHttpsUrl(config.oauth2MetadataUrl);
+          if (!hasFlows && !hasMetadata)
+            findings.push(finding("security_scheme_oauth2_config_missing", "error", path + ".oauth2SecurityScheme must declare flows or an HTTPS oauth2MetadataUrl."));
+        }
+      }
+    }
+  }
   for (const field of ["defaultInputModes","defaultOutputModes"]) {
     if (Object.hasOwn(card, field) &&
         (!Array.isArray(card[field]) || card[field].length === 0 || !card[field].every(x => typeof x === "string")))
