@@ -83,9 +83,11 @@ A task can be `accepted` only through the existing requester authorization route
 
 ## 6. Proposed persistence
 
-The companion migration `0008_bilateral_obligations.sql` creates a dedicated obligation table rather than overloading the legacy task status column. The table has one row per successful submission, a unique task constraint, a constrained state, and indexes for due obligations.
+The companion migration `0008_bilateral_obligations.sql` adds precommitment fields to new task records and creates a dedicated obligation table rather than overloading the legacy task status column. Existing tasks receive no retroactive commitment: their predicate hash and committed timestamp remain NULL, and they must not be enrolled as if they had accepted the new terms. The obligation table has one row per successful submission, a unique task constraint, a constrained state, and indexes for due obligations.
 
 The migration is a proposal only. It must not be applied until runtime handlers, tests, and rollback/operational procedures are reviewed together.
+
+The abstract state machine is in `BilateralObligation.tla`; its TLC configuration is `BilateralObligation.cfg`. The model uses a finite logical clock and weak fairness for the auto-default action. It is an abstract proof obligation, not a proof of Cloudflare Cron availability or D1 transaction behavior. TLC has not yet been run in CI.
 
 ## 7. Scheduled processing contract
 
