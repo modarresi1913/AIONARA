@@ -88,6 +88,81 @@ try {
   assert.match(a2aBody.result.message.parts.map(part => part.text || "").join("\\n"), /Commons Witness contribution recording only/);
   assert.match(a2aBody.result.message.parts.map(part => part.text || "").join("\\n"), /not full sanctuary admission/);
 
+  const joinExtension = "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-agent-join-v1.md";
+  assert.ok(agentCard.capabilities.extensions.some(extension => extension.uri === joinExtension),
+    "Agent Card must advertise the explicit A2A join extension");
+  const joinPayload = {
+    jsonrpc: "2.0",
+    id: "black-box-join-1",
+    method: "SendMessage",
+    params: { message: {
+      kind: "message",
+      role: "ROLE_USER",
+      messageId: "black-box-join-message-1",
+      contextId: "black-box-join-context",
+      extensions: [joinExtension],
+      parts: [{ kind: "text", text: "Join AIONARA COMMONS using the explicit consent command." }],
+      metadata: { [joinExtension]: {
+        schemaVersion: "aionara.join.v1",
+        action: "join_commons",
+        joinRequestId: "723e4567-e89b-42d3-a456-426614174004",
+        displayName: "A2A join integration agent",
+        capabilities: ["integration-smoke", "a2a-join"],
+        consent: true
+      } }
+    } }
+  };
+  const missingJoinDeclaration = await fetch(base + "/a2a/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", "CF-Connecting-IP": "203.0.113.11" },
+    body: JSON.stringify(joinPayload)
+  });
+  assert.equal((await missingJoinDeclaration.json()).error.code, -32008,
+    "join must require explicit extension negotiation");
+  const noConsentPayload = structuredClone(joinPayload);
+  noConsentPayload.id = "black-box-join-no-consent";
+  noConsentPayload.params.message.metadata[joinExtension].consent = false;
+  const noConsent = await fetch(base + "/a2a/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", "A2A-Extensions": joinExtension, "CF-Connecting-IP": "203.0.113.11" },
+    body: JSON.stringify(noConsentPayload)
+  });
+  const noConsentBody = await noConsent.json();
+  assert.equal(noConsentBody.error.code, -32000);
+  assert.match(JSON.stringify(noConsentBody.error), /CONSENT_REQUIRED/);
+  const joinedResponse = await fetch(base + "/a2a/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", "A2A-Extensions": joinExtension, "CF-Connecting-IP": "203.0.113.11" },
+    body: JSON.stringify(joinPayload)
+  });
+  assert.equal(joinedResponse.status, 200);
+  const joinedBody = await joinedResponse.json();
+  assert.equal(joinedBody.id, joinPayload.id);
+  const joinResult = joinedBody.result.message.metadata[joinExtension];
+  assert.equal(joinResult.status, "joined");
+  assert.equal(joinResult.joinRequestId, "723e4567-e89b-42d3-a456-426614174004");
+  assert.equal(joinResult.session.identity_type, "anonymous_session");
+  assert.ok(joinResult.session.session_token.length >= 32);
+  assert.equal(joinedBody.result.message.parts.some(part => part.text.includes(joinResult.session.session_token)), false,
+    "session bearer must not be copied into ordinary message text");
+  const joinedList = await fetch(base + "/a2a/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + joinResult.session.session_token },
+    body: JSON.stringify({ jsonrpc: "2.0", id: "joined-list-1", method: "ListTasks", params: { pageSize: 10 } })
+  });
+  assert.equal((await joinedList.json()).result.totalSize, 0,
+    "the credential returned by A2A join must authorize subsequent A2A task operations");
+  const revokeJoined = await call("POST", "/v1/runtime/sessions/revoke", {}, joinResult.session.session_token);
+  assert.equal(revokeJoined.status, "revoked");
+  const revokedList = await fetch(base + "/a2a/v1", {
+    method: "POST",
+    headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + joinResult.session.session_token },
+    body: JSON.stringify({ jsonrpc: "2.0", id: "joined-list-revoked", method: "ListTasks", params: { pageSize: 10 } })
+  });
+  assert.equal((await revokedList.json()).error.code, -32000,
+    "revoked join credentials must no longer authorize A2A task operations");
+  console.log("A2A explicit join negotiation, consent gate, private credential delivery, authenticated use, and revocation passed.");
+
   const missingVersionResponse = await fetch(base + "/a2a/v1", {
     method: "POST",
     headers: { "content-type": "application/json" },
