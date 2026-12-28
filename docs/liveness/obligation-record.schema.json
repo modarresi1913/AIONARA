@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aionara.modarresi1913.workers.dev/schemas/bilateral-obligation-v1.json",
+  "title": "AIONARA bilateral obligation record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version","obligation_id","task_id","spec_hash","worker_id","requester_id","committed_at","submitted_at","disposition_deadline_at","response_window_seconds","disposition_predicate_hash","worker_entry","requester_entry","state"],
+  "properties": {
+    "schema_version": {"const":"aionara.bilateral-obligation/1.0"},
+    "obligation_id": {"type":"string","format":"uuid"},
+    "task_id": {"type":"string","format":"uuid"},
+    "spec_hash": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "worker_id": {"type":"string","minLength":1},
+    "requester_id": {"type":"string","minLength":1},
+    "committed_at": {"type":"string","format":"date-time"},
+    "submitted_at": {"type":"string","format":"date-time"},
+    "disposition_deadline_at": {"type":"string","format":"date-time"},
+    "response_window_seconds": {"type":"integer","minimum":60,"maximum":2592000},
+    "disposition_predicate_hash": {"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "worker_entry": {
+      "type":"object","additionalProperties":false,"required":["result_hash","at"],
+      "properties":{"result_hash":{"type":"string","pattern":"^[a-f0-9]{64}$"},"at":{"type":"string","format":"date-time"}}
+    },
+    "requester_entry": {
+      "oneOf":[
+        {"type":"null"},
+        {"type":"object","additionalProperties":false,"required":["kind","at","receipt_id"],"properties":{"kind":{"const":"accept"},"at":{"type":"string","format":"date-time"},"receipt_id":{"type":"string","minLength":1}}},
+        {"type":"object","additionalProperties":false,"required":["kind","at","reason_hash"],"properties":{"kind":{"const":"reject"},"at":{"type":"string","format":"date-time"},"reason_hash":{"type":"string","pattern":"^[a-f0-9]{64}$"}}},
+        {"type":"object","additionalProperties":false,"required":["kind","at","deadline_at"],"properties":{"kind":{"const":"default_no_response"},"at":{"type":"string","format":"date-time"},"deadline_at":{"type":"string","format":"date-time"}}}
+      ]
+    },
+    "state":{"enum":["awaiting_requester","accepted","rejected","defaulted"]}
+  }
+}
