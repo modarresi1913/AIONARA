@@ -132,8 +132,8 @@ test("public ledger preserves every requester outcome and legacy boundary", asyn
   assert.equal(byId[ledgerRows[4].task_id].disposition_deadline_epoch, null);
   assert.equal(byId[ledgerRows[5].task_id].outcome, "awaiting_scheduler");
   assert.match(byId[ledgerRows[5].task_id].outcome_explanation, /No default is inferred/);
-  assert.equal(byId[ledgerRows[6].task_id].outcome, "inconsistent");
-  assert.equal(byId[ledgerRows[6].task_id].receipt_status, "not_issued");
+  assert.equal(byId[ledgerRows[7].task_id].outcome, "inconsistent");
+  assert.equal(byId[ledgerRows[7].task_id].receipt_status, "not_issued");
   assert.equal("result_text" in byId[ledgerRows[0].task_id], false);
   assert.equal("bearer_token" in byId[ledgerRows[0].task_id], false);
 });
