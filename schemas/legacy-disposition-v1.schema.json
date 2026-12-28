@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://aionara.modarresi1913.workers.dev/schemas/legacy-disposition-v1.schema.json",
+  "title": "AIONARA legacy disposition record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "record_type",
+    "policy",
+    "task",
+    "legacy_basis",
+    "disposition",
+    "requester_attestation",
+    "attestation_verification",
+    "assurance",
+    "recorded_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "aionara.legacy-disposition/1.0"
+    },
+    "record_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "record_type": {
+      "const": "legacy_disposition"
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "uri"
+      ],
+      "properties": {
+        "id": {
+          "const": "aionara.legacy-disposition"
+        },
+        "version": {
+          "const": "1.0"
+        },
+        "uri": {
+          "const": "https://github.com/modarresi1913/AIONARA/blob/main/docs/legacy/LEGACY-DISPOSITION-POLICY-v1.md"
+        }
+      }
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_id",
+        "original_status",
+        "result_sha256",
+        "created_at",
+        "submitted_at"
+      ],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "original_status": {
+          "const": "submitted"
+        },
+        "result_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "legacy_basis": {
+      "const": "created_before_0008_commitment"
+    },
+    "disposition": {
+      "enum": [
+        "unresolved",
+        "requester_acceptance_attested",
+        "requester_rejection_attested",
+        "requester_withdrawal_attested",
+        "disputed"
+      ]
+    },
+    "requester_attestation": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "asserted_disposition",
+            "statement_sha256",
+            "issued_at",
+            "signing_key_thumbprint",
+            "key_registered_at",
+            "jws_compact"
+          ],
+          "properties": {
+            "asserted_disposition": {
+              "enum": [
+                "acceptance",
+                "rejection",
+                "withdrawal"
+              ]
+            },
+            "statement_sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "issued_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "signing_key_thumbprint": {
+              "type": "string",
+              "minLength": 1
+            },
+            "key_registered_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "jws_compact": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+            }
+          }
+        }
+      ]
+    },
+    "attestation_verification": {
+      "enum": [
+        "not_provided",
+        "not_verified",
+        "signature_valid_key_history_unverified",
+        "signature_valid_preexisting_key",
+        "signature_invalid",
+        "disputed"
+      ]
+    },
+    "assurance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "retroactive_0008_commitment",
+        "runtime_receipt",
+        "operator_identity"
+      ],
+      "properties": {
+        "scope": {
+          "const": "legacy_historical_record_only"
+        },
+        "retroactive_0008_commitment": {
+          "const": false
+        },
+        "runtime_receipt": {
+          "const": "not_created_by_this_record"
+        },
+        "operator_identity": {
+          "enum": [
+            "not_established",
+            "key_control_only",
+            "independently_corroborated"
+          ]
+        }
+      }
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "supersedes_record_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidence_uris": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "requester_attestation": {
+            "const": null
+          }
+        },
+        "required": [
+          "requester_attestation"
+        ]
+      },
+      "then": {
+        "properties": {
+          "disposition": {
+            "const": "unresolved"
+          },
+          "attestation_verification": {
+            "const": "not_provided"
+          },
+          "assurance": {
+            "properties": {
+              "operator_identity": {
+                "const": "not_established"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "requester_attestation": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "requester_attestation"
+        ]
+      },
+      "then": {
+        "properties": {
+          "disposition": {
+            "enum": [
+              "requester_acceptance_attested",
+              "requester_rejection_attested",
+              "requester_withdrawal_attested",
+              "disputed"
+            ]
+          },
+          "attestation_verification": {
+            "enum": [
+              "not_verified",
+              "signature_valid_key_history_unverified",
+              "signature_valid_preexisting_key",
+              "signature_invalid",
+              "disputed"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

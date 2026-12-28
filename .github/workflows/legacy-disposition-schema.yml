@@ -1,0 +1,29 @@
+name: Legacy disposition schema
+
+on:
+  pull_request:
+    paths:
+      - "docs/legacy/**"
+      - "schemas/legacy-disposition-v1.schema.json"
+      - "tests/test_legacy_disposition_schema.py"
+      - ".github/workflows/legacy-disposition-schema.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/legacy/**"
+      - "schemas/legacy-disposition-v1.schema.json"
+      - "tests/test_legacy_disposition_schema.py"
+
+jobs:
+  schema:
+    name: Validate legacy disposition schema and invariants
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install JSON Schema validator
+        run: python -m pip install jsonschema==4.23.0
+      - name: Run legacy disposition schema tests
+        run: python -m unittest discover -s tests -p 'test_legacy_disposition_schema.py' -v

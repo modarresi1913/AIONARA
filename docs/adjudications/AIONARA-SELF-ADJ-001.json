@@ -14,7 +14,7 @@
   "policy": {
     "policy_id": "aionara.self-adjudication",
     "version": "1.0",
-    "uri": "https://github.com/modarresi1913/AIONARA/blob/research/self-adjudication-baseline-v1/docs/adjudications/SELF-ADJUDICATION-POLICY-v1.md"
+    "uri": "https://github.com/modarresi1913/AIONARA/blob/main/docs/adjudications/SELF-ADJUDICATION-POLICY-v1.md"
   },
   "review": {
     "reviewer_label": "AIONARA maintainer-assisted internal baseline review",
