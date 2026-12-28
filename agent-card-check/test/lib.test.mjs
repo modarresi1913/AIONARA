@@ -114,6 +114,18 @@ test("a changed unsigned payload is reported even if signatures are excluded", (
   assert.ok(result.findings.some(item => item.code === "card_payload_changed_between_fetches"));
 });
 
+test("an explicitly trusted JWKS URL can verify a card whose protected header has no jku", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const publicJwk = publicKey.export({ format: "jwk" });
+  const signed = signedCard(privateKey, publicJwk);
+  const result = auditCardDocuments(signed.card, signed.card, {
+    jwksUrl: "https://keys.example/jwks.json",
+    jwksByUrl: { "https://keys.example/jwks.json": signed.jwks }
+  });
+  assert.equal(result.status, "pass");
+  assert.equal(result.validSignatureCount, 1);
+});
+
 test("a signature with an unknown kid cannot be verified", () => {
   const card = cardV1();
   const protectedHeader = Buffer.from(JSON.stringify({ alg: "ES256" })).toString("base64url");
