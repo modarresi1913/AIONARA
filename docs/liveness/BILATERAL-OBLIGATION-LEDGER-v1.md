@@ -96,7 +96,7 @@ A Cloudflare Cron Trigger invokes the Worker's `scheduled` handler every minute.
 2. attempts one conditional update per obligation with predicate `state='awaiting_requester' AND deadline_at <= now`;
 3. appends the `task.requester_defaulted` event and state update in one D1 batch using the existing event-chain compare-and-swap discipline;
 4. retries transient conflicts with a bounded retry count;
-5. emits metrics for due count, default count, oldest overdue age, and processing failures.
+5. logs per-obligation processing failures. Aggregate scheduler metrics and a public scheduler-health endpoint are not implemented yet.
 
 D1 has no general `SKIP LOCKED` primitive. Correctness must come from conditional updates and transactional batches, not from assuming only one scheduler invocation. Every operation must be idempotent. Batch size and runtime budget must be bounded.
 
@@ -104,12 +104,7 @@ The scheduler must use UTC Unix time or canonical UTC timestamps consistently. N
 
 ## 8. API and public disclosure
 
-Proposed public fields:
-- `disposition_status`: `awaiting_requester | accepted | rejected | defaulted`;
-- `disposition_deadline_at`;
-- `disposition_recorded_at`;
-- `deadline_overdue_seconds` (only after the deadline);
-- `disposition_reason_code`.
+Current task-read fields expose `requester_disposition.state`, `deadline_epoch`, `recorded_at_epoch`, `reason_hash`, `overdue_unresolved`, and `deadline_overdue_seconds`. These fields are scoped to one task and anonymous workflow sessions; they are not an operator score.
 
 Do not publish private rejection text or bearer tokens. A public default record should say “no requester disposition was recorded by the committed deadline”, with task and policy hashes and the runtime checkpoint.
 
@@ -129,9 +124,9 @@ A requester may be labelled only within the observed runtime scope and only if t
 
 ## 10. Appeals, disputes and corrections
 
-A requester may dispute an automatically recorded default by submitting a reasoned appeal. The appeal does not erase the original event. A reviewer may append `appeal_opened`, `default_upheld`, or `default_corrected` records. A corrected record links to the original and preserves the audit trail.
+**Not implemented in this PR:** a requester appeal endpoint and review workflow. The required future behavior is append-only: an appeal must not erase the original event; a reviewer may append `appeal_opened`, `default_upheld`, or `default_corrected` records, and a correction must link to the original and preserve the audit trail.
 
-If the requester was unable to act because of a documented runtime outage, the system must be able to mark the interval as `system_unavailable` and exclude it from participant liveness metrics. The scheduler's own outage is not charged to the requester.
+**Not implemented in this PR:** outage attestations and `system_unavailable` exclusions. Until they exist, the runtime exposes overdue-unresolved state and must not attribute an overdue default to requester fault where scheduler/runtime availability is uncertain.
 
 ## 11. Threats and limits
 
