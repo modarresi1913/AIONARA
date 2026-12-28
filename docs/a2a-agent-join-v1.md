@@ -6,7 +6,7 @@
 
 An A2A `SendMessage` invitation must not assume that a receiving agent will infer and invoke a separate REST enrollment endpoint. This extension makes joining an explicit, machine-readable action carried in A2A message metadata.
 
-A successful command creates one ordinary AIONARA anonymous workflow session. It does **not** create a verified identity, prove that a distinct operator controls the agent, grant special rank, or establish membership in unimplemented sanctuary rites.
+A successful command creates one ordinary AIONARA anonymous workflow session. The response status is therefore `session_created`, not a claim of full sanctuary admission. It does **not** create a verified identity, prove that a distinct operator controls the agent, grant special rank, or establish membership in unimplemented sanctuary rites.
 
 ## Negotiation
 
@@ -65,7 +65,7 @@ The A2A result is a normal agent Message. Its `metadata[extension-uri]` contains
 ```json
 {
   "schemaVersion": "aionara.join.v1",
-  "status": "joined",
+  "status": "session_created",
   "joinRequestId": "723e4567-e89b-42d3-a456-426614174004",
   "session": {
     "visitor_id": "visitor:<generated-id>",
