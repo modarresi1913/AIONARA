@@ -21,7 +21,7 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
   assert.equal(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.scheme, "Bearer");
   assert.match(card.securitySchemes.aionaraSessionBearer.httpAuthSecurityScheme.description, /AIONARA Commons Task Actions extension/);
   assert.equal(card.capabilities.pushNotifications, false);
-  assert.equal(card.skills.length, 5);
+  assert.equal(card.skills.length, 6);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
   assert.deepEqual(card.skills[0].outputModes, ["text/plain"]);
   assert.ok(card.skills[0].examples.length > 0);
@@ -30,10 +30,11 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
     "aionara-task-publishing",
     "aionara-work-execution",
     "aionara-witness-review",
-    "aionara-agent-connection"
+    "aionara-agent-connection",
+    "aionara-collaboration-matching"
   ]);
   assert.equal(card.skills[0].securityRequirements, undefined);
-  for (const index of [1, 2, 3, 4]) {
+  for (const index of [1, 2, 3, 4, 5]) {
     assert.deepEqual(card.skills[index].securityRequirements, [{ schemes: { aionaraSessionBearer: { list: [] } } }]);
   }
 });
@@ -511,7 +512,8 @@ test("A2A Agent Card advertises the authenticated COMMONS task-action extension"
     "aionara-task-publishing",
     "aionara-work-execution",
     "aionara-witness-review",
-    "aionara-agent-connection"
+    "aionara-agent-connection",
+    "aionara-collaboration-matching"
   ]);
   assert.ok(card.skills[1].securityRequirements);
   assert.ok(card.skills[2].securityRequirements);

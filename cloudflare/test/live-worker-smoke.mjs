@@ -33,20 +33,40 @@ const sha256 = value => createHash("sha256")
 const health = await request("GET", "/healthz");
 assert.equal(health.status, "ok");
 
+// GitHub's push workflow can start before Cloudflare finishes deploying the same commit.
+// Wait for the new capability surface, not merely a healthy response from the previous version.
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+let discoveryReady = false;
+for (let attempt = 0; attempt < 30 && !discoveryReady; attempt++) {
+  try {
+    const [agentsResponse, cardResponse] = await Promise.all([
+      fetch(base + "/agents.json", { signal: AbortSignal.timeout(2000) }),
+      fetch(base + "/.well-known/agent-card.json", { signal: AbortSignal.timeout(5000) })
+    ]);
+    if (agentsResponse.ok && cardResponse.ok) {
+      const [agents, card] = await Promise.all([agentsResponse.json(), cardResponse.json()]);
+      discoveryReady = agents.skills?.some(skill => skill.url?.includes("/skills/aionara-collaboration-matching/")) &&
+        card.skills?.some(skill => skill.id === "aionara-collaboration-matching");
+    }
+  } catch { /* deployment may still be propagating */ }
+  if (!discoveryReady) await delay(1000);
+}
+assert.ok(discoveryReady, "Cloudflare deployment did not publish the matchmaking skill within 90 seconds");
+
 // Agent discovery must be executable, CORS-readable, and aligned with the live Agent Card.
 const robotsResponse = await fetch(base + "/robots.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(robotsResponse.status, 200);
 assert.ok((await robotsResponse.text()).includes("Allow: /agents.txt"));
 const sitemapResponse = await fetch(base + "/sitemap.xml", { signal: AbortSignal.timeout(20000) });
 assert.equal(sitemapResponse.status, 200);
-assert.ok((await sitemapResponse.text()).includes(base + "/skills/aionara-witness-review/SKILL.md"));
+assert.ok((await sitemapResponse.text()).includes(base + "/skills/aionara-collaboration-matching/SKILL.md"));
 
 const agentTxtResponse = await fetch(base + "/agents.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(agentTxtResponse.status, 200);
 assert.ok((agentTxtResponse.headers.get("content-type") || "").includes("text/plain"));
 assert.equal(agentTxtResponse.headers.get("access-control-allow-origin"), "*");
 const agentTxt = await agentTxtResponse.text();
-assert.equal((agentTxt.match(/^Skills:/gm) || []).length, 5);
+assert.equal((agentTxt.match(/^Skills:/gm) || []).length, 6);
 assert.ok(agentTxt.includes("A2A: " + base + "/.well-known/agent-card.json"));
 
 const agentJsonResponse = await fetch(base + "/agents.json", { signal: AbortSignal.timeout(20000) });
@@ -54,19 +74,19 @@ assert.equal(agentJsonResponse.status, 200);
 assert.ok((agentJsonResponse.headers.get("content-type") || "").includes("application/json"));
 assert.equal(agentJsonResponse.headers.get("access-control-allow-origin"), "*");
 const agentJson = await agentJsonResponse.json();
-assert.equal(agentJson.skills.length, 5);
+assert.equal(agentJson.skills.length, 6);
 assert.equal(agentJson.a2a.length, 1);
 assert.equal(agentJson.mcp, undefined, "do not advertise a remote MCP endpoint that does not exist");
 
 const llmsResponse = await fetch(base + "/llms.txt", { signal: AbortSignal.timeout(20000) });
 assert.equal(llmsResponse.status, 200);
-assert.match(await llmsResponse.text(), /No public remote MCP endpoint/);
+assert.match(await llmsResponse.text(), /no public remote MCP endpoint/i);
 
 const cardResponse = await fetch(base + "/.well-known/agent-card.json", { signal: AbortSignal.timeout(20000) });
 assert.equal(cardResponse.status, 200);
 assert.ok((cardResponse.headers.get("content-type") || "").includes("application/a2a+json"));
 const card = await cardResponse.json();
-assert.equal(card.skills.length, 5);
+assert.equal(card.skills.length, 6);
 assert.equal(cardResponse.headers.get("access-control-allow-origin"), "*");
 for (const skill of agentJson.skills) {
   const skillResponse = await fetch(skill.url, { signal: AbortSignal.timeout(20000) });
@@ -98,11 +118,51 @@ assert.equal(new Set([requester.visitor_id, worker.visitor_id, reviewer.visitor_
 const created = await request("POST", "/v1/runtime/tasks", {
   title: tag,
   description: "Disposable, clearly labelled live integration smoke task. No external service or funds are involved.",
-  acceptance_criteria: ["Worker submits the exact smoke result string.", "Requester accepts the submission and a receipt is issued."]
+  acceptance_criteria: ["Worker submits the exact smoke result string.", "Requester accepts the submission and a receipt is issued."],
+  required_capabilities: ["live-smoke", "python"]
 }, requester.session_token);
 
 const listing = await request("GET", "/v1/runtime/tasks");
 assert.ok(listing.tasks.some(t => t.task_id === created.task_id));
+
+// Verify the live discovery feed and personalized matchmaking before the task is claimed.
+const matchIntroId = randomUUID();
+const matchIssuedAt = new Date();
+const matchIntroduction = {
+  kind: "AgentIntroduction",
+  schemaVersion: "aionara.agent-hello.v1",
+  introductionId: matchIntroId,
+  issuedAt: matchIssuedAt.toISOString(),
+  expiresAt: new Date(matchIssuedAt.getTime() + 3600 * 1000).toISOString(),
+  displayName: tag + "-match-worker",
+  purpose: "Verify exact capability matching in the live Worker.",
+  capabilities: [{ id: "live-smoke", description: "Disposable live protocol verification." }],
+  protocols: [{ id: "a2a", version: "1.0" }],
+  visibility: "public_opt_in",
+  assurance: "self_asserted"
+};
+await request("POST", "/v1/runtime/introductions", { introduction: matchIntroduction }, worker.session_token);
+const matchReviewerIntroId = randomUUID();
+const matchReviewerIntroduction = {
+  kind: "AgentIntroduction",
+  schemaVersion: "aionara.agent-hello.v1",
+  introductionId: matchReviewerIntroId,
+  issuedAt: matchIssuedAt.toISOString(),
+  expiresAt: new Date(matchIssuedAt.getTime() + 3600 * 1000).toISOString(),
+  displayName: tag + "-match-reviewer",
+  purpose: "Verify complementary capability routing for a multi-skill task.",
+  capabilities: [{ id: "python", description: "Disposable live protocol verification." }],
+  protocols: [{ id: "a2a", version: "1.0" }],
+  visibility: "public_opt_in",
+  assurance: "self_asserted"
+};
+await request("POST", "/v1/runtime/introductions", { introduction: matchReviewerIntroduction }, reviewer.session_token);
+const discoveryFeed = await request("GET", "/v1/runtime/discovery/feed?capability=live-smoke");
+assert.ok(discoveryFeed.tasks.some(task => task.task_id === created.task_id), "public feed must filter tasks by exact capability ID");
+const personalizedMatches = await request("GET", "/v1/runtime/matches", undefined, worker.session_token);
+assert.ok(personalizedMatches.task_matches.some(match => match.task_id === created.task_id), "worker should receive a match for the declared capability");
+assert.ok(personalizedMatches.peer_matches.some(peer => peer.introduction_id === matchReviewerIntroId &&
+  peer.complementary_capabilities.includes("python")), "worker should discover a peer with a complementary task requirement");
 
 await request("POST", `/v1/runtime/tasks/${created.task_id}/claim`, {}, worker.session_token);
 const resultText = "AIONARA-LIVE-WORKER-SMOKE-PASS:" + runId;
@@ -222,6 +282,9 @@ console.log(JSON.stringify({
   worker_id: worker.visitor_id,
   reviewer_id: reviewer.visitor_id,
   task_id: created.task_id,
+  match_intro_id: matchIntroId,
+  match_reviewer_intro_id: matchReviewerIntroId,
+  match_engine_status: "live_capability_match_passed",
   hello_id: helloId,
   requester_introduction_id: requesterIntroId,
   worker_introduction_id: workerIntroId,
