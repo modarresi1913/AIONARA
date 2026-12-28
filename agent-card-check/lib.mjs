@@ -188,8 +188,35 @@ function normalizeSecurityRequirements(requirements) {
     omitEmptyObject(requirement, "schemes");
   }
 }
+
+function normalizeFlow(flow) {
+  if (!flow || typeof flow !== "object" || Array.isArray(flow)) return;
+  for (const key of ["authorizationUrl","tokenUrl","refreshUrl"]) if (flow[key] === "") delete flow[key];
+  omitEmptyObject(flow, "scopes");
+}
+function normalizeSecuritySchemeMap(schemes) {
+  if (!schemes || typeof schemes !== "object" || Array.isArray(schemes)) return;
+  for (const scheme of Object.values(schemes)) {
+    if (!scheme || typeof scheme !== "object" || Array.isArray(scheme)) continue;
+    for (const [field, stringFields] of [
+      ["apiKeySecurityScheme", ["description"]],
+      ["httpAuthSecurityScheme", ["description","bearerFormat"]],
+      ["oauth2SecurityScheme", ["description","oauth2MetadataUrl"]],
+      ["openIdConnectSecurityScheme", ["description"]],
+      ["mtlsSecurityScheme", ["description"]]
+    ]) {
+      const value = scheme[field];
+      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+      for (const key of stringFields) if (value[key] === "") delete value[key];
+      if (field === "oauth2SecurityScheme" && value.flows && typeof value.flows === "object") {
+        for (const flow of Object.values(value.flows)) normalizeFlow(flow);
+      }
+    }
+  }
+}
 function normalizeV1Card(payload) {
   omitEmptyObject(payload, "securitySchemes");
+  normalizeSecuritySchemeMap(payload.securitySchemes);
   omitEmptyArray(payload, "securityRequirements");
   normalizeSecurityRequirements(payload.securityRequirements);
   if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeV1Skill);
@@ -199,6 +226,7 @@ function normalizeV1Card(payload) {
   }
 }
 function normalizeV03Card(payload) {
+  normalizeSecuritySchemeMap(payload.securitySchemes);
   for (const key of ["protocolVersion","name","description","url","version","preferredTransport","documentationUrl","iconUrl"])
     if (payload[key] === "") delete payload[key];
   if (payload.provider && typeof payload.provider === "object" && !Array.isArray(payload.provider)) {
