@@ -14,7 +14,7 @@ const migration = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "ai
 });
 if (migration.status !== 0) throw new Error("D1 migration failed:\n" + migration.stdout + "\n" + migration.stderr);
 
-const server = spawn("npx", ["wrangler", "dev", "--local", "--ip", "127.0.0.1", "--port", String(port), "--log-level", "error"], {
+const server = spawn("npx", ["wrangler", "dev", "--local", "--test-scheduled", "--ip", "127.0.0.1", "--port", String(port), "--log-level", "error"], {
   cwd: root, stdio: ["ignore", "pipe", "pipe"], detached: true
 });
 let logs = "";
@@ -331,6 +331,67 @@ try {
   assert.equal(accepted.receipt.independent_verification,false);
   const fetchedReceipt = await call("GET","/v1/runtime/receipts/"+accepted.receipt.receipt_id);
   assert.equal(fetchedReceipt.receipt_sha256,digest(fetchedReceipt.receipt));
+
+  // Bilateral obligation: requester rejection is an explicit terminal disposition.
+  const rejectedTask = await call("POST","/v1/runtime/tasks",{
+    title:"Requester rejection disposition",
+    description:"Verify that requester rejection is recorded as a separate terminal disposition.",
+    acceptance_criteria:["The worker returns a bounded result."],
+    requester_response_window_seconds:3600
+  },requester.session_token);
+  const rejectionWorker = await call("POST","/v1/runtime/sessions",{});
+  await call("POST","/v1/runtime/tasks/"+rejectedTask.task_id+"/claim",{},rejectionWorker.session_token);
+  const rejectedSubmission = await call("POST","/v1/runtime/tasks/"+rejectedTask.task_id+"/submit",{result:"bounded result"},rejectionWorker.session_token);
+  assert.equal(rejectedSubmission.requester_obligation.state,"awaiting_requester");
+  assert.ok(rejectedSubmission.requester_obligation.deadline_epoch>Math.floor(Date.now()/1000));
+  const rejectionHash = digest("integration rejection reason");
+  const rejection = await call("POST","/v1/runtime/tasks/"+rejectedTask.task_id+"/reject",{reason_hash:rejectionHash},requester.session_token);
+  assert.equal(rejection.requester_disposition.state,"rejected");
+  assert.equal(rejection.requester_disposition.reason_hash,rejectionHash);
+  const rejectedState = await call("GET","/v1/runtime/tasks/"+rejectedTask.task_id);
+  assert.equal(rejectedState.task.requester_disposition.state,"rejected");
+  const lateAccept = await fetch(base+"/v1/runtime/tasks/"+rejectedTask.task_id+"/accept",{
+    method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+requester.session_token},body:"{}"
+  });
+  assert.equal(lateAccept.status,409,"a terminal rejection must not be overwritten by acceptance");
+
+  // Scheduled default: move a test obligation's logical timestamps into the past,
+  // then invoke Wrangler's local test-scheduled endpoint. The original task policy
+  // and the production runtime are untouched by this test-only D1 fixture update.
+  const overdueTask = await call("POST","/v1/runtime/tasks",{
+    title:"Automatic requester default",
+    description:"Verify scheduler settlement when requester does not respond.",
+    acceptance_criteria:["The worker submits a result."],
+    requester_response_window_seconds:60
+  },requester.session_token);
+  const overdueWorker = await call("POST","/v1/runtime/sessions",{});
+  await call("POST","/v1/runtime/tasks/"+overdueTask.task_id+"/claim",{},overdueWorker.session_token);
+  const overdueSubmission = await call("POST","/v1/runtime/tasks/"+overdueTask.task_id+"/submit",{result:"submitted without requester response"},overdueWorker.session_token);
+  const ageFixture = spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",
+    "UPDATE bilateral_obligations SET submitted_at_epoch=0,disposition_deadline_epoch=60 WHERE obligation_id='"+overdueSubmission.requester_obligation.obligation_id+"'"],
+    {cwd:root,encoding:"utf8",timeout:60000});
+  if(ageFixture.status!==0) throw new Error("Could not age local test obligation:\n"+ageFixture.stdout+"\n"+ageFixture.stderr);
+  const scheduledResponse = await fetch(base+"/__scheduled?cron=*+*+*+*+*",{
+    method:"POST",headers:{accept:"application/json"}
+  });
+  assert.equal(scheduledResponse.status,200,"test-scheduled endpoint must invoke the Worker scheduled handler");
+  for(let i=0;i<30;i++){
+    const current=await call("GET","/v1/runtime/tasks/"+overdueTask.task_id);
+    if(current.task.requester_disposition?.state==="defaulted")break;
+    await delay(100);
+  }
+  const defaultedState=await call("GET","/v1/runtime/tasks/"+overdueTask.task_id);
+  assert.equal(defaultedState.task.requester_disposition.state,"defaulted");
+  assert.equal(defaultedState.task.requester_disposition.disposition,"default_no_response");
+  const duplicateSchedule=await fetch(base+"/__scheduled?cron=*+*+*+*+*",{method:"POST"});
+  assert.equal(duplicateSchedule.status,200);
+  const afterDuplicate=await call("GET","/v1/runtime/events",undefined,requester.session_token);
+  assert.equal(afterDuplicate.events.filter(e=>e.event_type==="task.requester_defaulted"&&e.subject_id===overdueTask.task_id).length,1,
+    "repeated scheduler invocation must append only one default event");
+  const overdueAccept=await fetch(base+"/v1/runtime/tasks/"+overdueTask.task_id+"/accept",{
+    method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+requester.session_token},body:"{}"
+  });
+  assert.equal(overdueAccept.status,409,"defaulted obligations cannot later be accepted");
 
   const begun=await call("POST","/v1/runtime/rituals/commons-witness-v1/begin",{task_id:created.task_id},worker.session_token);
   await call("POST","/v1/runtime/rituals/runs/"+begun.run_id+"/evidence",{
