@@ -34,15 +34,25 @@ const offset = Math.max(0, Number(option("offset", "0")) || 0);
 const outJson = resolve(option("output", "a2a-registry-scan.json"));
 const outMarkdown = resolve(option("markdown", "a2a-registry-scan.md"));
 
-const candidates = [];
-let targets = [];
-for (let page = 0; page < 5 && targets.length < limit; page++) {
-  const url = registryUrl + "?limit=100&offset=" + (offset + page * 100) + "&sort=ranked";
-  const pageResult = await safeGetJson(url);
-  const agents = Array.isArray(pageResult.value?.agents) ? pageResult.value.agents : [];
-  candidates.push(...agents);
+async function collectCandidates(conformance) {
+  const found = [];
+  for (let page = 0; page < 5; page++) {
+    const url = registryUrl + "?limit=100&offset=" + (offset + page * 100) +
+      "&sort=ranked&conformance=" + encodeURIComponent(conformance);
+    const pageResult = await safeGetJson(url);
+    const agents = Array.isArray(pageResult.value?.agents) ? pageResult.value.agents : [];
+    found.push(...agents);
+    if (agents.length < 100) break;
+  }
+  return found;
+}
+const nonStandard = await collectCandidates("non-standard");
+let candidates = nonStandard;
+let targets = selectDiverseAgents(nonStandard, limit);
+if (targets.length < limit) {
+  const standard = await collectCandidates("standard");
+  candidates = nonStandard.concat(standard);
   targets = selectDiverseAgents(candidates, limit);
-  if (agents.length < 100) break;
 }
 const reports = [];
 for (const agent of targets) {
@@ -53,6 +63,8 @@ for (const agent of targets) {
     registryName: agent.name ?? null,
     registryProvider: agent.provider?.organization ?? agent.author ?? null,
     registryCardUrl: agent.wellKnownURI,
+    registryConformance: agent.conformance ?? null,
+    registryConformanceErrors: Array.isArray(agent.conformance_errors) ? agent.conformance_errors : [],
     report
   });
   await pause(250);
@@ -86,15 +98,16 @@ const lines = [
   "This is a read-only card audit. It does not send A2A messages, create tasks, or contact maintainers.",
   "A missing iss/exp claim is not reported as an A2A defect; those are not required claims in AgentCardSignature.",
   "",
-  "| Agent | Provider | Status | Payload SHA-256 | Findings |",
-  "|---|---|---:|---|---|"
+  "| Agent | Provider | Registry flag | Status | Payload SHA-256 | Findings |",
+  "|---|---|---:|---:|---|---|"
 ];
 for (const item of reports) {
   const r = item.report;
   const name = String(item.registryName || r.name || "Unknown").replaceAll("|", "\\|");
   const provider = String(item.registryProvider || "Unknown").replaceAll("|", "\\|");
   const codes = (r.findings || []).filter(f => f.severity === "error" || f.severity === "warning").map(f => f.code).join(", ") || "—";
-  lines.push("| [" + name + "](" + item.registryCardUrl + ") | " + provider + " | " + r.status + " | " + (r.payloadSha256 || "—") + " | " + codes + " |");
+  const registryFlag = (item.registryConformanceErrors || []).join(", ") || (item.registryConformance === true ? "standard" : "not flagged");
+  lines.push("| [" + name + "](" + item.registryCardUrl + ") | " + provider + " | " + registryFlag + " | " + r.status + " | " + (r.payloadSha256 || "—") + " | " + codes + " |");
 }
 lines.push("", "## Evidence and limits", "",
   "- Each target card is fetched twice with cache-bypass headers.",
@@ -102,6 +115,7 @@ lines.push("", "## Evidence and limits", "",
   "- Different signature bytes do not count as a payload change.",
   "- ES256 is verified only when a matching JWKS key can be resolved under the configured same-origin/trusted-key policy.",
   "- A valid self-published signature does not establish legal identity or independent operation.",
+  "- The registry conformance flag is a candidate-selection hint, not proof; our own report is the evidence to review.",
   "- Findings require human review before any issue is opened."
 );
 writeFileSync(outMarkdown, lines.join("\n") + "\n");
