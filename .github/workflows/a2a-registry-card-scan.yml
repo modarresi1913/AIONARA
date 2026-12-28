@@ -1,0 +1,29 @@
+name: A2A Registry read-only card scan
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Maximum number of distinct providers to audit (1-20).
+        required: false
+        default: "20"
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Scan public A2A Registry cards
+        run: node scripts/scan-a2a-registry.mjs --limit "\${{ inputs.limit }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: a2a-registry-card-audit
+          path: |
+            a2a-registry-scan.json
+            a2a-registry-scan.md
+          if-no-files-found: error
+          retention-days: 30
