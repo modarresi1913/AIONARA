@@ -15,7 +15,7 @@ After this action is merged and a version tag is published, add:
     - name: Show audit digest
       run: echo "Card payload SHA-256: ${{ steps.card.outputs.payload_sha256 }}"
 
-The action performs two independent HTTPS fetches, canonicalizes the unsigned Agent Card using RFC 8785, compares the payload SHA-256 values, validates the declared A2A interface fields, and verifies ES256 JWS signatures when a matching JWKS key can be resolved.
+The action performs two independent HTTPS fetches, applies A2A protobuf field-presence/default handling, then applies A2A protobuf field-presence/default handling, then canonicalizes the unsigned Agent Card using RFC 8785, compares the payload SHA-256 values, validates the declared A2A interface fields, and verifies ES256 JWS signatures when a matching JWKS key can be resolved.
 
 Optional inputs:
 
