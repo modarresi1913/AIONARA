@@ -169,6 +169,34 @@ test("an explicitly trusted JWKS URL can verify a card whose protected header ha
   assert.equal(result.validSignatureCount, 1);
 });
 
+test("legacy v0.3 JWS can be verified without kid only when its JWKS has one candidate key", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const publicJwk = publicKey.export({ format: "jwk" });
+  const legacy = {
+    protocolVersion: "0.3.0",
+    name: "Legacy Agent",
+    description: "Legacy card",
+    url: "https://legacy.example/a2a",
+    version: "1.0.0",
+    capabilities: { streaming: false },
+    defaultInputModes: ["text/plain"],
+    defaultOutputModes: ["text/plain"],
+    skills: [{ id: "legacy", name: "Legacy", description: "Legacy skill", tags: ["legacy"] }]
+  };
+  const protectedHeader = Buffer.from(JSON.stringify({ alg: "ES256", typ: "JOSE" })).toString("base64url");
+  const payload = canonicalizeJcs(unsignedCardPayload(legacy));
+  const signingInput = protectedHeader + "." + Buffer.from(payload, "utf8").toString("base64url");
+  const signature = cryptoSign("sha256", Buffer.from(signingInput, "ascii"), {
+    key: privateKey,
+    dsaEncoding: "ieee-p1363"
+  }).toString("base64url");
+  const result = verifyAgentCardSignature({ ...legacy, signatures: [{ protected: protectedHeader, signature }] }, {
+    protected: protectedHeader,
+    signature
+  }, { keys: [{ ...publicJwk, use: "sig" }] });
+  assert.equal(result.status, "valid");
+});
+
 test("a signature with an unknown kid cannot be verified", () => {
   const card = cardV1();
   const protectedHeader = Buffer.from(JSON.stringify({ alg: "ES256" })).toString("base64url");
