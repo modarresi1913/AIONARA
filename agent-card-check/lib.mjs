@@ -434,8 +434,7 @@ export function verifyAgentCardSignature(card, signature, jwks) {
     const legacyV03 = typeof card.protocolVersion === "string" && /^0\./.test(card.protocolVersion);
     if ((!legacyV03 && (typeof header.kid !== "string" || !header.kid)))
       return { status: "invalid", reason: "protected_header_kid_missing" };
-    if (header.typ !== undefined && header.typ !== "JOSE")
-      return { status: "warning", reason: "protected_header_typ_not_jose", kid: header.kid ?? null, alg: header.alg };
+    const typWarning = !legacyV03 && header.typ !== "JOSE";
     if (header.alg !== "ES256")
       return { status: "unsupported", reason: "unsupported_algorithm", kid: header.kid ?? null, alg: header.alg };
     if (!jwks || !Array.isArray(jwks.keys))
@@ -457,7 +456,7 @@ export function verifyAgentCardSignature(card, signature, jwks) {
     const publicKey = createPublicKey({ key: jwk, format: "jwk" });
     const valid = cryptoVerify("sha256", Buffer.from(signingInput, "ascii"),
       { key: publicKey, dsaEncoding: "ieee-p1363" }, decodeBase64Url(signature.signature));
-    return { status: valid ? "valid" : "invalid", reason: valid ? "signature_valid" : "signature_invalid", kid: header.kid ?? jwk.kid ?? null, alg: header.alg };
+    return { status: valid ? "valid" : "invalid", reason: valid ? "signature_valid" : "signature_invalid", kid: header.kid ?? jwk.kid ?? null, alg: header.alg, typWarning };
   } catch (error) {
     return { status: "invalid", reason: error instanceof Error ? error.message : "signature_verification_failed" };
   }
@@ -492,6 +491,9 @@ export function auditCardDocuments(first, second, options = {}) {
     return { ...result, jku: typeof header.jku === "string" ? header.jku : null };
   });
   const validSignatureCount = signatureResults.filter(result => result.status === "valid").length;
+  if (signatureResults.some(result => result.typWarning))
+    findings.push(finding("protected_header_typ_recommended", "warning",
+      "A2A 1.x recommends typ=JOSE in the protected JWS header; the signature is still checked."));
   if (signatures.length > 0 && validSignatureCount === 0) {
     const result = signatureResults[0] ?? { status: "unverified", reason: "no_signature_result" };
     findings.push(finding(
