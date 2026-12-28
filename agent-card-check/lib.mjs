@@ -176,7 +176,9 @@ function isHttpsUrl(value) {
   } catch { return false; }
 }
 function hasV1Interface(card) {
-  return Array.isArray(card.supportedInterfaces) &&
+  if (!Array.isArray(card.supportedInterfaces)) return false;
+  const rootVersion = typeof card.protocolVersion === "string" ? card.protocolVersion : "";
+  return !rootVersion || /^1\./.test(rootVersion) ||
     card.supportedInterfaces.some(item => item && typeof item.protocolVersion === "string" && /^1\./.test(item.protocolVersion));
 }
 
