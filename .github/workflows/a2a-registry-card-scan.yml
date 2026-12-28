@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: "22"
       - name: Scan public A2A Registry cards
-        run: node scripts/scan-a2a-registry.mjs --limit "\${{ inputs.limit }}"
+        run: node scripts/scan-a2a-registry.mjs --limit "${{ inputs.limit }}"
       - uses: actions/upload-artifact@v4
         with:
           name: a2a-registry-card-audit
