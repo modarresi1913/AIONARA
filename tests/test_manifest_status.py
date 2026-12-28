@@ -42,7 +42,7 @@ class ManifestStatusTests(unittest.TestCase):
     def test_unavailable_or_experimental_surfaces_remain_explicit(self):
         self.assertFalse(MANIFEST["project"]["public_mcp_endpoint"])
         self.assertFalse(MANIFEST["project"]["production_x402"])
-        self.assertIn("not been deployed", MANIFEST["components"]["mgp"]["status"])
+        self.assertIn("experimental source code only", MANIFEST["components"]["mgp"]["status"])
 
 
 if __name__ == "__main__":
