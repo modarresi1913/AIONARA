@@ -1,4 +1,14 @@
 -- PROPOSAL ONLY: do not apply until Worker handlers and tests ship together.
+-- Existing tasks retain NULL commitment metadata and are not retroactively enrolled.
+ALTER TABLE tasks
+  ADD COLUMN requester_response_window_seconds INTEGER
+    NOT NULL DEFAULT 86400
+    CHECK(requester_response_window_seconds BETWEEN 60 AND 2592000);
+ALTER TABLE tasks
+  ADD COLUMN disposition_predicate_hash TEXT;
+ALTER TABLE tasks
+  ADD COLUMN committed_at_epoch INTEGER;
+
 -- One obligation is created atomically with each successful task.submitted event.
 CREATE TABLE IF NOT EXISTS bilateral_obligations (
   obligation_id TEXT PRIMARY KEY,
