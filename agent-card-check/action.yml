@@ -1,0 +1,38 @@
+name: AIONARA Agent Card Check
+description: Validate a public A2A Agent Card, compare two independent fetches, and verify published ES256 JWS signatures.
+inputs:
+  card:
+    description: Public HTTPS URL of the Agent Card JSON.
+    required: true
+  jwks-url:
+    description: Optional trusted JWKS URL. Overrides the card JWKS URL for key lookup.
+    required: false
+  allow-cross-origin-jwks:
+    description: Allow fetching a card-declared JWKS URL on a different HTTPS origin.
+    required: false
+    default: "false"
+  require-signature:
+    description: Fail if the card does not publish an A2A JWS signature.
+    required: false
+    default: "false"
+outputs:
+  status:
+    description: pass, warning, or error.
+  payload-sha256:
+    description: SHA-256 of RFC 8785 canonical JSON after excluding signatures.
+  signature-status:
+    description: verified, unverified, or unsigned.
+  report-path:
+    description: Path to the JSON audit report.
+runs:
+  using: composite
+  steps:
+    - id: audit
+      shell: bash
+      env:
+        INPUT_CARD: \${{ inputs.card }}
+        INPUT_JWKS_URL: \${{ inputs.jwks-url }}
+        INPUT_ALLOW_CROSS_ORIGIN_JWKS: \${{ inputs.allow-cross-origin-jwks }}
+        INPUT_REQUIRE_SIGNATURE: \${{ inputs.require-signature }}
+      run: |
+        node "$GITHUB_ACTION_PATH/check.mjs" --output "$RUNNER_TEMP/aionara-agent-card-check.json"
