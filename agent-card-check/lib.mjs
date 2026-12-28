@@ -161,9 +161,14 @@ function omitEmptyObject(object, key) {
   if (object[key] && typeof object[key] === "object" && !Array.isArray(object[key]) && Object.keys(object[key]).length === 0)
     delete object[key];
 }
-function normalizeSkill(skill) {
+function normalizeV1Skill(skill) {
   if (!skill || typeof skill !== "object" || Array.isArray(skill)) return;
-  for (const key of ["examples","inputModes","outputModes","securityRequirements","security"]) omitEmptyArray(skill, key);
+  for (const key of ["examples","inputModes","outputModes","securityRequirements"]) omitEmptyArray(skill, key);
+}
+function normalizeV03Skill(skill) {
+  if (!skill || typeof skill !== "object" || Array.isArray(skill)) return;
+  for (const key of ["id","name","description"]) if (skill[key] === "") delete skill[key];
+  for (const key of ["tags","examples","inputModes","outputModes","security"]) omitEmptyArray(skill, key);
 }
 function normalizeExtension(extension) {
   if (!extension || typeof extension !== "object" || Array.isArray(extension)) return;
@@ -187,22 +192,30 @@ function normalizeV1Card(payload) {
   omitEmptyObject(payload, "securitySchemes");
   omitEmptyArray(payload, "securityRequirements");
   normalizeSecurityRequirements(payload.securityRequirements);
-  if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeSkill);
+  if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeV1Skill);
   if (payload.capabilities && typeof payload.capabilities === "object" && !Array.isArray(payload.capabilities)) {
     omitEmptyArray(payload.capabilities, "extensions");
     if (Array.isArray(payload.capabilities.extensions)) payload.capabilities.extensions.forEach(normalizeExtension);
   }
 }
 function normalizeV03Card(payload) {
+  for (const key of ["protocolVersion","name","description","url","version","preferredTransport","documentationUrl","iconUrl"])
+    if (payload[key] === "") delete payload[key];
+  if (payload.provider && typeof payload.provider === "object" && !Array.isArray(payload.provider)) {
+    for (const key of ["url","organization"]) if (payload.provider[key] === "") delete payload.provider[key];
+  }
   omitEmptyObject(payload, "securitySchemes");
   omitEmptyArray(payload, "security");
   normalizeSecurityRequirements(payload.security);
-  omitEmptyArray(payload, "additionalInterfaces");
+  for (const key of ["additionalInterfaces","defaultInputModes","defaultOutputModes","skills"]) omitEmptyArray(payload, key);
+  if (Array.isArray(payload.additionalInterfaces)) {
+    for (const item of payload.additionalInterfaces) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      for (const key of ["url","transport"]) if (item[key] === "") delete item[key];
+    }
+  }
   if (payload.supportsAuthenticatedExtendedCard === false) delete payload.supportsAuthenticatedExtendedCard;
-  if (payload.preferredTransport === "") delete payload.preferredTransport;
-  if (payload.documentationUrl === "") delete payload.documentationUrl;
-  if (payload.iconUrl === "") delete payload.iconUrl;
-  if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeSkill);
+  if (Array.isArray(payload.skills)) payload.skills.forEach(normalizeV03Skill);
   if (payload.capabilities && typeof payload.capabilities === "object" && !Array.isArray(payload.capabilities)) {
     for (const key of ["streaming","pushNotifications","stateTransitionHistory"])
       if (payload.capabilities[key] === false) delete payload.capabilities[key];
