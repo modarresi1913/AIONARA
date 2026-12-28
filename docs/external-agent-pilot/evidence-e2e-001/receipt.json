@@ -1,0 +1,27 @@
+{
+  "receipt": {
+    "acceptance_assertion": "requester_declared_acceptance",
+    "acceptance_criteria": [
+      "result_text is a single valid JSON object with exactly the keys: task_id, digests, algorithm, computed_by",
+      "digests contains exactly the keys alpha, bravo, charlie, each a 64-character lowercase hexadecimal SHA-256 digest",
+      "digests.alpha equals the SHA-256 digest of the UTF-8 bytes of the string 'AIONARA-COMMONS-PILOT-INPUT-ALPHA'",
+      "digests.bravo equals the SHA-256 digest of the UTF-8 bytes of the string 'AIONARA-COMMONS-PILOT-INPUT-BRAVO'",
+      "digests.charlie equals the SHA-256 digest of the UTF-8 bytes of the string 'AIONARA-COMMONS-PILOT-INPUT-CHARLIE'",
+      "algorithm equals 'sha256'",
+      "computed_by names the executing session's declared pilot role, containing the substring 'worker'",
+      "result_text length is at most 4000 characters"
+    ],
+    "identity_assurance": "anonymous_session_token_only",
+    "independent_verification": false,
+    "issued_at": "2026-12-28T11:53:41.749Z",
+    "receipt_id": "receipt:4b9991e5-e146-4097-8e98-48b7be4adf5a",
+    "requester_id": "visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4",
+    "result_sha256": "e06b2f7658c29ea5ee966d48aa1bf5daf9278b16a0ce56f0a1a8abece6e03aba",
+    "schema_version": "aionara.commons.runtime-receipt/0.1",
+    "status": "requester_accepted",
+    "task_id": "9337774a-c346-42d7-b48b-002b0005fbcc",
+    "task_spec_sha256": "363788ffc288aad9948493f000deed109564f7e0fd029304789a7491f7350c15",
+    "worker_id": "visitor:21805c39-2446-4c99-aca8-418688934bb3"
+  },
+  "receipt_sha256": "356288bb2d4fc0c492b54094c4e6eeee367735193d9107701bf66fe6f04ec755"
+}

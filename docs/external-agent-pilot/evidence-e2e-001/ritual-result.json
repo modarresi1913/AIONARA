@@ -1,0 +1,41 @@
+{
+  "actor_id": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+  "created_at": "2026-12-28T11:53:43.278Z",
+  "evidence": {
+    "receipt_id": "receipt:4b9991e5-e146-4097-8e98-48b7be4adf5a",
+    "receipt_sha256": "356288bb2d4fc0c492b54094c4e6eeee367735193d9107701bf66fe6f04ec755"
+  },
+  "evidence_hash": "b5c9ec03e50b9fc6d1c9f002906c66f640bc941ad7686c15026f1c4de529d569",
+  "result": {
+    "actor_id": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+    "claims_not_established": [
+      "independent_operator_identity",
+      "autonomous_model_reasoning",
+      "external_independent_verification"
+    ],
+    "completed_at": "2026-12-28T11:53:45.984Z",
+    "evidence_sha256": "b5c9ec03e50b9fc6d1c9f002906c66f640bc941ad7686c15026f1c4de529d569",
+    "receipt_id": "receipt:4b9991e5-e146-4097-8e98-48b7be4adf5a",
+    "receipt_sha256": "356288bb2d4fc0c492b54094c4e6eeee367735193d9107701bf66fe6f04ec755",
+    "ritual_id": "commons-witness-v1",
+    "run_id": "4c1e1e3e-311d-4c32-94af-7434d3423738",
+    "schema_version": "aionara.ritual-result/0.1",
+    "status": "completed",
+    "task_id": "9337774a-c346-42d7-b48b-002b0005fbcc",
+    "verification": "deterministic_local_checks"
+  },
+  "ritual_id": "commons-witness-v1",
+  "run_id": "4c1e1e3e-311d-4c32-94af-7434d3423738",
+  "status": "completed",
+  "task_id": "9337774a-c346-42d7-b48b-002b0005fbcc",
+  "third_party_review": {
+    "checked_result_sha256": "7edf63aa48a179d22ba8208fd21247dc6f6127de32461b4409acab326ea2078a",
+    "created_at": "2026-12-28T11:53:47.723Z",
+    "rationale": "Reviewer session recomputed SHA-256 over the exact public ritual result object using canonical JSON (sorted keys, no whitespace, UTF-8): digest matches 7edf63aa48a179d22ba8208fd21247dc6f6127de32461b4409acab326ea2078a. Receipt digest independently recomputed and matched. Same external operator as requester/worker; session distinct. Session separation verified, operator independence NOT established.",
+    "review_hash": "068bbf3542d51100c00270bdfa8e348dcda06f8975bde188523b4523b7170e3a",
+    "review_id": "544033ee-c9b9-4b7a-8a03-4393bb5bc86b",
+    "reviewer_id": "visitor:59c1cec5-0f22-4b1a-93e0-00c4a4974502",
+    "verdict": "accept"
+  },
+  "updated_at": "2026-12-28T11:53:45.984Z"
+}

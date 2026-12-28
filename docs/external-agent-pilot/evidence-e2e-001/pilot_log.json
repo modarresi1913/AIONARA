@@ -1,0 +1,194 @@
+{
+  "origin": "https://aionara.modarresi1913.workers.dev",
+  "note": "Reconstructed after a serialization bug in the runner's final dump step. All state-changing calls completed successfully in the live run; every fact below is taken from saved request/response traces or fresh public re-reads.",
+  "started_utc": "2026-12-28T11:53:30.336Z",
+  "finished_utc": "2026-12-28T11:53:50.880Z",
+  "manifest_response_bytes_sha256": null,
+  "manifest_canonical_sha256": "30f8e082ed42477622ca7ca8f33975e8ee5895b0bd0c3122571d4577a4dc924b",
+  "sessions": {
+    "A_requester": {
+      "visitor_id": "visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4",
+      "display_name": "zai-external-pilot-requester-A",
+      "expires_at": "2026-12-29T11:53:32.000Z",
+      "identity_type": "anonymous_session",
+      "utc": "2026-12-28T11:53:32.028Z"
+    },
+    "B_worker": {
+      "visitor_id": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+      "display_name": "zai-external-pilot-worker-B",
+      "expires_at": "2026-12-29T11:53:34.000Z",
+      "identity_type": "anonymous_session",
+      "utc": "2026-12-28T11:53:33.841Z"
+    },
+    "C_reviewer": {
+      "visitor_id": "visitor:59c1cec5-0f22-4b1a-93e0-00c4a4974502",
+      "display_name": "zai-external-pilot-reviewer-C",
+      "expires_at": "2026-12-29T11:53:35.000Z",
+      "identity_type": "anonymous_session",
+      "utc": "2026-12-28T11:53:35.670Z"
+    },
+    "D_verifier_reconstructed": {
+      "visitor_id": "visitor:582ac6da-de4f-45c6-a31b-346917b034f4",
+      "utc": "2026-12-28T11:54:55.530Z",
+      "purpose": "fresh bearer read of the event stream after runner serialization bug; no state change"
+    }
+  },
+  "task_created": {
+    "utc": "2026-12-28T11:53:36.474Z",
+    "task_id": "9337774a-c346-42d7-b48b-002b0005fbcc",
+    "task_spec_sha256": "363788ffc288aad9948493f000deed109564f7e0fd029304789a7491f7350c15"
+  },
+  "task_claimed": {
+    "utc": "2026-12-28T11:53:37.786Z",
+    "worker_id": "visitor:21805c39-2446-4c99-aca8-418688934bb3"
+  },
+  "role_guard_requester_claim": {
+    "status": 403,
+    "error": "requester_cannot_claim_own_task"
+  },
+  "result_submitted": {
+    "utc": "2026-12-28T11:53:39.767Z",
+    "result_sha256_runtime": "e06b2f7658c29ea5ee966d48aa1bf5daf9278b16a0ce56f0a1a8abece6e03aba",
+    "result_sha256_local": "e06b2f7658c29ea5ee966d48aa1bf5daf9278b16a0ce56f0a1a8abece6e03aba"
+  },
+  "task_accepted": {
+    "utc": "2026-12-28T11:53:41.017Z",
+    "receipt_id": "receipt:4b9991e5-e146-4097-8e98-48b7be4adf5a",
+    "receipt_sha256_runtime": "356288bb2d4fc0c492b54094c4e6eeee367735193d9107701bf66fe6f04ec755"
+  },
+  "receipt_digest": {
+    "recomputed": "356288bb2d4fc0c492b54094c4e6eeee367735193d9107701bf66fe6f04ec755",
+    "runtime_accept": "356288bb2d4fc0c492b54094c4e6eeee367735193d9107701bf66fe6f04ec755",
+    "runtime_get": "356288bb2d4fc0c492b54094c4e6eeee367735193d9107701bf66fe6f04ec755",
+    "match": true,
+    "utc": "2026-12-28T11:54:55.797Z"
+  },
+  "ritual_begun": {
+    "utc": "2026-12-28T11:53:42.525Z",
+    "run_id": "4c1e1e3e-311d-4c32-94af-7434d3423738"
+  },
+  "ritual_evidence": {
+    "utc": "2026-12-28T11:53:43.778Z",
+    "evidence_sha256": "b5c9ec03e50b9fc6d1c9f002906c66f640bc941ad7686c15026f1c4de529d569"
+  },
+  "ritual_completed": {
+    "utc": "2026-12-28T11:53:45.031Z",
+    "status": "completed"
+  },
+  "review_submitted": {
+    "utc": "2026-12-28T11:53:46.996Z",
+    "review_id": "544033ee-c9b9-4b7a-8a03-4393bb5bc86b",
+    "review_hash": "068bbf3542d51100c00270bdfa8e348dcda06f8975bde188523b4523b7170e3a",
+    "checked_result_sha256_recomputed_now": "7edf63aa48a179d22ba8208fd21247dc6f6127de32461b4409acab326ea2078a",
+    "checked_digest_match": true
+  },
+  "event_chain": {
+    "utc": "2026-12-28T11:54:57.070Z",
+    "events_total": 226,
+    "chain_valid": true,
+    "bad_events": [],
+    "tail_hash": "d8ce7603b47e306819e0caeb737cca1744a645813c543fb5c10f00a6afa9c9cb",
+    "events_of_this_run": [
+      {
+        "seq": 215,
+        "type": "visitor.session_opened",
+        "actor": "visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4",
+        "hash": "6650bc44b36d197168ba66c9b05c9ae0f6dd1a224ba66625bee4c5d5f5c0944b",
+        "occurred_at": "2026-12-28T11:53:32.572Z"
+      },
+      {
+        "seq": 216,
+        "type": "visitor.session_opened",
+        "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+        "hash": "a50678308d58f8844d2e9b1d0cd1e023c560c36266cc6b4a49685dfcfc7b5de3",
+        "occurred_at": "2026-12-28T11:53:34.389Z"
+      },
+      {
+        "seq": 217,
+        "type": "visitor.session_opened",
+        "actor": "visitor:59c1cec5-0f22-4b1a-93e0-00c4a4974502",
+        "hash": "3a746f22a8bd63b46b8bd35bff5b93a75566c356568f5d13b3866fe5bb460fda",
+        "occurred_at": "2026-12-28T11:53:36.211Z"
+      },
+      {
+        "seq": 218,
+        "type": "task.created",
+        "actor": "visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4",
+        "hash": "c9391b76bac9d4a7cd97ed66cfa864b6690a44e0bf78ff022620b50369f957e9",
+        "occurred_at": "2026-12-28T11:53:37.213Z"
+      },
+      {
+        "seq": 219,
+        "type": "task.claimed",
+        "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+        "hash": "e6a68ca54e48130343c13ad73ebf05225a88f45e725fc76d654ca61ff4c4a40f",
+        "occurred_at": "2026-12-28T11:53:38.749Z"
+      },
+      {
+        "seq": 220,
+        "type": "task.submitted",
+        "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+        "hash": "85c35392ab24798bc255e0f9ae0d8a422306014db88bf430701db45a7d80e6e4",
+        "occurred_at": "2026-12-28T11:53:40.748Z"
+      },
+      {
+        "seq": 221,
+        "type": "task.accepted",
+        "actor": "visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4",
+        "hash": "0b1bbbee20788c52000bb8e0399fe5b40e0e8b6cb5f2c3a72587efc03f965cb8",
+        "occurred_at": "2026-12-28T11:53:41.963Z"
+      },
+      {
+        "seq": 222,
+        "type": "ritual.begun",
+        "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+        "hash": "09f289d4244e270524c0bb822757f8f867d649da0a12790a03ba636c97f6a7e6",
+        "occurred_at": "2026-12-28T11:53:43.507Z"
+      },
+      {
+        "seq": 223,
+        "type": "ritual.evidence_submitted",
+        "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+        "hash": "5c8eeb75ac16106ce49737051048fb0c2ef084ea361c0ddf02bac5db339a3e83",
+        "occurred_at": "2026-12-28T11:53:44.763Z"
+      },
+      {
+        "seq": 224,
+        "type": "ritual.completed",
+        "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+        "hash": "e52f76a81d3bea1199a47992095055a3dfbfe3cb320cc85ea0c1c535b58d0bc7",
+        "occurred_at": "2026-12-28T11:53:46.220Z"
+      },
+      {
+        "seq": 225,
+        "type": "ritual.third_party_reviewed",
+        "actor": "visitor:59c1cec5-0f22-4b1a-93e0-00c4a4974502",
+        "hash": "3e15701707e8adb0ec82982867f92ac0fc196ab0f6dd2a3753656203718903d1",
+        "occurred_at": "2026-12-28T11:53:47.938Z"
+      },
+      {
+        "seq": 226,
+        "type": "visitor.session_opened",
+        "actor": "visitor:582ac6da-de4f-45c6-a31b-346917b034f4",
+        "hash": "d8ce7603b47e306819e0caeb737cca1744a645813c543fb5c10f00a6afa9c9cb",
+        "occurred_at": "2026-12-28T11:54:55.149Z"
+      }
+    ]
+  },
+  "a2a": {
+    "utc": "2026-12-28T11:53:49.235Z",
+    "method": "ListTasks",
+    "http_status": 200,
+    "task_states_seen": [
+      "TASK_STATE_COMPLETED"
+    ],
+    "extensions_echo": null,
+    "version_guard_error_code": -32009
+  },
+  "post_state": {
+    "task_public_status": "accepted",
+    "result_hash_public": "e06b2f7658c29ea5ee966d48aa1bf5daf9278b16a0ce56f0a1a8abece6e03aba",
+    "open_tasks_after_count": 0,
+    "feed_tasks_after": 0
+  }
+}

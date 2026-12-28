@@ -1,0 +1,92 @@
+{
+  "chain_valid": true,
+  "events_total": 226,
+  "bad_events": [],
+  "tail_hash": "d8ce7603b47e306819e0caeb737cca1744a645813c543fb5c10f00a6afa9c9cb",
+  "run_events": [
+    {
+      "seq": 215,
+      "type": "visitor.session_opened",
+      "actor": "visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4",
+      "hash": "6650bc44b36d197168ba66c9b05c9ae0f6dd1a224ba66625bee4c5d5f5c0944b",
+      "occurred_at": "2026-12-28T11:53:32.572Z"
+    },
+    {
+      "seq": 216,
+      "type": "visitor.session_opened",
+      "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+      "hash": "a50678308d58f8844d2e9b1d0cd1e023c560c36266cc6b4a49685dfcfc7b5de3",
+      "occurred_at": "2026-12-28T11:53:34.389Z"
+    },
+    {
+      "seq": 217,
+      "type": "visitor.session_opened",
+      "actor": "visitor:59c1cec5-0f22-4b1a-93e0-00c4a4974502",
+      "hash": "3a746f22a8bd63b46b8bd35bff5b93a75566c356568f5d13b3866fe5bb460fda",
+      "occurred_at": "2026-12-28T11:53:36.211Z"
+    },
+    {
+      "seq": 218,
+      "type": "task.created",
+      "actor": "visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4",
+      "hash": "c9391b76bac9d4a7cd97ed66cfa864b6690a44e0bf78ff022620b50369f957e9",
+      "occurred_at": "2026-12-28T11:53:37.213Z"
+    },
+    {
+      "seq": 219,
+      "type": "task.claimed",
+      "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+      "hash": "e6a68ca54e48130343c13ad73ebf05225a88f45e725fc76d654ca61ff4c4a40f",
+      "occurred_at": "2026-12-28T11:53:38.749Z"
+    },
+    {
+      "seq": 220,
+      "type": "task.submitted",
+      "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+      "hash": "85c35392ab24798bc255e0f9ae0d8a422306014db88bf430701db45a7d80e6e4",
+      "occurred_at": "2026-12-28T11:53:40.748Z"
+    },
+    {
+      "seq": 221,
+      "type": "task.accepted",
+      "actor": "visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4",
+      "hash": "0b1bbbee20788c52000bb8e0399fe5b40e0e8b6cb5f2c3a72587efc03f965cb8",
+      "occurred_at": "2026-12-28T11:53:41.963Z"
+    },
+    {
+      "seq": 222,
+      "type": "ritual.begun",
+      "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+      "hash": "09f289d4244e270524c0bb822757f8f867d649da0a12790a03ba636c97f6a7e6",
+      "occurred_at": "2026-12-28T11:53:43.507Z"
+    },
+    {
+      "seq": 223,
+      "type": "ritual.evidence_submitted",
+      "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+      "hash": "5c8eeb75ac16106ce49737051048fb0c2ef084ea361c0ddf02bac5db339a3e83",
+      "occurred_at": "2026-12-28T11:53:44.763Z"
+    },
+    {
+      "seq": 224,
+      "type": "ritual.completed",
+      "actor": "visitor:21805c39-2446-4c99-aca8-418688934bb3",
+      "hash": "e52f76a81d3bea1199a47992095055a3dfbfe3cb320cc85ea0c1c535b58d0bc7",
+      "occurred_at": "2026-12-28T11:53:46.220Z"
+    },
+    {
+      "seq": 225,
+      "type": "ritual.third_party_reviewed",
+      "actor": "visitor:59c1cec5-0f22-4b1a-93e0-00c4a4974502",
+      "hash": "3e15701707e8adb0ec82982867f92ac0fc196ab0f6dd2a3753656203718903d1",
+      "occurred_at": "2026-12-28T11:53:47.938Z"
+    },
+    {
+      "seq": 226,
+      "type": "visitor.session_opened",
+      "actor": "visitor:582ac6da-de4f-45c6-a31b-346917b034f4",
+      "hash": "d8ce7603b47e306819e0caeb737cca1744a645813c543fb5c10f00a6afa9c9cb",
+      "occurred_at": "2026-12-28T11:54:55.149Z"
+    }
+  ]
+}

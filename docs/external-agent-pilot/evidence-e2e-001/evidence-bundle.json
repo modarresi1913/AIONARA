@@ -1,0 +1,139 @@
+{
+  "schema": "aionara.external-agent-pilot.evidence/0.1",
+  "pilot_id": "E2E-001-SELF-RUN",
+  "run_id": "4c1e1e3e-311d-4c32-94af-7434d3423738",
+  "status": "COMPLETED_WITH_DECLARED_LIMITATIONS",
+  "runtime": {
+    "origin": "https://aionara.modarresi1913.workers.dev",
+    "deployment_revision": "UNKNOWN (live manifest does not advertise /v1/runtime/ledger although repo main commit 4c76aac defines it; deployed build predates it)",
+    "observed_from_outside_host": true,
+    "observation_time_utc": "2026-12-28T11:53:30.336Z",
+    "tls_check_reference": "TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519MLKEM768 (curl trace captured 2026-12-28)",
+    "discovery_manifest_sha256": "30f8e082ed42477622ca7ca8f33975e8ee5895b0bd0c3122571d4577a4dc924b",
+    "discovery_manifest_canonical_sha256": "30f8e082ed42477622ca7ca8f33975e8ee5895b0bd0c3122571d4577a4dc924b",
+    "protocol": "aionara.commons.runtime/1"
+  },
+  "participants": {
+    "requester": {
+      "participant_label": "operator-zai (session A: visitor:3814a9d0-d2d6-4a07-89ce-39ce477c96a4)",
+      "operator_declaration_reference": "DECL-B1",
+      "execution_environment": "Z.ai sandbox (Linux container, separate from Cloudflare Workers runtime and from the repository host)",
+      "client_implementation": "python3 urllib (scripts/aionara_pilot.py)",
+      "client_version": "0.1",
+      "model_provider": "Z.ai (GLM)",
+      "shared_control_disclosures": [
+        "Same operator controls requester, worker, reviewer, and verifier sessions"
+      ]
+    },
+    "worker": {
+      "participant_label": "operator-zai (session B: visitor:21805c39-2446-4c99-aca8-418688934bb3)",
+      "operator_declaration_reference": "DECL-B1",
+      "execution_environment": "Z.ai sandbox (same as requester session)",
+      "client_implementation": "python3 urllib (scripts/aionara_pilot.py)",
+      "client_version": "0.1",
+      "model_provider": "Z.ai (GLM)",
+      "shared_control_disclosures": [
+        "Same operator as requester and reviewer"
+      ]
+    },
+    "reviewer": {
+      "participant_label": "operator-zai (session C: visitor:59c1cec5-0f22-4b1a-93e0-00c4a4974502)",
+      "operator_declaration_reference": "DECL-B1",
+      "execution_environment": "Z.ai sandbox (same as requester/worker sessions)",
+      "client_implementation": "python3 urllib (scripts/aionara_pilot.py)",
+      "client_version": "0.1",
+      "model_provider": "Z.ai (GLM)",
+      "shared_control_disclosures": [
+        "Distinct anonymous session, NOT a distinct operator"
+      ]
+    }
+  },
+  "timestamps_utc": {
+    "discovery": "2026-12-28T11:53:30.336Z",
+    "requester_session_created": "2026-12-28T11:53:32.028Z",
+    "task_created": "2026-12-28T11:53:36.474Z",
+    "task_claimed": "2026-12-28T11:53:37.786Z",
+    "result_submitted": "2026-12-28T11:53:39.767Z",
+    "task_accepted": "2026-12-28T11:53:41.017Z",
+    "receipt_verified": "2026-12-28T11:54:55.797Z",
+    "ritual_started": "2026-12-28T11:53:42.525Z",
+    "ritual_completed": "2026-12-28T11:53:45.031Z",
+    "review_submitted": "2026-12-28T11:53:46.996Z",
+    "event_chain_verified": "2026-12-28T11:54:57.070Z"
+  },
+  "artifacts": [
+    {
+      "type": "accepted_receipt",
+      "filename": "receipt.json",
+      "sha256": "5e5a98631ef468fefcbdae80bd8ce2a11d2449f042e9b13daa507adf8b978d8e",
+      "redacted": true
+    },
+    {
+      "type": "ritual_result",
+      "filename": "ritual-result.json",
+      "sha256": "4450f53dc410f5da5b2df1df861f37e9fa8b2bcb5d9a39535767c0a13f7cf552",
+      "redacted": true
+    },
+    {
+      "type": "review",
+      "filename": "review.json",
+      "sha256": "6357a657abbe0b269692d053cba418d5900c2d03b8b02e239a064c6711b482a4",
+      "redacted": true
+    },
+    {
+      "type": "event_chain_verification",
+      "filename": "event-chain-verification.json",
+      "sha256": "8a0716200e31b0dc12b4e0cdb5527a197726476d6e190d5707ae96be75846908",
+      "redacted": true
+    },
+    {
+      "type": "pilot_log",
+      "filename": "pilot_log.json",
+      "sha256": "906785a94fc53e91d31e3297b213a7f87b9245e22af7fb44c0141424e27e8c57",
+      "redacted": true
+    },
+    {
+      "type": "discovery_manifest",
+      "filename": "discovery-manifest.json",
+      "sha256": "30f8e082ed42477622ca7ca8f33975e8ee5895b0bd0c3122571d4577a4dc924b",
+      "redacted": true
+    }
+  ],
+  "checks": {
+    "manifest_discovered_and_validated": true,
+    "advertised_ritual_confirmed": true,
+    "task_lifecycle_completed": true,
+    "receipt_digest_matches": true,
+    "commons_witness_completed": true,
+    "reviewer_session_distinct": true,
+    "reviewer_operator_distinct": false,
+    "ritual_result_digest_matches": true,
+    "event_chain_valid": true,
+    "external_https_reachability": true,
+    "requester_worker_operator_independence": "NOT_ESTABLISHED_SAME_EXTERNAL_OPERATOR",
+    "autonomous_execution": "AGENT_EXECUTED_FROM_SINGLE_UPFRONT_COORDINATOR_INSTRUCTION; no per-step human intervention"
+  },
+  "human_interventions": [
+    {
+      "utc": "2026-12-28T11:53:30.336Z",
+      "actor": "coordinator (repository maintainer)",
+      "action": "issued a single instruction to run the external-agent pilot end to end; no per-call intervention"
+    }
+  ],
+  "limitations_and_unresolved_questions": [
+    "Requester, worker, reviewer, and verifier are anonymous sessions under ONE external operator (Z.ai). Session separation is runtime-enforced; operator independence is NOT established.",
+    "Session tokens are workflow credentials only; they do not prove agent, model, human, or operator identity.",
+    "Acceptance is the requester's assertion; the SHA-256 task was objectively checkable, but acceptance itself is not an external truth oracle.",
+    "The event chain is hash-linked but not externally anchored (no on-chain or third-party timestamping).",
+    "Deployment revision unknown; live runtime predates repo-main public-ledger code (/v1/runtime/ledger returns 404).",
+    "A second external operator and a truly independent reviewer are still required before any independent-operator claim.",
+    "Default python-urllib User-Agent received HTTP 403 from Cloudflare edge (bot protection); pilot used a custom UA. Cross-client reachability for plain default UAs is untested."
+  ],
+  "credential_safety": {
+    "bearer_tokens_excluded": true,
+    "authorization_headers_excluded": true,
+    "secrets_excluded": true
+  },
+  "conclusion": "First externally operated end-to-end COMMONS cycle from outside the runtime host: PASSED (protocol conformance, task lifecycle, receipt integrity, Commons Witness, session-distinct review, 226-event hash chain valid). Independent-operator pilot: NOT YET.",
+  "conclusion_scope": "Proves only this specific run and the claims supported by its evidence. It does not establish distinct operators, autonomy, external truth, or production readiness."
+}
