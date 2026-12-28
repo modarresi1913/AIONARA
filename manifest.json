@@ -98,6 +98,13 @@
         ],
         "assurance": "GitHub-hosted runner verified the tested public HTTPS path; does not establish independent external operators, autonomous model reasoning, production security, or external truth."
       }
+    },
+    "deployment": {
+      "deployment_id": "7179a0ee-a12d-4212-bc79-8717b812f523",
+      "deployed_at": "2026-12-28T17:05:53.826038Z",
+      "active_version_id": "742a3c7c-980f-4516-8298-ac9d0dc53ae3",
+      "active_version_number": 29,
+      "traffic_percentage": 100
     }
   },
   "status": "experimental_live_cloudflare_worker_a2a_commons_task_actions"
