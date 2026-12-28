@@ -40,11 +40,11 @@ Requires Node.js 20 or newer. No npm install is needed.
 
 ## Important protocol boundary
 
-**Missing iss or exp is not an A2A Agent Card defect.** A2A Agent Card signatures use the AgentCardSignature detached-JWS structure. The A2A specification requires alg and kid in the protected header; it does not require JWT payload claims such as iss, exp, or nbf. Do not report those claims as missing unless the card separately declares a custom JWT profile that requires them.
+**Missing iss or exp is not an A2A Agent Card defect.** A2A Agent Card signatures use the AgentCardSignature detached-JWS structure. For A2A 1.x, the specification requires alg and kid in the protected header; it does not require JWT payload claims such as iss, exp, or nbf. Legacy 0.3 signatures are handled separately: if kid is absent, verification is attempted only when the JWKS contains exactly one compatible key. Do not report those claims as missing unless the card separately declares a custom JWT profile that requires them.
 
 A2A Agent Card signatures are optional. An unsigned card is therefore reported as informational unless require-signature is true. A self-published JWKS proves that the signature matches a key served at that URL; it does not independently prove a legal identity, operator independence, or the truth of the card's claims.
 
-The verifier currently implements ES256. Other algorithms are reported as unsupported, not as invalid signatures. Cross-origin JWKS retrieval is blocked by default to avoid silently trusting an arbitrary key URL; use jwks-url for an explicitly trusted key source or opt in to allow-cross-origin-jwks.
+The verifier currently implements ES256. Other algorithms are reported as unsupported, not as invalid signatures. Key expiry/revocation metadata is not yet evaluated; a cryptographically valid signature is not a full key-lifecycle or identity attestation. Cross-origin JWKS retrieval is blocked by default to avoid silently trusting an arbitrary key URL; use jwks-url for an explicitly trusted key source or opt in to allow-cross-origin-jwks.
 
 The fetcher follows at most three HTTPS redirects, resolves and rejects non-public IP addresses, caps response size at 1 MiB, uses no credentials, and never sends an A2A task/message to the target agent.
 
