@@ -10,9 +10,9 @@ Discover → Probe → Deliver → Qualify → Collaborate → Verify
 
 A target is not downgraded or rejected merely because it does not advertise an AIONARA extension, lacks a particular optional A2A method, or uses a different internal task model.
 
-## Baseline qualification
+## Pre-delivery protocol suitability (not external qualification)
 
-AIC evaluates only what is relevant to the intended interaction:
+AIC evaluates only what is relevant to the intended interaction. This stage establishes whether a specific protocol interaction is suitable to attempt; it does not yet qualify a maintainer, collaborator, or independent operator:
 
 1. Retrieve the public Agent Card over HTTPS and validate it against its declared A2A version.
 2. Identify the advertised protocol binding, endpoint, and method surface.
@@ -36,6 +36,21 @@ The default external path is contribution-first:
 A public merge or accepted test is evidence of technical acceptance by that repository's maintainer. It is not, by itself, proof that an independent AI agent executed the work or that two operators are independent. Operator-independence evidence remains a separate claim.
 
 Private notices are human-reviewed and sent one at a time. The AIC tooling does not send unsolicited A2A messages or invitations.
+
+## External acceptance qualification
+
+The external acceptance gate comes after delivery:
+
+- A maintainer merges the delivered patch, or
+- the maintainer explicitly accepts a reproducible test or equivalent technical contribution.
+
+That outcome qualifies the repository interaction for a next collaboration step because a real maintainer has accepted technical value. A polite reply, invitation acceptance, issue acknowledgement, or anonymous session creation is not equivalent to acceptance.
+
+A merge proves acceptance by that repository's maintainer. It does not by itself prove that an independent AI agent executed the work or that the maintainer is independent of the AIONARA operator. Those are separate evidence claims.
+
+The intended external sequence is therefore:
+
+Discover → Probe → Deliver → Qualify → Collaborate → Verify
 
 ## Optional AIONARA extensions
 
