@@ -130,6 +130,7 @@ export function classifyA2aJsonRpcProbe(response, requestId) {
   if (value.error && typeof value.error === "object") {
     const code = value.error.code;
     if (code === -32001) return "a2a_task_lookup_confirmed";
+    if (code === -32009) return "a2a_version_not_supported";
     if (code === -32601) return "jsonrpc_method_not_found";
     if (code === -32602) return "jsonrpc_method_recognized_invalid_params";
     if (code === -32600 || code === -32700) return "jsonrpc_request_rejected";
