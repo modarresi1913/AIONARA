@@ -65,7 +65,7 @@ for (const target of selected) {
   try {
     const response = await safePostJson(target.endpoint.url, request, {
       timeoutMs: 10000, maxBytes: 256 * 1024,
-      headers: /^1\\./.test(target.endpoint.protocolVersion)
+      headers: /^1\./.test(target.endpoint.protocolVersion)
         ? { "A2A-Version": target.endpoint.protocolVersion.split(".").slice(0, 2).join(".") }
         : {}
     });
