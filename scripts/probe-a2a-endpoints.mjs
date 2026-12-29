@@ -64,7 +64,10 @@ for (const target of selected) {
   let result;
   try {
     const response = await safePostJson(target.endpoint.url, request, {
-      timeoutMs: 10000, maxBytes: 256 * 1024
+      timeoutMs: 10000, maxBytes: 256 * 1024,
+      headers: /^1\\./.test(target.endpoint.protocolVersion)
+        ? { "A2A-Version": target.endpoint.protocolVersion.split(".").slice(0, 2).join(".") }
+        : {}
     });
     result = {
       status: classifyA2aJsonRpcProbe(response, requestId),
@@ -95,7 +98,7 @@ const summary = {
   confirmedA2A: results.filter(x => x.status === "a2a_task_lookup_confirmed").length,
   authenticationRequired: results.filter(x => x.status === "authentication_required").length,
   methodNotFound: results.filter(x => x.status === "jsonrpc_method_not_found").length,
-  skippedOrUnreachable: results.filter(x => !x.method || !["a2a_task_lookup_confirmed","authentication_required","jsonrpc_method_not_found","jsonrpc_method_recognized_invalid_params","jsonrpc_result_observed","a2a_error_response_observed"].includes(x.status)).length,
+  skippedOrUnreachable: results.filter(x => !x.method || !["a2a_task_lookup_confirmed","a2a_version_not_supported","authentication_required","jsonrpc_method_not_found","jsonrpc_method_recognized_invalid_params","jsonrpc_result_observed","a2a_error_response_observed"].includes(x.status)).length,
   results
 };
 writeFileSync(output, JSON.stringify(summary, null, 2) + "\n");
