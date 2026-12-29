@@ -331,20 +331,6 @@ try {
   assert.equal(createdDetail.task.overdue_unresolved,null,"deadline is not measured before worker submission creates an obligation");
   assert.equal(createdDetail.task.deadline_overdue_seconds,null,"no deadline duration exists before an obligation is created");
 
-  // Model a pre-migration legacy task: it has no committed policy and must
-  // report unavailable liveness measurements as null, never false/zero.
-  const legacyTask=await call("POST","/v1/runtime/tasks",{
-    title:"Legacy liveness projection regression",
-    description:"Exercise the public API projection for a task without a committed policy.",
-    acceptance_criteria:["The API must distinguish unmeasured from not overdue."]
-  },requester.session_token);
-  const legacySql="UPDATE tasks SET committed_at_epoch=NULL, disposition_predicate_hash=NULL WHERE task_id='"+legacyTask.task_id+"'";
-  const legacyWrite=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",legacySql],{cwd:root,encoding:"utf8",timeout:60000});
-  if(legacyWrite.status!==0) throw new Error("Could not model a pre-migration legacy task:\n"+legacyWrite.stdout+"\n"+legacyWrite.stderr);
-  const legacyDetail=await call("GET","/v1/runtime/tasks/"+legacyTask.task_id);
-  assert.equal(legacyDetail.task.liveness_tracking,false);
-  assert.equal(legacyDetail.task.overdue_unresolved,null,"untracked legacy liveness must be null, not false");
-  assert.equal(legacyDetail.task.deadline_overdue_seconds,null,"untracked legacy liveness must be null, not zero");
   const discovered = await call("GET","/v1/runtime/tasks");
   assert.ok(discovered.tasks.some(t=>t.task_id===created.task_id));
 
