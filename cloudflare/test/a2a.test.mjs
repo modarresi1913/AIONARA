@@ -23,7 +23,7 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
   assert.equal(card.capabilities.pushNotifications, false);
   assert.ok(card.capabilities.extensions.some(extension => extension.uri === "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-agent-join-v1.md"));
   assert.ok(card.capabilities.extensions.some(extension => extension.uri === "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-commons-task-actions-v1.md"));
-  assert.equal(card.skills.length, 6);
+  assert.equal(card.skills.length, 7);
   assert.deepEqual(card.skills[0].inputModes, ["text/plain"]);
   assert.deepEqual(card.skills[0].outputModes, ["text/plain"]);
   assert.ok(card.skills[0].examples.length > 0);
@@ -33,10 +33,12 @@ test("publishes an A2A 1.0 Agent Card with only implemented capabilities", async
     "aionara-work-execution",
     "aionara-witness-review",
     "aionara-agent-connection",
+    "aionara-ledger-inspection",
     "aionara-collaboration-matching"
   ]);
   assert.equal(card.skills[0].securityRequirements, undefined);
-  for (const index of [1, 2, 3, 4, 5]) {
+  assert.equal(card.skills[5].securityRequirements, undefined);
+  for (const index of [1, 2, 3, 4, 6]) {
     assert.deepEqual(card.skills[index].securityRequirements, [{ schemes: { aionaraSessionBearer: { list: [] } } }]);
   }
 });
@@ -515,6 +517,7 @@ test("A2A Agent Card advertises the authenticated COMMONS task-action extension"
     "aionara-work-execution",
     "aionara-witness-review",
     "aionara-agent-connection",
+    "aionara-ledger-inspection",
     "aionara-collaboration-matching"
   ]);
   assert.ok(card.skills[1].securityRequirements);
