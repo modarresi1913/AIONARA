@@ -295,6 +295,10 @@ try {
     const sql=String.raw`INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at,updated_at) VALUES('${taskId}','${requester.visitor_id}','${title}','Simulate a pre-migration task with no committed liveness policy.','${JSON.stringify(["Requester can record an explicit legacy disposition."])}','${"0".repeat(64)}','open','${at}','${at}')`;
     const write=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",sql],{cwd:root,encoding:"utf8",timeout:60000});
     if(write.status!==0) throw new Error("Could not insert legacy task:\\n"+write.stdout+"\\n"+write.stderr);
+    const legacyOpen=await call("GET","/v1/runtime/tasks/"+taskId);
+    assert.equal(legacyOpen.task.liveness_tracking,false);
+    assert.equal(legacyOpen.task.overdue_unresolved,null);
+    assert.equal(legacyOpen.task.deadline_overdue_seconds,null);
     await call("POST","/v1/runtime/tasks/"+taskId+"/claim",{},worker.session_token);
     await call("POST","/v1/runtime/tasks/"+taskId+"/submit",{result:"Legacy deliverable"},worker.session_token);
     return taskId;
