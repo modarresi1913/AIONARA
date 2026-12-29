@@ -158,3 +158,5 @@ jobs:
           node-version: "22"
       - name: Test private notice generation against fixtures
         run: node scripts/test-generate-private-a2a-notices.mjs
+      - name: Test aggregate report privacy
+        run: node scripts/test-generate-public-a2a-aggregate.mjs
