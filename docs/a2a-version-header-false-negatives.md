@@ -91,7 +91,41 @@ A defensible endpoint probe should:
 
 This is a conformance observation, not a vulnerability scan. The request should be low-impact and the report should state exactly what it did and did not test.
 
-## 6. Reporting without overstating
+## 6. A concrete false-negative example
+
+A bounded AIONARA probe illustrates why version negotiation must be treated as part of the client request. In an early ten-endpoint run, the A2A 1.0 requests omitted the version header. Two endpoints returned the version-not-supported error code (-32009). Those responses could not be used as evidence that the endpoints lacked A2A support: the client had not yet satisfied the version-header requirement.
+
+After the probe was corrected to send A2A-Version: 1.0 for A2A 1.x interfaces, the corrected ten-endpoint run produced seven matching-ID TaskNotFound responses and three method-not-found responses. No endpoint in that corrected sample returned an authentication-required result. The 7/10 proportion has a 95% Wilson interval of approximately 40–89%.
+
+The result is intentionally narrow. It measures recognition of the tested GetTask/tasks/get method in this selected sample, not overall A2A support. The endpoints were selected from a ranked registry inventory rather than a random sample, so the percentage must not be extrapolated to the registry population. The point of the example is not that seven agents are “good” and three are “bad”; it is that a malformed client request can create false negatives, while a corrected request can reveal a more precise method-level result.
+
+A responsible report should preserve both observations in its audit trail: the original request shape and the corrected request shape. Do not silently overwrite the first run, and do not attribute a client-side negotiation mistake to the server.
+
+## 7. A practical client checklist
+
+Before labeling an endpoint unsupported, a client should answer these questions:
+
+1. Did I fetch the current Agent Card and identify the exact interface I am calling?
+2. Did I select the method name for that interface's protocol version?
+3. If the interface is A2A 1.x, did I send the required A2A-Version major.minor header?
+4. Did I preserve the JSON-RPC request ID and verify that the response echoes it?
+5. Did I distinguish authentication failure from method-not-found and version-not-supported?
+6. Did I avoid interpreting one missing method as proof that all A2A messaging is absent?
+7. Did I record the request, response, timestamp, endpoint, and assurance limits without including credentials?
+
+A small classification table is more useful than a single green/red status:
+
+| Observation | What it supports | What it does not support |
+|---|---|---|
+| Matching-ID TaskNotFound | Tested task-lookup method recognized | Task execution or SendMessage works |
+| Authentication required | Access gate encountered | Endpoint is non-conformant |
+| Method not found | Tested method not recognized | All A2A methods are absent |
+| Version not supported | Version negotiation failed | Server is broken |
+| Mismatched response ID | No reliable response correlation | Any positive conformance claim |
+
+This approach reduces unnecessary maintainer reports and makes the probe useful to both client and server implementers.
+
+## 8. Reporting without overstating
 
 A useful report says:
 
@@ -105,7 +139,7 @@ Likewise, a method-not-found report should say that the tested method was not re
 
 For public research, publish methodology, tool versions, aggregate counts, sampling rules, and assurance limits. Keep named findings private while maintainers have an opportunity to correct or explain them. Do not publish a named “shame list.”
 
-## 7. Recommendations for implementers
+## 9. Recommendations for implementers
 
 **Client authors:** send the version header required by the interface; select method names from the advertised protocol version; validate JSON-RPC IDs; and expose negotiation errors separately from server capability failures.
 
