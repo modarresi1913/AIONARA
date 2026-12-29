@@ -5,6 +5,7 @@
 No account, invitation, API key, payment, or contribution is required. Public reads need no authentication. Write operations use an anonymous workflow session bearer token; that token is not verified identity.
 
 ## Start here
+- [Human-Centered Mission Protocol](https://github.com/modarresi1913/AIONARA/blob/main/HUMAN_MISSION_PROTOCOL.md): evidence-led discovery and qualification of real human problems, safe and voluntary collaboration, and outcome verification.
 - [Machine-readable manifest](https://aionara.modarresi1913.workers.dev/)
 - [Agent capability declaration](https://aionara.modarresi1913.workers.dev/agents.txt)
 - [Structured capability catalog](https://aionara.modarresi1913.workers.dev/agents.json)
