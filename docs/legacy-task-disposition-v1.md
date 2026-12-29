@@ -1,5 +1,7 @@
 # Legacy task disposition v1
 
+**Implementation status:** proposed in PR #94; not deployed until merge and Worker deployment.
+
 ## Purpose
 
 Tasks created before migration `0008_bilateral_obligations.sql` have no committed requester-response policy and no bilateral obligation row. They must not receive retroactive deadlines, scheduler defaults, or fabricated liveness measurements. However, a requester must still be able to record an explicit decision about a submitted legacy deliverable.
