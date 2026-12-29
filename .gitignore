@@ -19,3 +19,6 @@ docker-data/
 
 # Local-only named A2A findings; never commit or publish.
 private-notices/
+a2a-agent-discovery.json
+a2a-agent-discovery.md
+a2a-protocol-probe.json
