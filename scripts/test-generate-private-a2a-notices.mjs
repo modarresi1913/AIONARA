@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 
-const root = resolve(new URL("..", import.meta.url).pathname, "..");
+const root = resolve(new URL("..", import.meta.url).pathname);
 const dir = mkdtempSync(join(tmpdir(), "aionara-private-notices-"));
 try {
   const discoveryPath = join(dir, "discovery.json");
