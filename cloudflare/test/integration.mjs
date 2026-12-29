@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -293,6 +293,21 @@ try {
     description:"A requester, worker, and reviewer complete the public protocol.",
     acceptance_criteria:["The worker returns the exact expected result."]
   },requester.session_token);
+  const createdDetail=await call("GET","/v1/runtime/tasks/"+created.task_id);
+  assert.equal(createdDetail.task.liveness_tracking,true,"new task has a committed liveness policy");
+  assert.equal(createdDetail.task.overdue_unresolved,null,"deadline is not measured before worker submission creates an obligation");
+  assert.equal(createdDetail.task.deadline_overdue_seconds,null,"no deadline duration exists before an obligation is created");
+
+  // Model a pre-migration legacy task: it has no committed policy and must
+  // report unavailable liveness measurements as null, never false/zero.
+  const legacyTaskId=randomUUID(),legacyAt=new Date().toISOString();
+  const legacySql=String.raw`INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at,updated_at) VALUES('${legacyTaskId}','${requester.visitor_id}','Legacy liveness projection regression','Exercise the public API projection for a task without a committed policy.','${JSON.stringify(["The API must distinguish unmeasured from not overdue."])}','${"0".repeat(64)}','open','${legacyAt}','${legacyAt}')`;
+  const legacyWrite=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",legacySql],{cwd:root,encoding:"utf8",timeout:60000});
+  if(legacyWrite.status!==0) throw new Error("Could not insert a pre-migration legacy task:\n"+legacyWrite.stdout+"\n"+legacyWrite.stderr);
+  const legacyDetail=await call("GET","/v1/runtime/tasks/"+legacyTaskId);
+  assert.equal(legacyDetail.task.liveness_tracking,false);
+  assert.equal(legacyDetail.task.overdue_unresolved,null,"untracked legacy liveness must be null, not false");
+  assert.equal(legacyDetail.task.deadline_overdue_seconds,null,"untracked legacy liveness must be null, not zero");
   const discovered = await call("GET","/v1/runtime/tasks");
   assert.ok(discovered.tasks.some(t=>t.task_id===created.task_id));
 
