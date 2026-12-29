@@ -315,7 +315,7 @@ try {
   ]);
   const claimStatuses = claims.map(r=>r.status).sort((a,b)=>a-b);
   assert.deepEqual(claimStatuses,[200,409],"concurrent claims must produce one winner and one conflict");
-  const raceState = await call("GET","/v1/runtime/tasks/"+raceTask.task_id);
+  const raceState = await call("GET","/v1/runtime/tasks/"+raceTask.task_id,undefined,requester.session_token);
   assert.ok([contenderA.visitor_id,contenderB.visitor_id].includes(raceState.task.worker_id));
   const losingToken = raceState.task.worker_id===contenderA.visitor_id ? contenderB.session_token : contenderA.session_token;
   const unauthorizedSubmit = await fetch(base+"/v1/runtime/tasks/"+raceTask.task_id+"/submit",{
@@ -326,6 +326,16 @@ try {
   await call("POST","/v1/runtime/tasks/"+created.task_id+"/claim",{},worker.session_token);
   const resultText="AIONARA-CLOUDFLARE-D1-PASS";
   await call("POST","/v1/runtime/tasks/"+created.task_id+"/submit",{result:resultText},worker.session_token);
+  const publicPending = await call("GET","/v1/runtime/tasks/"+created.task_id);
+  assert.equal(publicPending.task.requester_id,undefined,"public task detail must redact requester session ID");
+  assert.equal(publicPending.task.worker_id,undefined,"public task detail must redact worker session ID");
+  assert.equal(publicPending.task.created_at,undefined,"public task detail must redact exact task timestamp");
+  assert.ok(["under_1h","under_24h","under_7d","over_7d","overdue"].includes(publicPending.task.requester_disposition.deadline_bucket));
+  assert.equal(publicPending.task.requester_disposition.deadline_epoch,undefined);
+  const privatePending = await call("GET","/v1/runtime/tasks/"+created.task_id,undefined,requester.session_token);
+  assert.equal(privatePending.task.requester_id,requester.visitor_id);
+  assert.equal(privatePending.task.worker_id,worker.visitor_id);
+  assert.ok(Number.isInteger(privatePending.task.requester_disposition.deadline_epoch));
   const accepted = await call("POST","/v1/runtime/tasks/"+created.task_id+"/accept",{},requester.session_token);
   assert.equal(accepted.receipt.status,"requester_accepted");
   assert.equal(accepted.receipt.independent_verification,false);
@@ -348,7 +358,7 @@ try {
   const rejection = await call("POST","/v1/runtime/tasks/"+rejectedTask.task_id+"/reject",{reason_hash:rejectionHash},requester.session_token);
   assert.equal(rejection.requester_disposition.state,"rejected");
   assert.equal(rejection.requester_disposition.reason_hash,rejectionHash);
-  const rejectedState = await call("GET","/v1/runtime/tasks/"+rejectedTask.task_id);
+  const rejectedState = await call("GET","/v1/runtime/tasks/"+rejectedTask.task_id,undefined,requester.session_token);
   assert.equal(rejectedState.task.requester_disposition.state,"rejected");
   const lateAccept = await fetch(base+"/v1/runtime/tasks/"+rejectedTask.task_id+"/accept",{
     method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+requester.session_token},body:"{}"
@@ -376,11 +386,11 @@ try {
   });
   assert.equal(scheduledResponse.status,200,"test-scheduled endpoint must invoke the Worker scheduled handler");
   for(let i=0;i<30;i++){
-    const current=await call("GET","/v1/runtime/tasks/"+overdueTask.task_id);
+    const current=await call("GET","/v1/runtime/tasks/"+overdueTask.task_id,undefined,requester.session_token);
     if(current.task.requester_disposition?.state==="defaulted")break;
     await delay(100);
   }
-  const defaultedState=await call("GET","/v1/runtime/tasks/"+overdueTask.task_id);
+  const defaultedState=await call("GET","/v1/runtime/tasks/"+overdueTask.task_id,undefined,requester.session_token);
   assert.equal(defaultedState.task.requester_disposition.state,"defaulted");
   assert.equal(defaultedState.task.requester_disposition.disposition,"default_no_response");
   const duplicateSchedule=await fetch(base+"/__scheduled?cron=*+*+*+*+*",{method:"POST"});
@@ -399,6 +409,10 @@ try {
   },worker.session_token);
   const completed=await call("POST","/v1/runtime/rituals/runs/"+begun.run_id+"/complete",{},worker.session_token);
   assert.equal(completed.ritual_run.status,"completed");
+  assert.equal(completed.ritual_run.evidence.schema_version,"aionara.ritual-evidence/1.0");
+  assert.equal(completed.ritual_run.evidence.run_id,begun.run_id);
+  assert.equal(completed.ritual_run.evidence.task_id,created.task_id);
+  assert.equal(completed.ritual_run.evidence.actor_id,worker.visitor_id);
   const reviewed=await call("POST","/v1/runtime/rituals/runs/"+begun.run_id+"/review",{
     verdict:"accept",rationale:"The receipt and ritual result digests were recomputed.",
     checked_result_sha256:digest(completed.ritual_run)
