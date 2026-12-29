@@ -1,5 +1,7 @@
 name: External A2A agent discovery inventory
 on:
+  push:
+    branches: [feat/active-agent-discovery-inventory]
   workflow_dispatch:
     inputs:
       limit:
