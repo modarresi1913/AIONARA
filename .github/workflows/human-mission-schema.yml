@@ -9,7 +9,7 @@ on:
       - "docs/HUMAN_MISSION_TEMPLATE.md"
       - ".github/workflows/human-mission-schema.yml"
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
     paths:
       - "schemas/human-mission-v1.json"
       - "schemas/examples/human-mission-v1.example.json"
