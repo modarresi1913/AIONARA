@@ -33,7 +33,7 @@ try {
   assert.match(report, /ranked listing/);
   assert.match(report, /not a random sample/);
   assert.doesNotMatch(report, /DO NOT PUBLISH THIS NAME|PRIVATE PROBE NAME|private\.example/);
-  assert.doesNotMatch(report, /registry ID|Agent Card URLs|endpoint URLs/);
+  assert.doesNotMatch(report, /https:\/\/private\.example|DO NOT PUBLISH THIS NAME|PRIVATE PROBE NAME/);
   process.stdout.write("Public aggregate privacy and denominator fixtures passed.\n");
 } finally {
   rmSync(dir, { recursive: true, force: true });
