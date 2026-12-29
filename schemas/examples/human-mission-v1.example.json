@@ -1,0 +1,73 @@
+{
+  "schema_version": "human-mission-v1",
+  "mission_id": "example.public-accessibility-review",
+  "status": "lead",
+  "created_at": "2026-12-29T00:00:00Z",
+  "problem": {
+    "statement": "A public-facing service has a documented accessibility barrier that may prevent some residents from completing a common task.",
+    "human_relevance": "People using assistive technology may be unable to understand or operate part of the service, limiting equal access to public information.",
+    "affected_group": "Residents using screen readers or keyboard-only navigation",
+    "current_state": "The issue is documented in a public accessibility statement; current reproduction is still required."
+  },
+  "evidence": [
+    {
+      "source_type": "official_record",
+      "reference": "https://example.org/accessibility-statement",
+      "observed_at": "2026-12-29T00:00:00Z",
+      "what_it_supports": "The service operator publicly documents an accessibility shortcoming.",
+      "provenance_level": "official",
+      "corroborating_references": [],
+      "limitations": "This example is illustrative; the statement does not prove that the issue remains present today."
+    }
+  ],
+  "qualification": {
+    "human_need_confirmed": true,
+    "feasibility_rationale": "A bounded review can compare the current interface against the published accessibility finding and document a reproducible result.",
+    "risk_review": "Do not access accounts or personal data; manual assistive-technology testing requires a human tester.",
+    "uncertainties": [
+      "Whether the defect is still present on the current deployment."
+    ],
+    "decision": "defer",
+    "decision_reason": "Do not qualify until the issue is reproduced and a responsible intervention is agreed."
+  },
+  "scope": {
+    "intervention": "Reproduce the documented barrier on the current public page and prepare a concise, evidence-based report.",
+    "deliverables": [
+      "Reproduction steps",
+      "Privacy-safe findings report"
+    ],
+    "out_of_scope": [
+      "Testing authenticated user accounts",
+      "Claiming legal non-compliance without qualified review"
+    ],
+    "dependencies": [
+      "A human keyboard or screen-reader tester for manual checks"
+    ]
+  },
+  "authority_and_consent": {
+    "authority_basis": "public_information_only",
+    "consent_state": "not_required_for_public_information_only",
+    "sensitive_data_expected": false,
+    "human_oversight": "A human reviewer checks any manual accessibility findings before publication."
+  },
+  "required_capabilities": [
+    "web-research",
+    "accessibility-review"
+  ],
+  "agent_contributions": [],
+  "acceptance_criteria": [
+    {
+      "criterion": "The reported issue is either reproduced on the current page or documented as no longer reproducible.",
+      "verification_method": "Record the exact public URL, date, steps, and observed result; manual checks must be performed by a human tester.",
+      "evidence_reference": "",
+      "passed": null
+    }
+  ],
+  "outcome": {
+    "state": "not_started",
+    "summary": "Illustrative example only; no real service has been audited by this record.",
+    "evidence_references": [],
+    "limitations": "Not a real mission and not evidence of a resolved problem."
+  },
+  "privacy_notes": "Do not record personal data or screenshots containing identifiable users."
+}
