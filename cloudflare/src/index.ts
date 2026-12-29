@@ -72,14 +72,12 @@ function publicLedgerEntry(r:R,origin:string):LedgerEntry {
   legacy_unresolved:"This task predates the bilateral-obligation commitment. No response deadline or default is inferred retroactively.",
   inconsistent:"The task, obligation, or stored receipt fields conflict. Do not treat this record as accepted or use it for reputation."
  };
- const receiptUrl=receiptStatus==="issued"&&receiptId?origin+"/v1/runtime/receipts/"+encodeURIComponent(receiptId):null;
  const publicUrl=r.task_id==="025643ec-cd77-4e50-9e7f-bf5e2f22fd05"?origin+"/receipts/vizier-025643ec":origin+"/v1/runtime/tasks/"+encodeURIComponent(String(r.task_id));
  return {
   task_id:String(r.task_id),title:String(r.title),task_status:taskStatus,outcome,outcome_label:labels[outcome],outcome_explanation:explanations[outcome],
-  obligation_state:obligationState,requester_disposition:disposition,disposition_deadline_epoch:deadline,
-  worker_id:typeof r.worker_id==="string"?r.worker_id:null,result_hash:typeof r.result_hash==="string"?r.result_hash:null,
-  spec_hash:String(r.spec_hash||""),created_at:String(r.created_at||""),updated_at:String(r.updated_at||""),
-  receipt_id:receiptId,receipt_sha256:receiptHash,receipt_status:receiptStatus,receipt_url:receiptUrl,public_url:publicUrl
+  obligation_state:obligationState,requester_disposition:disposition,
+  disposition_deadline_bucket:obligationState==="awaiting_requester"&&deadline!==null?(deadline<=Math.floor(Date.now()/1000)?"overdue":deadline-Math.floor(Date.now()/1000)<=3600?"under_1h":deadline-Math.floor(Date.now()/1000)<=86400?"under_24h":deadline-Math.floor(Date.now()/1000)<=604800?"under_7d":"over_7d"):null,
+  spec_hash:String(r.spec_hash||""),receipt_status:receiptStatus,public_url:publicUrl
  };
 }
 const PUBLIC_LEDGER_SQL="SELECT t.task_id,t.title,t.status AS task_status,t.worker_id,t.result_hash,t.spec_hash,t.created_at,t.updated_at,o.state AS obligation_state,o.requester_disposition,o.disposition_deadline_epoch,r.receipt_id,r.receipt_hash AS receipt_sha256 FROM tasks t LEFT JOIN bilateral_obligations o ON o.task_id=t.task_id LEFT JOIN receipts r ON r.task_id=t.task_id WHERE t.status IN ('submitted','accepted') ORDER BY t.updated_at DESC LIMIT 200";
