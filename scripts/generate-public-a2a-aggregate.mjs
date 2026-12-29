@@ -32,8 +32,7 @@ const probeCI = wilson(getTask, attempted);
 const text = `# A2A interoperability — aggregate observations
 
 **Generated:** ${new Date().toISOString()}  
-**Registry candidates reported by source:** ${Number(discovery.candidateCount || 0)}  
-**Distinct providers inspected:** ${n}
+**Distinct providers inspected in the selected ranked sample:** ${n}
 
 ## Agent Card observations
 
