@@ -290,6 +290,10 @@ test("read-only A2A probe classification requires a matching JSON-RPC response",
     value: { jsonrpc: "2.0", id: requestId, error: { code: -32601, message: "Method not found" } }
   }, requestId), "jsonrpc_method_not_found");
   assert.equal(classifyA2aJsonRpcProbe({
+    status: 400,
+    value: { jsonrpc: "2.0", id: requestId, error: { code: -32009, message: "Version not supported" } }
+  }, requestId), "a2a_version_not_supported");
+  assert.equal(classifyA2aJsonRpcProbe({
     status: 401,
     value: { error: "unauthorized" }
   }, requestId), "authentication_required");
