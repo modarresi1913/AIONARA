@@ -16,3 +16,6 @@ ts/indexer/generated/
 docker-data/
 .vscode/
 .idea/
+
+# Local-only named A2A findings; never commit or publish.
+private-notices/
