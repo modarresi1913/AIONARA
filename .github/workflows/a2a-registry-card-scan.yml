@@ -6,6 +6,9 @@ on:
         description: Maximum number of distinct providers to audit (1-20).
         required: false
         default: "20"
+  push:
+    branches:
+      - ops/run-registry-scan-20261229
 permissions:
   contents: read
 jobs:
@@ -18,7 +21,7 @@ jobs:
         with:
           node-version: "22"
       - name: Scan public A2A Registry cards
-        run: node scripts/scan-a2a-registry.mjs --limit "${{ inputs.limit }}"
+        run: node scripts/scan-a2a-registry.mjs --limit "20"
       - uses: actions/upload-artifact@v4
         with:
           name: a2a-registry-card-audit
