@@ -129,13 +129,16 @@ test("public ledger preserves every requester outcome and legacy boundary", asyn
   assert.match(byId[ledgerRows[2].task_id].outcome_explanation, /not a quality judgment/);
   assert.equal(byId[ledgerRows[3].task_id].outcome, "awaiting_requester");
   assert.equal(byId[ledgerRows[4].task_id].outcome, "legacy_unresolved");
-  assert.equal(byId[ledgerRows[4].task_id].disposition_deadline_epoch, null);
+  assert.equal(byId[ledgerRows[4].task_id].disposition_deadline_bucket, null);
   assert.equal(byId[ledgerRows[5].task_id].outcome, "awaiting_scheduler");
   assert.match(byId[ledgerRows[5].task_id].outcome_explanation, /No default is inferred/);
   assert.equal(byId[ledgerRows[7].task_id].outcome, "inconsistent");
   assert.equal(byId[ledgerRows[7].task_id].receipt_status, "not_issued");
-  assert.equal("result_text" in byId[ledgerRows[0].task_id], false);
-  assert.equal("bearer_token" in byId[ledgerRows[0].task_id], false);
+  const publicEntry = byId[ledgerRows[0].task_id];
+  for (const field of ["result_text", "bearer_token", "worker_id", "result_hash", "created_at", "updated_at", "disposition_deadline_epoch", "receipt_id", "receipt_sha256", "receipt_url"]) {
+    assert.equal(field in publicEntry, false, field + " must not be exposed by the public ledger");
+  }
+  assert.ok(["under_1h", "under_24h", "under_7d", "over_7d", "overdue"].includes(byId[ledgerRows[3].task_id].disposition_deadline_bucket));
 });
 
 test("public ledger page server-renders rejected, defaulted, and legacy outcomes", async () => {
@@ -146,7 +149,7 @@ test("public ledger page server-renders rejected, defaulted, and legacy outcomes
   assert.match(html, /Requester did not respond/);
   assert.match(html, /Legacy submission · unresolved/);
   assert.match(html, /not a quality judgment/);
-  assert.doesNotMatch(html, /result_text|bearer_token/);
+  assert.doesNotMatch(html, /result_text|bearer_token|visitor:worker-a|visitor:worker-b|visitor:worker-c|visitor:worker-d|visitor:worker-e|visitor:worker-f|visitor:worker-g|2db279e49d8b5b2b0ef6ea43363276d866d8e394d4f799d32052b53bf7e10882|2026-12-28T10:00:00Z|2026-12-28T11:00:00Z/);
 });
 
 test("stable Vizier permalink stays unresolved without inventing a deadline or receipt", async () => {
