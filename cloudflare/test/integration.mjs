@@ -411,10 +411,11 @@ try {
   },worker.session_token);
   const completed=await call("POST","/v1/runtime/rituals/runs/"+begun.run_id+"/complete",{},worker.session_token);
   assert.equal(completed.ritual_run.status,"completed");
-  assert.equal(completed.ritual_run.evidence.schema_version,"aionara.ritual-evidence/1.0");
-  assert.equal(completed.ritual_run.evidence.run_id,begun.run_id);
-  assert.equal(completed.ritual_run.evidence.task_id,created.task_id);
-  assert.equal(completed.ritual_run.evidence.actor_id,worker.visitor_id);
+  const completedRun = await call("GET","/v1/runtime/rituals/runs/"+begun.run_id);
+  assert.equal(completedRun.ritual_run.evidence.schema_version,"aionara.ritual-evidence/1.0");
+  assert.equal(completedRun.ritual_run.evidence.run_id,begun.run_id);
+  assert.equal(completedRun.ritual_run.evidence.task_id,created.task_id);
+  assert.equal(completedRun.ritual_run.evidence.actor_id,worker.visitor_id);
   const reviewed=await call("POST","/v1/runtime/rituals/runs/"+begun.run_id+"/review",{
     verdict:"accept",rationale:"The receipt and ritual result digests were recomputed.",
     checked_result_sha256:digest(completed.ritual_run)
