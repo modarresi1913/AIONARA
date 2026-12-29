@@ -24,6 +24,8 @@ const output = arg("output", "a2a-interoperability-aggregate.md");
 const n = Number(discovery.inspectedCount || discovery.results?.length || 0);
 const valid = Number(discovery.cardPass || 0);
 const endpoints = Number(discovery.declaredA2AEndpoint || 0);
+const joinExtension = Number(discovery.joinExtensionAdvertised || 0);
+const commonsExtension = Number(discovery.commonsExtensionAdvertised || 0);
 const attempted = Number(probe.attempted || 0);
 const getTask = Number(probe.confirmedA2A || 0);
 const errorCI = wilson(valid, n);
@@ -40,6 +42,8 @@ const text = `# A2A interoperability — aggregate observations
 |---|---:|---:|
 | Cards passing structural validation | ${valid}/${n} (${pct(valid / n)}) | [${pct(errorCI[0])}, ${pct(errorCI[1])}] |
 | Cards declaring an A2A endpoint | ${endpoints}/${n} (${pct(endpoints / n)}) | [${pct(endpointCI[0])}, ${pct(endpointCI[1])}] |
+| Cards advertising AIONARA Join extension | ${joinExtension}/${n} (${pct(joinExtension / n)}) | observed sample only |
+| Cards advertising AIONARA COMMONS extension | ${commonsExtension}/${n} (${pct(commonsExtension / n)}) | observed sample only |
 
 ## Read-only task-lookup probe
 
