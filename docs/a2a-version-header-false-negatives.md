@@ -83,6 +83,7 @@ A defensible endpoint probe should:
 - send A2A-Version for 1.0;
 - use a random, deliberately nonexistent task ID;
 - send no credentials and no SendMessage;
+- identify the client with a transparent User-Agent that includes the project URL and a maintainer contact URL;
 - enforce response-size and timeout limits;
 - avoid following redirects for POST requests;
 - probe sequentially with a pause and a hard cap;
