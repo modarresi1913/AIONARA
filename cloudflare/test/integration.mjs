@@ -246,7 +246,9 @@ try {
     headers:{authorization:"Bearer "+worker.session_token}
   });
   assert.equal(revokedDisclosure.status,404,"revoking a hello must revoke its disclosure grants");
+  await call("POST","/v1/runtime/tasks",{title:"Unrelated private task",description:"Must not disclose participant metadata to another session.",acceptance_criteria:["Keep this task private to its participants."]},reviewer.session_token);
   const helloEvents=await call("GET","/v1/runtime/events",undefined,requester.session_token);
+  assert.ok(helloEvents.events.some(e=>e.redacted===true),"unrelated event details must be redacted while hash-chain continuity remains visible");
   const helloEventTypes=helloEvents.events.map(e=>e.event_type);
   for(const eventType of ["agent.introduction_published","agent.hello_sent","agent.hello_responded","agent.hello_revoked"])
     assert.ok(helloEventTypes.includes(eventType),"event chain must contain "+eventType);
