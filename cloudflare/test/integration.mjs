@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -291,16 +291,13 @@ try {
   // Legacy tasks created before the bilateral-obligation migration remain
   // actionable without fabricating a deadline or default outcome.
   async function createLegacySubmittedTask(title) {
-    const task=await call("POST","/v1/runtime/tasks",{
-      title,description:"Simulate a pre-migration task with no committed liveness policy.",
-      acceptance_criteria:["Requester can record an explicit legacy disposition."]
-    },requester.session_token);
-    const sql="UPDATE tasks SET committed_at_epoch=NULL, disposition_predicate_hash=NULL WHERE task_id='"+task.task_id+"'";
+    const taskId=randomUUID(),at=new Date().toISOString();
+    const sql=String.raw`INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at,updated_at) VALUES('${taskId}','${requester.visitor_id}','${title}','Simulate a pre-migration task with no committed liveness policy.','${JSON.stringify(["Requester can record an explicit legacy disposition."])}','${"0".repeat(64)}','open','${at}','${at}')`;
     const write=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",sql],{cwd:root,encoding:"utf8",timeout:60000});
-    if(write.status!==0) throw new Error("Could not model legacy task:\\n"+write.stdout+"\\n"+write.stderr);
-    await call("POST","/v1/runtime/tasks/"+task.task_id+"/claim",{},worker.session_token);
-    await call("POST","/v1/runtime/tasks/"+task.task_id+"/submit",{result:"Legacy deliverable"},worker.session_token);
-    return task.task_id;
+    if(write.status!==0) throw new Error("Could not insert legacy task:\\n"+write.stdout+"\\n"+write.stderr);
+    await call("POST","/v1/runtime/tasks/"+taskId+"/claim",{},worker.session_token);
+    await call("POST","/v1/runtime/tasks/"+taskId+"/submit",{result:"Legacy deliverable"},worker.session_token);
+    return taskId;
   }
   const legacyRejectId=await createLegacySubmittedTask("Legacy explicit rejection");
   const legacyReject=await call("POST","/v1/runtime/tasks/"+legacyRejectId+"/reject",{reason_hash:digest("legacy rejection rationale")},requester.session_token);
