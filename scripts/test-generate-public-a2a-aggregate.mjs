@@ -12,8 +12,8 @@ try {
   const output = join(dir, "aggregate.md");
   writeFileSync(discovery, JSON.stringify({
     schema: "aionara.external-agent-discovery.v1",
-    candidateCount: 512, inspectedCount: 50, cardPass: 41,
-    declaredA2AEndpoint: 44,
+    candidateCount: 50, inspectedCount: 50, cardPass: 41,
+    declaredA2AEndpoint: 44, joinExtensionAdvertised: 0, commonsExtensionAdvertised: 0,
     results: [{ name: "DO NOT PUBLISH THIS NAME", cardUrl: "https://private.example/card" }]
   }));
   writeFileSync(probe, JSON.stringify({
@@ -29,6 +29,8 @@ try {
   const report = readFileSync(output, "utf8");
   assert.match(report, /41\/50/);
   assert.match(report, /44\/50/);
+  assert.match(report, /Cards advertising AIONARA Join extension \\| 0\/50/);
+  assert.match(report, /Cards advertising AIONARA COMMONS extension \\| 0\/50/);
   assert.match(report, /7\/10/);
   assert.match(report, /ranked listing/);
   assert.match(report, /not a random sample/);
