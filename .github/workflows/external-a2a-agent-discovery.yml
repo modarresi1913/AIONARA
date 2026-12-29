@@ -4,6 +4,7 @@ on:
     branches:
       - feat/active-agent-discovery-inventory
       - feat/a2a-readonly-protocol-probe
+      - feat/private-a2a-notice-generator
   workflow_dispatch:
     inputs:
       limit:
@@ -33,12 +34,11 @@ jobs:
         run: node scripts/discover-external-a2a-agents.mjs --limit "${{ inputs.limit || '50' }}" --concurrency 4
       - name: Probe up to ten JSON-RPC endpoints with a nonexistent task ID
         run: node scripts/probe-a2a-endpoints.mjs --input a2a-agent-discovery.json --limit "${{ inputs.probe_limit || '10' }}"
+      - name: Build privacy-preserving aggregate report
+        run: node scripts/generate-public-a2a-aggregate.mjs --discovery a2a-agent-discovery.json --probe a2a-protocol-probe.json --output a2a-interoperability-aggregate.md
       - uses: actions/upload-artifact@v4
         with:
-          name: aionara-external-agent-discovery
-          path: |
-            a2a-agent-discovery.json
-            a2a-agent-discovery.md
-            a2a-protocol-probe.json
+          name: aionara-a2a-interoperability-aggregate
+          path: a2a-interoperability-aggregate.md
           if-no-files-found: error
           retention-days: 30
