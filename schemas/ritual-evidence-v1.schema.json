@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/modarresi1913/AIONARA/blob/main/schemas/ritual-evidence-v1.schema.json",
+  "title": "AIONARA context-bound ritual evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "task_id",
+    "actor_id",
+    "receipt_id",
+    "receipt_sha256"
+  ],
+  "properties": {
+    "schema_version": { "const": "aionara.ritual-evidence/1.0" },
+    "run_id": { "type": "string", "format": "uuid" },
+    "task_id": { "type": "string", "format": "uuid" },
+    "actor_id": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "receipt_id": { "type": "string", "pattern": "^receipt:[0-9a-f-]{36}$" },
+    "receipt_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+  }
+}
