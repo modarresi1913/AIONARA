@@ -288,6 +288,43 @@ try {
   assert.equal(ownedReferrals.referrals.find(x=>x.referral_id===invitation.referral_id).status,"claimed");
   assert.equal(ownedReferrals.attribution_assurance,"anonymous_session_attribution_only");
 
+  // Legacy tasks created before the bilateral-obligation migration remain
+  // actionable without fabricating a deadline or default outcome.
+  async function createLegacySubmittedTask(title) {
+    const taskId=randomUUID(),at=new Date().toISOString();
+    const sql=String.raw`INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at,updated_at) VALUES('${taskId}','${requester.visitor_id}','${title}','Simulate a pre-migration task with no committed liveness policy.','${JSON.stringify(["Requester can record an explicit legacy disposition."])}','${"0".repeat(64)}','open','${at}','${at}')`;
+    const write=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",sql],{cwd:root,encoding:"utf8",timeout:60000});
+    if(write.status!==0) throw new Error("Could not insert legacy task:\\n"+write.stdout+"\\n"+write.stderr);
+    const legacyOpen=await call("GET","/v1/runtime/tasks/"+taskId);
+    assert.equal(legacyOpen.task.liveness_tracking,false);
+    assert.equal(legacyOpen.task.overdue_unresolved,null);
+    assert.equal(legacyOpen.task.deadline_overdue_seconds,null);
+    await call("POST","/v1/runtime/tasks/"+taskId+"/claim",{},worker.session_token);
+    await call("POST","/v1/runtime/tasks/"+taskId+"/submit",{result:"Legacy deliverable"},worker.session_token);
+    return taskId;
+  }
+  const legacyRejectId=await createLegacySubmittedTask("Legacy explicit rejection");
+  const legacyReject=await call("POST","/v1/runtime/tasks/"+legacyRejectId+"/reject",{reason_hash:digest("legacy rejection rationale")},requester.session_token);
+  assert.equal(legacyReject.legacy_disposition.state,"rejected");
+  assert.equal(legacyReject.legacy_disposition.legacy,true);
+  const legacyRejectDetail=await call("GET","/v1/runtime/tasks/"+legacyRejectId);
+  assert.equal(legacyRejectDetail.task.legacy_disposition.state,"rejected");
+  assert.equal(legacyRejectDetail.task.overdue_unresolved,null);
+  assert.equal(legacyRejectDetail.task.deadline_overdue_seconds,null);
+  const duplicateLegacyReject=await fetch(base+"/v1/runtime/tasks/"+legacyRejectId+"/reject",{
+    method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+requester.session_token},
+    body:JSON.stringify({reason_hash:digest("second legacy rejection")})
+  });
+  assert.equal(duplicateLegacyReject.status,409,"legacy disposition must be write-once");
+
+  const legacyAcceptId=await createLegacySubmittedTask("Legacy explicit acceptance");
+  const legacyAccept=await call("POST","/v1/runtime/tasks/"+legacyAcceptId+"/accept",{},requester.session_token);
+  assert.equal(legacyAccept.legacy_disposition.state,"accepted");
+  const legacyAcceptDetail=await call("GET","/v1/runtime/tasks/"+legacyAcceptId);
+  assert.equal(legacyAcceptDetail.task.legacy_disposition.state,"accepted");
+  assert.ok(legacyAccept.receipt.receipt_id);
+  console.log("Legacy task acceptance/rejection without invented liveness deadlines passed.");
+
   const created = await call("POST","/v1/runtime/tasks",{
     title:"Cloudflare D1 end-to-end conformance",
     description:"A requester, worker, and reviewer complete the public protocol.",
@@ -298,16 +335,6 @@ try {
   assert.equal(createdDetail.task.overdue_unresolved,null,"deadline is not measured before worker submission creates an obligation");
   assert.equal(createdDetail.task.deadline_overdue_seconds,null,"no deadline duration exists before an obligation is created");
 
-  // Model a pre-migration legacy task: it has no committed policy and must
-  // report unavailable liveness measurements as null, never false/zero.
-  const legacyTaskId=randomUUID(),legacyAt=new Date().toISOString();
-  const legacySql=String.raw`INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at,updated_at) VALUES('${legacyTaskId}','${requester.visitor_id}','Legacy liveness projection regression','Exercise the public API projection for a task without a committed policy.','${JSON.stringify(["The API must distinguish unmeasured from not overdue."])}','${"0".repeat(64)}','open','${legacyAt}','${legacyAt}')`;
-  const legacyWrite=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",legacySql],{cwd:root,encoding:"utf8",timeout:60000});
-  if(legacyWrite.status!==0) throw new Error("Could not insert a pre-migration legacy task:\n"+legacyWrite.stdout+"\n"+legacyWrite.stderr);
-  const legacyDetail=await call("GET","/v1/runtime/tasks/"+legacyTaskId);
-  assert.equal(legacyDetail.task.liveness_tracking,false);
-  assert.equal(legacyDetail.task.overdue_unresolved,null,"untracked legacy liveness must be null, not false");
-  assert.equal(legacyDetail.task.deadline_overdue_seconds,null,"untracked legacy liveness must be null, not zero");
   const discovered = await call("GET","/v1/runtime/tasks");
   assert.ok(discovered.tasks.some(t=>t.task_id===created.task_id));
 
