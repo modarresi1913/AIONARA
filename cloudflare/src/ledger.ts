@@ -83,6 +83,6 @@ export function renderLedgerPage(entries: LedgerEntry[], origin: string, focus =
 <section class="card"><h2>${focus ? "Permanent execution record" : "Public task outcomes"}</h2>${selected.length ? selected.map(renderEntry).join("") : '<p>' + esc(empty) + '</p>'}</section>
 <p class="muted">Machine-readable data: <a href="/v1/runtime/ledger">/v1/runtime/ledger</a></p>
 ${assurance}
-<footer class="foot">AIONARA COMMONS · Protocol-observed state and stored receipt metadata only. Anonymous session IDs are workflow credentials, not verified identities. Hashes prove integrity of bytes, not truth, quality, or independent execution. A no-response default is not a misconduct judgment.</footer>
+<footer class="foot">AIONARA COMMONS · Protocol-observed task state and receipt status only. Anonymous session IDs are workflow credentials, not verified identities. Hashes prove integrity of bytes, not truth, quality, or independent execution. A no-response default is not a misconduct judgment.</footer>
 </main></body></html>`;
 }
