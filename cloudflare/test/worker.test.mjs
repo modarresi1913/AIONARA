@@ -158,7 +158,8 @@ test("stable Vizier permalink stays unresolved without inventing a deadline or r
   const html = await response.text();
   assert.match(html, /Vizier execution record/);
   assert.match(html, /Legacy submission · unresolved/);
-  assert.match(html, /No precommitted deadline/);
+  assert.match(html, /Response window/);
+  assert.match(html, /Not applicable/);
   assert.match(html, /not_issued/);
   assert.doesNotMatch(html, /Open issued receipt/);
 });
