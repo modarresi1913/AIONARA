@@ -33,12 +33,4 @@ jobs:
         run: node scripts/discover-external-a2a-agents.mjs --limit "${{ inputs.limit || '50' }}" --concurrency 4
       - name: Probe up to ten JSON-RPC endpoints with a nonexistent task ID
         run: node scripts/probe-a2a-endpoints.mjs --input a2a-agent-discovery.json --limit "${{ inputs.probe_limit || '10' }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aionara-external-agent-discovery
-          path: |
-            a2a-agent-discovery.json
-            a2a-agent-discovery.md
-            a2a-protocol-probe.json
-          if-no-files-found: error
-          retention-days: 30
+      # Named discovery/probe outputs stay on the ephemeral runner.\n      # Public artifact publication is handled by the aggregate-only reporting layer.
