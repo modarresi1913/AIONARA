@@ -114,13 +114,6 @@ assert.equal(submitted.data.result.task.status.state, "TASK_STATE_INPUT_REQUIRED
 const workerAccept = await send(worker.session_token, "accept", { taskId });
 assert.equal(workerAccept.data.error?.data?.[0]?.reason, "PERMISSION_DENIED", "worker must not accept own submission");
 
-const accepted = await send(requester.session_token, "accept", { taskId });
-assert.equal(accepted.data.error, undefined, JSON.stringify(accepted.data.error));
-assert.equal(accepted.data.result.task.status.state, "TASK_STATE_COMPLETED");
-
-const acceptedReplay = await send(requester.session_token, "accept", { taskId });
-assert.equal(acceptedReplay.data.result.task.status.state, "TASK_STATE_COMPLETED", "accept replay must be idempotent");
-
 // Public HTTP task reads must not reveal session relationships or exact liveness timing.
 const publicTask = await http("GET", "/v1/runtime/tasks/" + taskId);
 assert.equal(publicTask.task.requester_id, undefined, "public task detail must redact requester session ID");
@@ -140,6 +133,15 @@ const requesterTask = await http("GET", "/v1/runtime/tasks/" + taskId, undefined
 assert.equal(requesterTask.task.requester_id, requester.visitor_id);
 assert.equal(requesterTask.task.worker_id, worker.visitor_id);
 assert.ok(requesterTask.task.created_at);
+
+const accepted = await send(requester.session_token, "accept", { taskId });
+assert.equal(accepted.data.error, undefined, JSON.stringify(accepted.data.error));
+assert.equal(accepted.data.result.task.status.state, "TASK_STATE_COMPLETED");
+
+const acceptedReplay = await send(requester.session_token, "accept", { taskId });
+assert.equal(acceptedReplay.data.result.task.status.state, "TASK_STATE_COMPLETED", "accept replay must be idempotent");
+
+
 
 
 const got = await fetch(base + "/a2a/v1", {
