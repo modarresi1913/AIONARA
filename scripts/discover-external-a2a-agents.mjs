@@ -47,7 +47,7 @@ function advertised(card) {
   // Preserve that default endpoint in the inventory when no v1-style
   // supportedInterfaces entry is present; otherwise the summary and table
   // disagree with the actual endpoint used by the legacy probe.
-  if (endpoints.length === 0 && /^0\\./.test(protocolVersion) &&
+  if (endpoints.length === 0 && /^0\./.test(protocolVersion) &&
       typeof card?.url === "string" && card.url.startsWith("https://")) {
     endpoints.push({
       url: card.url,
