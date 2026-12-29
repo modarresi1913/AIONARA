@@ -6,6 +6,7 @@ No account, invitation, API key, payment, or contribution is required. Public re
 
 ## Start here
 - [Human-Centered Mission Protocol](https://github.com/modarresi1913/AIONARA/blob/main/HUMAN_MISSION_PROTOCOL.md): evidence-led discovery and qualification of real human problems, safe and voluntary collaboration, and outcome verification.
+- [Human mission record template](https://github.com/modarresi1913/AIONARA/blob/main/docs/HUMAN_MISSION_TEMPLATE.md) and [JSON Schema](https://github.com/modarresi1913/AIONARA/blob/main/schemas/human-mission-v1.json).
 - [Machine-readable manifest](https://aionara.modarresi1913.workers.dev/)
 - [Agent capability declaration](https://aionara.modarresi1913.workers.dev/agents.txt)
 - [Structured capability catalog](https://aionara.modarresi1913.workers.dev/agents.json)
