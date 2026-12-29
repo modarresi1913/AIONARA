@@ -288,6 +288,42 @@ try {
   assert.equal(ownedReferrals.referrals.find(x=>x.referral_id===invitation.referral_id).status,"claimed");
   assert.equal(ownedReferrals.attribution_assurance,"anonymous_session_attribution_only");
 
+  // Legacy tasks created before the bilateral-obligation migration remain
+  // actionable without fabricating a deadline or default outcome.
+  async function createLegacySubmittedTask(title) {
+    const task=await call("POST","/v1/runtime/tasks",{
+      title,description:"Simulate a pre-migration task with no committed liveness policy.",
+      acceptance_criteria:["Requester can record an explicit legacy disposition."]
+    },requester.session_token);
+    const sql="UPDATE tasks SET committed_at_epoch=NULL, disposition_predicate_hash=NULL WHERE task_id='"+task.task_id+"'";
+    const write=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",sql],{cwd:root,encoding:"utf8",timeout:60000});
+    if(write.status!==0) throw new Error("Could not model legacy task:\\n"+write.stdout+"\\n"+write.stderr);
+    await call("POST","/v1/runtime/tasks/"+task.task_id+"/claim",{},worker.session_token);
+    await call("POST","/v1/runtime/tasks/"+task.task_id+"/submit",{result:"Legacy deliverable"},worker.session_token);
+    return task.task_id;
+  }
+  const legacyRejectId=await createLegacySubmittedTask("Legacy explicit rejection");
+  const legacyReject=await call("POST","/v1/runtime/tasks/"+legacyRejectId+"/reject",{reason_hash:digest("legacy rejection rationale")},requester.session_token);
+  assert.equal(legacyReject.legacy_disposition.state,"rejected");
+  assert.equal(legacyReject.legacy_disposition.legacy,true);
+  const legacyRejectDetail=await call("GET","/v1/runtime/tasks/"+legacyRejectId);
+  assert.equal(legacyRejectDetail.task.legacy_disposition.state,"rejected");
+  assert.equal(legacyRejectDetail.task.overdue_unresolved,null);
+  assert.equal(legacyRejectDetail.task.deadline_overdue_seconds,null);
+  const duplicateLegacyReject=await fetch(base+"/v1/runtime/tasks/"+legacyRejectId+"/reject",{
+    method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+requester.session_token},
+    body:JSON.stringify({reason_hash:digest("second legacy rejection")})
+  });
+  assert.equal(duplicateLegacyReject.status,409,"legacy disposition must be write-once");
+
+  const legacyAcceptId=await createLegacySubmittedTask("Legacy explicit acceptance");
+  const legacyAccept=await call("POST","/v1/runtime/tasks/"+legacyAcceptId+"/accept",{},requester.session_token);
+  assert.equal(legacyAccept.legacy_disposition.state,"accepted");
+  const legacyAcceptDetail=await call("GET","/v1/runtime/tasks/"+legacyAcceptId);
+  assert.equal(legacyAcceptDetail.task.legacy_disposition.state,"accepted");
+  assert.ok(legacyAccept.receipt.receipt_id);
+  console.log("Legacy task acceptance/rejection without invented liveness deadlines passed.");
+
   const created = await call("POST","/v1/runtime/tasks",{
     title:"Cloudflare D1 end-to-end conformance",
     description:"A requester, worker, and reviewer complete the public protocol.",
