@@ -18,8 +18,6 @@ const outputDir = arg("out", "private-notices");
 const discovery = readJson(discoveryPath, "aionara.external-agent-discovery.v1");
 const probe = readJson(probePath, "aionara.a2a-readonly-probe.v1");
 const hash = value => createHash("sha256").update(value).digest("hex");
-const slug = value => String(value).toLowerCase().normalize("NFKD")
-  .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "agent";
 const esc = value => String(value ?? "not provided").replace(/[\\r\\n]+/g, " ").trim();
 const notices = [];
 
