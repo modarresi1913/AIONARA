@@ -121,6 +121,27 @@ assert.equal(accepted.data.result.task.status.state, "TASK_STATE_COMPLETED");
 const acceptedReplay = await send(requester.session_token, "accept", { taskId });
 assert.equal(acceptedReplay.data.result.task.status.state, "TASK_STATE_COMPLETED", "accept replay must be idempotent");
 
+// Public HTTP task reads must not reveal session relationships or exact liveness timing.
+const publicTask = await http("GET", "/v1/runtime/tasks/" + taskId);
+assert.equal(publicTask.task.requester_id, undefined, "public task detail must redact requester session ID");
+assert.equal(publicTask.task.worker_id, undefined, "public task detail must redact worker session ID");
+assert.equal(publicTask.task.created_at, undefined, "public task detail must redact exact task timestamps");
+assert.equal(publicTask.task.updated_at, undefined, "public task detail must redact exact update timestamps");
+if (publicTask.task.requester_disposition?.state === "awaiting_requester") {
+  assert.ok(["under_1h", "under_24h", "under_7d", "over_7d", "overdue"].includes(
+    publicTask.task.requester_disposition.deadline_bucket
+  ));
+  assert.equal(publicTask.task.requester_disposition.deadline_epoch, undefined);
+  assert.equal(publicTask.task.requester_disposition.recorded_at_epoch, undefined);
+}
+
+// Authenticated participants retain exact data needed to discharge their obligation.
+const requesterTask = await http("GET", "/v1/runtime/tasks/" + taskId, undefined, requester.session_token);
+assert.equal(requesterTask.task.requester_id, requester.visitor_id);
+assert.equal(requesterTask.task.worker_id, worker.visitor_id);
+assert.ok(requesterTask.task.created_at);
+
+
 const got = await fetch(base + "/a2a/v1", {
   method: "POST",
   headers: { "content-type": "application/json", "A2A-Version": "1.0", authorization: "Bearer " + worker.session_token },
