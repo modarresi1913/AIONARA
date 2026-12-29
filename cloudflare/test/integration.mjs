@@ -89,8 +89,13 @@ try {
   assert.match(a2aBody.result.message.parts.map(part => part.text || "").join("\\n"), /not full sanctuary admission/);
 
   const joinExtension = "https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-agent-join-v1.md";
-  assert.ok(agentCard.capabilities.extensions.some(extension => extension.uri === joinExtension),
-    "Agent Card must advertise the explicit A2A join extension");
+  const joinCardDescriptor=agentCard.capabilities.extensions.find(extension => extension.uri === joinExtension);
+  assert.ok(joinCardDescriptor,"Agent Card must advertise the explicit A2A join extension");
+  assert.equal(joinCardDescriptor.required,false,"A2A join must remain an optional upgrade");
+  const commonsExtension="https://github.com/modarresi1913/AIONARA/blob/main/docs/a2a-commons-task-actions-v1.md";
+  const commonsCardDescriptor=agentCard.capabilities.extensions.find(extension => extension.uri === commonsExtension);
+  assert.ok(commonsCardDescriptor,"Agent Card must advertise the optional COMMONS task-actions extension");
+  assert.equal(commonsCardDescriptor.required,false,"COMMONS task actions must remain an optional upgrade");
   const joinPayload = {
     jsonrpc: "2.0",
     id: "black-box-join-1",
