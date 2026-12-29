@@ -70,7 +70,7 @@ async function requestOnce(url, options = {}) {
         "accept-encoding": "identity",
         "cache-control": "no-cache, no-store",
         "pragma": "no-cache",
-        "user-agent": "AIONARA-Agent-Card-Check/1.0",
+        "user-agent": "AIONARA-AIC/1.0 (+https://github.com/modarresi1913/AIONARA; contact: https://almodarresieh.github.io/)",
         ...(options.headers ?? {})
       },
       lookup,
