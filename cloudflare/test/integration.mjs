@@ -301,7 +301,7 @@ try {
   // Model a pre-migration legacy task: it has no committed policy and must
   // report unavailable liveness measurements as null, never false/zero.
   const legacyTaskId=randomUUID(),legacyAt=new Date().toISOString();
-  const legacySql="INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at,updated_at) VALUES('"+legacyTaskId+"','"+requester.visitor_id+"','Legacy liveness projection regression','Exercise the public API projection for a task without a committed policy.','[\\"The API must distinguish unmeasured from not overdue.\\"]','"+"0".repeat(64)+"','open','"+legacyAt+"','"+legacyAt+"')";
+  const legacySql=String.raw`INSERT INTO tasks(task_id,requester_id,title,description,acceptance_json,spec_hash,status,created_at,updated_at) VALUES('${legacyTaskId}','${requester.visitor_id}','Legacy liveness projection regression','Exercise the public API projection for a task without a committed policy.','${JSON.stringify(["The API must distinguish unmeasured from not overdue."])}','${"0".repeat(64)}','open','${legacyAt}','${legacyAt}')`;
   const legacyWrite=spawnSync("npx",["wrangler","d1","execute","aionara-commons-db","--local","--command",legacySql],{cwd:root,encoding:"utf8",timeout:60000});
   if(legacyWrite.status!==0) throw new Error("Could not insert a pre-migration legacy task:\n"+legacyWrite.stdout+"\n"+legacyWrite.stderr);
   const legacyDetail=await call("GET","/v1/runtime/tasks/"+legacyTaskId);
