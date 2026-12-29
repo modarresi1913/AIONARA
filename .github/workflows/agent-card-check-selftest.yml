@@ -1,0 +1,26 @@
+name: Agent Card Check self-test
+on:
+  pull_request:
+    paths:
+      - "agent-card-check/**"
+      - "scripts/scan-a2a-registry.mjs"
+      - ".github/workflows/agent-card-check-selftest.yml"
+  push:
+    branches: [main]
+    paths:
+      - "agent-card-check/**"
+      - "scripts/scan-a2a-registry.mjs"
+      - ".github/workflows/agent-card-check-selftest.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check agent-card-check/lib.mjs && node --check agent-card-check/check.mjs && node --check scripts/scan-a2a-registry.mjs
+      - run: node --test agent-card-check/test/*.test.mjs
