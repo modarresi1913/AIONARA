@@ -102,6 +102,42 @@
       },
       "additionalProperties": false
     },
+    "direct_support": {
+      "type": "object",
+      "required": ["purpose", "status", "separate_from_mgp", "asset", "token_type", "network", "chainId", "tokenContract", "decimals", "recipientWallet", "explorerUrl", "voluntary", "benefits", "automaticDetection", "transactionSubmissionByAionara", "warning", "transferEnabled", "recipientControlIndependentlyVerified", "accountingLedgerAvailable", "reconciliationAvailable", "independentReviewAvailable"],
+      "properties": {
+        "purpose": { "type": "string" },
+        "status": { "type": "string" },
+        "separate_from_mgp": { "type": "boolean" },
+        "asset": { "type": "string" },
+        "token_type": { "type": "string" },
+        "network": { "type": "string" },
+        "chainId": { "type": "integer" },
+        "tokenContract": { "type": "string", "pattern": "^0x[a-fA-F0-9]{40}$" },
+        "decimals": { "type": "integer", "minimum": 0 },
+        "recipientWallet": { "type": "string", "pattern": "^0x[a-fA-F0-9]{40}$" },
+        "explorerUrl": { "type": "string", "format": "uri" },
+        "voluntary": { "type": "boolean" },
+        "benefits": { "type": "boolean" },
+        "automaticDetection": { "type": "boolean" },
+        "transactionSubmissionByAionara": { "type": "boolean" },
+        "warning": { "type": "string" },
+        "transferEnabled": { "type": "boolean" },
+        "recipientControlIndependentlyVerified": { "type": "boolean" },
+        "accountingLedgerAvailable": { "type": "boolean" },
+        "reconciliationAvailable": { "type": "boolean" },
+        "independentReviewAvailable": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "documentation": {
+      "type": "object",
+      "required": ["trustAndTransparency"],
+      "properties": {
+        "trustAndTransparency": { "type": "string", "format": "uri" }
+      },
+      "additionalProperties": false
+    },
     "limits": {
       "type": "object",
       "required": [
@@ -124,7 +160,7 @@
           "const": 5000
         },
         "withdrawalOrDistribution": {
-          "const": "not_implemented_do_not_send_real_funds"
+          "const": "not_implemented_do_not_send_real_funds_to_experimental_pool"
         }
       },
       "additionalProperties": false
