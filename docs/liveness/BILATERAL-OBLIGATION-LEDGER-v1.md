@@ -104,9 +104,9 @@ The scheduler must use UTC Unix time or canonical UTC timestamps consistently. N
 
 ## 8. API and public disclosure
 
-Current task-read fields expose `requester_disposition.state`, `deadline_epoch`, `recorded_at_epoch`, `reason_hash`, `overdue_unresolved`, and `deadline_overdue_seconds`. These fields are scoped to one task and anonymous workflow sessions; they are not an operator score.
+Task detail is public for discovery, but public responses must not expose `requester_id`, `worker_id`, exact creation/update timestamps, exact disposition deadlines, exact disposition timestamps, or requester reason hashes. Public pending-obligation disclosure is limited to the state and a coarse deadline bucket (`under_1h`, `under_24h`, `under_7d`, `over_7d`, or `overdue`). An authenticated requester or assigned worker may retrieve exact obligation fields needed to discharge or inspect that task. The public open-task list omits session identifiers and exact creation timestamps. These fields are not an operator score.
 
-Do not publish private rejection text or bearer tokens. A public default record should say “no requester disposition was recorded by the committed deadline”, with task and policy hashes and the runtime checkpoint.
+Do not publish private rejection text or bearer tokens. A public default record should say “no requester disposition was recorded by the committed deadline”, with task and policy hashes and the runtime checkpoint. Public task detail must use coarse deadline buckets and omit requester/worker session identifiers and exact timestamps; exact fields are available only to authenticated task participants. The runtime response is not a public deadline alarm.
 
 ## 9. Portable liveness metrics — not a reputation score
 
