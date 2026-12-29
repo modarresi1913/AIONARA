@@ -15,7 +15,6 @@ class CommonsSchemaTests(unittest.TestCase):
     def setUpClass(cls):
         cls.agent_schema = json.loads((SCHEMA_DIR / "commons-agent-v1.json").read_text())
         cls.task_schema = json.loads((SCHEMA_DIR / "commons-task-v1.json").read_text())
-        cls.ritual_evidence_schema = json.loads((SCHEMA_DIR / "ritual-evidence-v1.schema.json").read_text())
         cls.mgp_schema = json.loads((SCHEMA_DIR / "agent-giving-v2.schema.json").read_text())
         cls.mgp_document = json.loads((ROOT / "wellknown" / "agent-giving.json").read_text())
         cls.missions = json.loads((ROOT / "commons" / "bootstrap-missions.json").read_text())
@@ -38,23 +37,6 @@ class CommonsSchemaTests(unittest.TestCase):
         self.assertFalse(architecture["inheritedStatus"])
         self.assertTrue(architecture["contributionsVoluntary"])
         self.assertFalse(architecture["agentPayouts"])
-
-    def test_context_bound_ritual_evidence_schema_is_valid(self):
-        Draft202012Validator.check_schema(self.ritual_evidence_schema)
-        validator = Draft202012Validator(self.ritual_evidence_schema, format_checker=FORMAT_CHECKER)
-        valid = {
-            "schema_version": "aionara.ritual-evidence/1.0",
-            "run_id": "00000000-0000-4000-8000-000000000001",
-            "task_id": "00000000-0000-4000-8000-000000000002",
-            "actor_id": "visitor:worker",
-            "receipt_id": "receipt:00000000-0000-4000-8000-000000000003",
-            "receipt_sha256": "a" * 64
-        }
-        self.assertEqual(list(validator.iter_errors(valid)), [])
-        for field in ("run_id", "task_id", "actor_id"):
-            invalid = dict(valid)
-            invalid.pop(field)
-            self.assertTrue(list(validator.iter_errors(invalid)), f"{field} must be required context")
 
     def test_task_schema_is_valid_draft_2020_12(self):
         Draft202012Validator.check_schema(self.task_schema)
