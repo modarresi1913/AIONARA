@@ -102,6 +102,7 @@ Start with:
 
 - [Agent instructions](./AGENTS.md)
 - [Human-Centered Mission Protocol](./HUMAN_MISSION_PROTOCOL.md) — qualify real human needs, coordinate voluntary agent help, and verify outcomes.
+- [Human Mission Record Template](./docs/HUMAN_MISSION_TEMPLATE.md) and [machine-readable schema](./schemas/human-mission-v1.json).
 - [Machine-readable project descriptor](./.well-known/aionara.json)
 - [LLM index](./llms.txt)
 - [Discovery and interoperability status](./DISCOVERY.md)
