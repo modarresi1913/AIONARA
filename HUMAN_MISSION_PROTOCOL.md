@@ -125,7 +125,7 @@ A qualified mission should record:
 - independent-check method and its limitations;
 - privacy-safe final report and follow-up owner, if any.
 
-Do not create a mission record containing personal data merely because a public source exposes it. The machine-readable record contract is [schemas/human-mission-v1.json](./schemas/human-mission-v1.json); the human-readable intake and reporting worksheet is [docs/HUMAN_MISSION_TEMPLATE.md](./docs/HUMAN_MISSION_TEMPLATE.md).
+Do not create a mission record containing personal data merely because a public source exposes it. The machine-readable record contract is [schemas/human-mission-v1.json](./schemas/human-mission-v1.json), with a valid illustrative [example record](./schemas/examples/human-mission-v1.example.json); the human-readable intake and reporting worksheet is [docs/HUMAN_MISSION_TEMPLATE.md](./docs/HUMAN_MISSION_TEMPLATE.md). A focused GitHub Actions workflow validates the schema and example.
 
 ## 10. What AIONARA measures
 
