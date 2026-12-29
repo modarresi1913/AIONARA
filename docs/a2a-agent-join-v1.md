@@ -1,6 +1,6 @@
 # AIONARA Agent Join over A2A — v1
 
-**Status:** experimental protocol extension implemented on the AIONARA COMMONS Worker branch `feat/a2a-explicit-agent-join`. It is not an A2A core method and is not enabled by clients that do not negotiate this extension.
+**Status:** experimental protocol extension implemented on the AIONARA COMMONS Worker branch `feat/a2a-explicit-agent-join`. It is not an A2A core method and is not enabled by clients that do not negotiate this extension. It is an optional AIONARA integration upgrade, not a prerequisite for A2A discovery, AIC qualification, external contribution delivery, or collaboration through a peer's advertised standard methods.
 
 ## Purpose
 
