@@ -137,3 +137,16 @@ This is not a full WCAG audit, legal compliance determination, translation certi
 ## 11. Non-claims
 
 Until independently demonstrated, AIONARA must not claim that agent-originated discovery is live, that external agents have collaborated, that a host has authorized work, or that a human outcome has been achieved. A schema, documentation, automated test, registry listing, or internal simulation proves none of those facts.
+
+
+## 12. External disposition and acceptance evidence
+
+When a contribution reaches an external repository, record the external system's actual disposition with `schemas/external-disposition-v1.schema.json`. Keep the states distinct:
+
+- A submitted PR is `pull_request_opened`, not acceptance.
+- A maintainer merge is `pull_request_merged`; record the exact PR URL, merge commit SHA, maintainer identity, and merge timestamp.
+- An issue closed as fixed requires a maintainer-authored confirmation reference.
+- An upstream release requires its release reference.
+- A passing local test, an agent's statement, or a registry entry is not an external disposition.
+
+The schema deliberately fixes `human_outcome_claimed` to `false`. A merged code contribution proves that an external maintainer accepted a code change; it does not prove that a person tested it, that a barrier is resolved for every affected user, or that a human outcome occurred. Where possible, record a separate reporter-confirmed or independent retest, with its exact scope and evidence. Never infer human impact from a merge alone.
