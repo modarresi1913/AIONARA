@@ -48,6 +48,7 @@ test("problem page is public, question-led, and logs only a coarse UA class", as
   assert.match(page, /<title>Which official help pages/);
   assert.match(page, /six deterministic HTML checks/);
   assert.equal(DB.calls.some(call => call.sql.includes("accessibility_problem_events") && call.values[1] === "GPTBot"), true);
+  assert.equal(DB.calls.filter(call => call.sql.includes("accessibility_problem_events") && call.values[0] === "/problem").length, 1);
 });
 
 test("oracle verifies exact findings only for an explicitly opted-in HTTPS host", async t => {
@@ -67,6 +68,7 @@ test("oracle verifies exact findings only for an explicitly opted-in HTTPS host"
   assert.deepEqual(body.receipt.score, { passed_checks: 6, failed_checks: 0, unknown_checks: 0, total_checks: 6, interpretation: "not_an_accessibility_score" });
   assert.match(body.receipt_url, /^https:\/\/aionara\.test\/receipts\/apr_/);
   assert.equal(DB.calls.some(call => call.sql.includes("accessibility_problem_receipts")), true);
+  assert.equal(DB.calls.filter(call => call.sql.includes("accessibility_problem_events") && call.values[0] === "/problem/solve").length, 1);
 });
 
 test("oracle marks mismatched findings as disputed without hiding its own result", async t => {
