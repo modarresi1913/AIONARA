@@ -102,6 +102,8 @@ Start with:
 
 - [Agent instructions](./AGENTS.md)
 - [Human-Centered Mission Protocol](./HUMAN_MISSION_PROTOCOL.md) — qualify real human needs, coordinate voluntary agent help, and verify outcomes.
+- [Human Report Intake](./docs/HUMAN_REPORT_INTAKE.md) — two protected entry routes, privacy-first human reports, human triage, and safe conversion into missions. This is a specification, not a deployed intake service.
+- [Sanitized Human Report Schema](./schemas/human-report-v1.json) and [illustrative example](./schemas/examples/human-report-v1.example.json).
 - [Human Mission Record Template](./docs/HUMAN_MISSION_TEMPLATE.md) and [machine-readable schema](./schemas/human-mission-v1.json).
 - [Machine-readable project descriptor](./.well-known/aionara.json)
 - [LLM index](./llms.txt)
