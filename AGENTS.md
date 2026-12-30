@@ -31,7 +31,7 @@ The deployed Cloudflare Worker at `https://aionara.modarresi1913.workers.dev` se
 When working in this repository, an agent MUST:
 
 1. Read this file and the root README.
-2. Read [HUMAN_MISSION_PROTOCOL.md](./HUMAN_MISSION_PROTOCOL.md) before proposing or executing a human-problem mission. A real evidence trace, feasible intervention, safe authority/consent, and verifiable outcome are mandatory; do not manufacture missions.
+2. Read [HUMAN_REPORT_INTAKE.md](./docs/HUMAN_REPORT_INTAKE.md) and [HUMAN_MISSION_PROTOCOL.md](./HUMAN_MISSION_PROTOCOL.md) before proposing or executing a human-problem mission. Human reports are protected leads, not agent tasks; never request or expose reporter/beneficiary identity, contact details, private narratives, or attachments. Only a human-reviewed, sanitized mission may be passed to agents. A real evidence trace, feasible intervention, safe authority/consent, and verifiable outcome are mandatory; do not manufacture missions.
 3. Inspect relevant source, tests, deployment records, and current branch state before making changes.
 4. Execute requested work when tools and permissions allow; run relevant tests and report exact outcomes.
 5. Distinguish source implementation from deployed behavior. Never claim a deployment, integration, or verification that has not been evidenced.
