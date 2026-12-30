@@ -88,8 +88,14 @@ function oracle(html: string): Finding[] {
   const tags = [...html.matchAll(/<([a-z][\w:-]*)\b[^>]*>/gi)].map(match => ({
     name: match[1].toLowerCase(), raw: match[0], a: attrs(match[0]), index: match.index || 0
   }));
-  const byId = new Map<string, Record<string, string>>();
-  for (const tag of tags) if (tag.a.id) byId.set(tag.a.id, tag.a);
+  const textById = new Map<string, string>();
+  for (const tag of tags) if (tag.a.id) {
+    const close = html.indexOf("</" + tag.name, tag.index);
+    const inner = close >= 0 ? html.slice(tag.index + tag.raw.length, close) : "";
+    textById.set(tag.a.id, textContent(inner));
+  }
+  const hasLabelledByText = (value: string): boolean =>
+    value.split(/\s+/).some(id => !!textById.get(id));
   const htmlTag = tags.find(tag => tag.name === "html");
   const titleMatch = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html);
   const titleOk = !!titleMatch && textContent(titleMatch[1]).length > 0;
@@ -97,16 +103,25 @@ function oracle(html: string): Finding[] {
   const imageMissing = images.filter(tag => !Object.prototype.hasOwnProperty.call(tag.a, "alt"));
   const inputs = tags.filter(tag => ["input", "select", "textarea"].includes(tag.name) && tag.a.type !== "hidden");
   const inputMissing = inputs.filter(tag => {
-    const labelled = tag.a.id && new RegExp("<label\\b[^>]*\\bfor\\s*=\\s*(['\"])" + tag.a.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\1", "i").test(html);
-    const labelledBy = (tag.a["aria-labelledby"] || "").split(/\s+/).some(id => !!byId.get(id));
-    return !(labelled || labelledBy || (tag.a["aria-label"] || "").trim() || (tag.a.title || "").trim());
+    const explicitLabel = tags.some(label => {
+      if (label.name !== "label" || !tag.a.id || label.a.for !== tag.a.id) return false;
+      const close = html.indexOf("</label", label.index);
+      return close > label.index && textContent(html.slice(label.index + label.raw.length, close)).length > 0;
+    });
+    const wrappedLabelStart = html.lastIndexOf("<label", tag.index);
+    const wrappedLabelEnd = html.indexOf("</label", tag.index);
+    const wrappedLabel = wrappedLabelStart >= 0 && wrappedLabelEnd > tag.index &&
+      textContent(html.slice(wrappedLabelStart, wrappedLabelEnd)).length > 0;
+    const labelledBy = hasLabelledByText(tag.a["aria-labelledby"] || "");
+    return !(explicitLabel || wrappedLabel || labelledBy || (tag.a["aria-label"] || "").trim() || (tag.a.title || "").trim());
   });
   const links = tags.filter(tag => tag.name === "a" && tag.a.href);
   const linkMissing = links.filter(tag => {
     const close = html.indexOf("</a", tag.index);
     const inner = close >= 0 ? html.slice(tag.index + tag.raw.length, close) : "";
-    const labelledBy = (tag.a["aria-labelledby"] || "").split(/\s+/).some(id => !!byId.get(id));
-    return !(textContent(inner) || (tag.a["aria-label"] || "").trim() || labelledBy);
+    const imageAlt = [...inner.matchAll(/<img\b[^>]*>/gi)].some(match => !!attrs(match[0]).alt?.trim());
+    const labelledBy = hasLabelledByText(tag.a["aria-labelledby"] || "");
+    return !(textContent(inner) || imageAlt || (tag.a["aria-label"] || "").trim() || labelledBy);
   });
   const langTags = tags.filter(tag => tag.name === "link" && tag.a.rel?.toLowerCase().split(/\s+/).includes("alternate") && !!tag.a.hreflang && !!tag.a.href);
   const langCount = new Set(langTags.map(tag => tag.a.hreflang.toLowerCase())).size;
@@ -146,8 +161,23 @@ async function fetchPage(url: URL): Promise<string> {
   if (!/text\/html|application\/xhtml\+xml/i.test(type)) throw new Error("target is not an HTML document");
   const declared = Number(response.headers.get("content-length") || 0);
   if (declared > MAX_HTML_BYTES) throw new Error("HTML document exceeds the 1 MB limit");
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength > MAX_HTML_BYTES) throw new Error("HTML document exceeds the 1 MB limit");
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("target returned an unreadable response body");
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const part = await reader.read();
+    if (part.done) break;
+    total += part.value.byteLength;
+    if (total > MAX_HTML_BYTES) {
+      await reader.cancel();
+      throw new Error("HTML document exceeds the 1 MB limit");
+    }
+    chunks.push(part.value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
   return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }
 function uaClass(request: Request): string {\n  const ua = request.headers.get("user-agent") || "";\n  return /GPTBot|ChatGPT-User|OAI-SearchBot/i.test(ua) ? "GPTBot" :\n    /ClaudeBot|Claude-User|anthropic-ai/i.test(ua) ? "ClaudeBot" :\n    /bingbot|BingPreview/i.test(ua) ? "Bingbot" :\n    /PerplexityBot/i.test(ua) ? "PerplexityBot" :\n    /bot|crawler|spider/i.test(ua) ? "other_bot" : "human_or_unclassified";\n}\nfunction sourceTag(url: URL): string { return (url.searchParams.get("utm_source") || "direct").slice(0, 80).replace(/[^a-zA-Z0-9._-]/g, "_"); }\nasync function logEvent(env: ProblemEnv, request: Request, path: "/problem" | "/problem/solve" | "/receipts"): Promise<void> {\n  const url = new URL(request.url);\n  await env.DB.prepare("INSERT INTO accessibility_problem_events(path,ua_class,source,created_at) VALUES(?,?,?,?)").bind(path, uaClass(request), sourceTag(url), new Date().toISOString()).run();\n}\nfunction problemHtml(hosts: string[]): string {
