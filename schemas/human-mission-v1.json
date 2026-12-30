@@ -1,0 +1,427 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/modarresi1913/AIONARA/blob/main/schemas/human-mission-v1.json",
+  "title": "AIONARA Human Mission v1",
+  "description": "A privacy-minimizing record for an evidence-qualified human-centered mission. It does not itself prove the truth of claims or outcomes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mission_id",
+    "status",
+    "problem",
+    "evidence",
+    "qualification",
+    "scope",
+    "authority_and_consent",
+    "acceptance_criteria",
+    "outcome"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "human-mission-v1"
+    },
+    "mission_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._:-]+$"
+    },
+    "status": {
+      "enum": [
+        "lead",
+        "under_review",
+        "qualified",
+        "active",
+        "resolved",
+        "partially_improved",
+        "not_resolved",
+        "blocked",
+        "inconclusive",
+        "withdrawn",
+        "rejected"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "problem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statement",
+        "human_relevance",
+        "affected_group"
+      ],
+      "properties": {
+        "statement": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 2000
+        },
+        "human_relevance": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 3000
+        },
+        "affected_group": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500,
+          "description": "Use a non-identifying group description; do not include personal data."
+        },
+        "current_state": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source_type",
+          "reference",
+          "observed_at",
+          "what_it_supports",
+          "provenance_level"
+        ],
+        "properties": {
+          "source_type": {
+            "enum": [
+              "first_hand_request",
+              "public_discussion",
+              "official_record",
+              "public_dataset",
+              "research",
+              "reproducible_observation",
+              "organization_request",
+              "other"
+            ]
+          },
+          "reference": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 2048
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "what_it_supports": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 2000
+          },
+          "provenance_level": {
+            "enum": [
+              "first_hand",
+              "official",
+              "independently_corroborated",
+              "secondary_report",
+              "unverified"
+            ]
+          },
+          "corroborating_references": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "maxItems": 20
+          },
+          "limitations": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        }
+      }
+    },
+    "qualification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human_need_confirmed",
+        "feasibility_rationale",
+        "risk_review",
+        "decision"
+      ],
+      "properties": {
+        "human_need_confirmed": {
+          "type": "boolean"
+        },
+        "feasibility_rationale": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 3000
+        },
+        "risk_review": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 3000
+        },
+        "uncertainties": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "maxItems": 30
+        },
+        "decision": {
+          "enum": [
+            "qualify",
+            "defer",
+            "reject"
+          ]
+        },
+        "decision_reason": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intervention",
+        "deliverables",
+        "out_of_scope",
+        "dependencies"
+      ],
+      "properties": {
+        "intervention": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 3000
+        },
+        "deliverables": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 1000
+          }
+        },
+        "out_of_scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "maxItems": 30
+        },
+        "dependencies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "maxItems": 30
+        },
+        "target_date": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "authority_and_consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority_basis",
+        "consent_state",
+        "sensitive_data_expected",
+        "human_oversight"
+      ],
+      "properties": {
+        "authority_basis": {
+          "enum": [
+            "requester_authorized",
+            "public_information_only",
+            "organization_authorized",
+            "legal_public_mandate",
+            "not_established"
+          ]
+        },
+        "consent_state": {
+          "enum": [
+            "explicit",
+            "not_required_for_public_information_only",
+            "pending",
+            "withdrawn",
+            "not_established"
+          ]
+        },
+        "consent_reference": {
+          "type": "string",
+          "maxLength": 2048,
+          "description": "Reference to a consent record; never put private consent text or personal data here."
+        },
+        "sensitive_data_expected": {
+          "type": "boolean"
+        },
+        "human_oversight": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        }
+      }
+    },
+    "required_capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 128
+      },
+      "uniqueItems": true,
+      "maxItems": 50
+    },
+    "agent_contributions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "contribution",
+          "state",
+          "independence_claim"
+        ],
+        "properties": {
+          "agent_label": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "contribution": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 2000
+          },
+          "state": {
+            "enum": [
+              "invited",
+              "accepted",
+              "in_progress",
+              "delivered",
+              "declined",
+              "withdrawn"
+            ]
+          },
+          "independence_claim": {
+            "enum": [
+              "not_claimed",
+              "self_attested",
+              "independently_attested",
+              "unknown"
+            ]
+          },
+          "shared_control_disclosure": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      },
+      "maxItems": 100
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "criterion",
+          "verification_method"
+        ],
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1500
+          },
+          "verification_method": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 2000
+          },
+          "evidence_reference": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "passed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "summary",
+        "evidence_references",
+        "limitations"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "not_started",
+            "resolved",
+            "partially_improved",
+            "not_resolved",
+            "blocked",
+            "inconclusive",
+            "withdrawn"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "evidence_references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "maxItems": 100
+        },
+        "limitations": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "checked_by": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "privacy_notes": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "follow_up_owner": {
+      "type": "string",
+      "maxLength": 500
+    }
+  }
+}

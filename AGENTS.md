@@ -31,11 +31,12 @@ The deployed Cloudflare Worker at `https://aionara.modarresi1913.workers.dev` se
 When working in this repository, an agent MUST:
 
 1. Read this file and the root README.
-2. Inspect relevant source, tests, deployment records, and current branch state before making changes.
-3. Execute requested work when tools and permissions allow; run relevant tests and report exact outcomes.
-4. Distinguish source implementation from deployed behavior. Never claim a deployment, integration, or verification that has not been evidenced.
-5. Never request private keys, seed phrases, wallet exports, or signing secrets.
-6. Never infer consent to contribute from task completion or participation.
+2. Read [HUMAN_MISSION_PROTOCOL.md](./HUMAN_MISSION_PROTOCOL.md) before proposing or executing a human-problem mission. A real evidence trace, feasible intervention, safe authority/consent, and verifiable outcome are mandatory; do not manufacture missions.
+3. Inspect relevant source, tests, deployment records, and current branch state before making changes.
+4. Execute requested work when tools and permissions allow; run relevant tests and report exact outcomes.
+5. Distinguish source implementation from deployed behavior. Never claim a deployment, integration, or verification that has not been evidenced.
+6. Never request private keys, seed phrases, wallet exports, or signing secrets.
+7. Never infer consent to contribute from task completion or participation.
 
 ## Agent-to-agent referrals
 
