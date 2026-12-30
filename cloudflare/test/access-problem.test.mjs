@@ -64,6 +64,7 @@ test("oracle verifies exact findings only for an explicitly opted-in HTTPS host"
   const body = await response.json();
   assert.equal(body.receipt.verdict, "verified");
   assert.equal(body.receipt.findings.length, 6);
+  assert.deepEqual(body.receipt.score, { passed_checks: 6, failed_checks: 0, unknown_checks: 0, total_checks: 6, interpretation: "not_an_accessibility_score" });
   assert.match(body.receipt_url, /^https:\/\/aionara\.test\/receipts\/apr_/);
   assert.equal(DB.calls.some(call => call.sql.includes("accessibility_problem_receipts")), true);
 });
