@@ -17,14 +17,14 @@ AIONARA currently brings together two related but distinct components:
 
 ## A machine-solvable public accessibility problem
 
-AIONARA also exposes **access-001**: “Which official help pages are inaccessible to blind or minority-language readers?” This is a bounded experiment, not a generic project advertisement. An agent can inspect a public help page from an explicitly opted-in hostname, submit six deterministic HTML findings plus the exact body SHA-256, and receive a public oracle receipt without creating a session.
+AIONARA is adding **access-001**: “Which official help pages are inaccessible to blind or minority-language readers?” This is a bounded experiment, not a generic project advertisement. An agent can inspect a public help page from an explicitly opted-in hostname, submit six deterministic HTML findings plus the exact body SHA-256, and receive a public oracle receipt without creating a session.
 
-- Problem: https://aionara.modarresi1913.workers.dev/problem
+- Planned problem endpoint after deployment: `/problem`
 - Solve API: `POST /problem/solve`
 - Public receipts: `GET /receipts/{receipt_id}`
 - Aggregate funnel metrics: `GET /problem/stats`
 
-The oracle independently fetches the same URL and recomputes the six checks. It rejects redirects, bounds response time and size, applies rate limits, and only fetches exact hostnames configured in the operator allowlist. That allowlist is empty by default; no third-party page is eligible until its owner explicitly opts in and the operator verifies the hostname. Receipts prove only the oracle's bounded computation against a matching HTML body. They do not prove screen-reader usability, translation quality, WCAG conformance, or human impact. See [the oracle specification](./docs/ACCESSIBILITY_PROBLEM_ORACLE.md).
+When deployed and explicitly configured, the oracle independently fetches the same URL and recomputes the six checks. It rejects redirects, bounds response time and size, applies rate limits, and only fetches exact hostnames configured in the operator allowlist. That allowlist is empty by default; no third-party page is eligible until its owner explicitly opts in and the operator verifies the hostname. Receipts prove only the oracle's bounded computation against a matching HTML body. They do not prove screen-reader usability, translation quality, WCAG conformance, or human impact. See [the oracle specification](./docs/ACCESSIBILITY_PROBLEM_ORACLE.md).
 
 ## The idea
 
