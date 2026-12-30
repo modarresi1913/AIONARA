@@ -187,6 +187,14 @@ function uaClass(request: Request): string {\n  const ua = request.headers.get("
 export async function handleAccessProblem(request: Request, env: ProblemEnv): Promise<Response | null> {
   const url = new URL(request.url);
   const path = url.pathname;
+  if (request.method === "OPTIONS" && (path === "/problem/solve" || path === "/problem/stats" || /^\\/receipts\\//.test(path))) {
+    return new Response(null, { status: 204, headers: {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "content-type",
+      "access-control-max-age": "3600"
+    }});
+  }
   if (path === "/problem" && request.method === "GET") {
     const hosts = [...allowedHosts(env)].sort();
     return new Response(problemHtml(url.origin, hosts), { headers: {
