@@ -222,6 +222,7 @@ export async function handleAccessProblem(request: Request, env: ProblemEnv): Pr
     }});
   }
   if (path === "/problem" && request.method === "GET") {
+    await logEvent(env, request, "/problem");
     const hosts = [...allowedHosts(env)].sort();
     return new Response(problemHtml(hosts), { headers: {
       "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300",
@@ -287,14 +288,6 @@ export async function handleAccessProblem(request: Request, env: ProblemEnv): Pr
     };
     const receiptHash = await digest(canonical(receipt));
     await env.DB.prepare("INSERT INTO accessibility_problem_receipts(receipt_id,receipt_json,receipt_sha256,verdict,created_at) VALUES(?,?,?,?,?)").bind(receipt.receipt_id, canonical(receipt), receiptHash, verdict, receipt.submitted_at).run();
-    const ua = request.headers.get("user-agent") || "";
-    const uaClass = /GPTBot|ChatGPT-User|OAI-SearchBot/i.test(ua) ? "GPTBot" :
-      /ClaudeBot|Claude-User|anthropic-ai/i.test(ua) ? "ClaudeBot" :
-      /bingbot|BingPreview/i.test(ua) ? "Bingbot" :
-      /PerplexityBot/i.test(ua) ? "PerplexityBot" :
-      /bot|crawler|spider/i.test(ua) ? "other_bot" : "human_or_unclassified";
-    const source = (url.searchParams.get("utm_source") || "direct").slice(0, 80).replace(/[^a-zA-Z0-9._-]/g, "_");
-    await env.DB.prepare("INSERT INTO accessibility_problem_events(path,ua_class,source,created_at) VALUES(?,?,?,?)").bind("/problem/solve", uaClass, source, receipt.submitted_at).run();
     return json({ receipt, receipt_sha256: receiptHash, receipt_url: url.origin + "/receipts/" + receipt.receipt_id }, 201);
   }
   const receiptMatch = path.match(/^\/receipts\/(apr_[0-9a-f-]{36})$/);
