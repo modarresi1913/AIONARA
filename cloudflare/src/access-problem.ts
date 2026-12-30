@@ -163,8 +163,8 @@ async function fetchPage(url: URL): Promise<{ html: string; bodyHash: string }> 
   if (response.status >= 300 && response.status < 400) throw new Error("redirects are not followed; submit the final HTTPS URL");
   if (!response.ok) throw new Error("target returned HTTP " + response.status);
   const type = response.headers.get("content-type") || "";
-  if (!/text\\/html|application\\/xhtml\\+xml/i.test(type)) throw new Error("target is not an HTML document");
-  const charset = /charset\\s*=\\s*["']?([^;"']+)/i.exec(type)?.[1]?.trim().toLowerCase();
+  if (!/text\/html|application\/xhtml\+xml/i.test(type)) throw new Error("target is not an HTML document");
+  const charset = /charset\s*=\s*["']?([^;"']+)/i.exec(type)?.[1]?.trim().toLowerCase();
   if (charset && !["utf-8", "utf8"].includes(charset)) throw new Error("only UTF-8 HTML responses are supported");
   const declared = Number(response.headers.get("content-length") || 0);
   if (declared > MAX_HTML_BYTES) throw new Error("HTML document exceeds the 1 MB limit");
