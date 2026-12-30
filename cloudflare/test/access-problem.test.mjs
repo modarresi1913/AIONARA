@@ -21,6 +21,7 @@ function dbStub(receipt = null) {
               if (sql.includes("accessibility_problem_receipts")) return receipt;
               return null;
             },
+            async all() { return { results: [] }; },
             async run() { return { success: true }; }
           };
         }
@@ -104,4 +105,41 @@ test("oracle rejects stale body hashes and redirects", async t => {
   }), { DB: dbStub(), AIONARA_PROBLEM_ALLOWED_HOSTS: "docs.example.org" });
   assert.equal(response.status, 409);
   assert.equal((await response.json()).error, "stale_body_hash");
+});
+
+test("redirects are rejected rather than followed", async t => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  globalThis.fetch = async () => new Response(null, { status: 302, headers: { location: "https://elsewhere.example/" } });
+  const response = await worker.fetch(new Request("https://aionara.test/problem/solve", {
+    method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.10" },
+    body: JSON.stringify({ url: "https://docs.example.org/help", body_sha256: await sha(html), findings: expected })
+  }), { DB: dbStub(), AIONARA_PROBLEM_ALLOWED_HOSTS: "docs.example.org" });
+  assert.equal(response.status, 422);
+  assert.match((await response.json()).error, /redirects are not followed/);
+});
+
+test("aggregate stats separate crawl, solve, verified, and disputed counts", async () => {
+  const DB = {
+    prepare(sql) {
+      return { bind() { return {
+        async all() {
+          if (sql.includes("accessibility_problem_events")) return { results: [
+            { path: "/problem", ua_class: "GPTBot", source: "direct", count: 4 },
+            { path: "/problem/solve", ua_class: "ClaudeBot", source: "direct", count: 2 }
+          ] };
+          return { results: [{ verdict: "verified", count: 1 }, { verdict: "disputed", count: 1 }] };
+        },
+        async first() { return null; },
+        async run() { return {}; }
+      }; } };
+    }
+  };
+  const response = await worker.fetch(new Request("https://aionara.test/problem/stats"), { DB });
+  assert.equal(response.status, 200);
+  const stats = await response.json();
+  assert.equal(stats.crawl, 4);
+  assert.equal(stats.solve, 2);
+  assert.equal(stats.verified, 1);
+  assert.equal(stats.disputed, 1);
 });
