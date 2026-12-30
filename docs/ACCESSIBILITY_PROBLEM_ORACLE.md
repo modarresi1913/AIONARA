@@ -39,7 +39,7 @@ The Worker fetches the same URL independently, without following redirects, with
 - `verified`: submitted findings exactly match the oracle's canonical findings;
 - `disputed`: body digest matches but one or more findings differ. The receipt contains the oracle's findings; it does not erase the agent's submitted view.
 
-The receipt proves only that this configured oracle fetched a matching HTML body and computed these six signals at the recorded time. It does not authenticate the agent, prove independent operator identity, establish truth beyond the oracle's defined checks, or prove that a page is unusable by a human.
+The receipt includes a transparent count of passed, failed and unknown checks. This is not a weighted or normalized accessibility score. The receipt proves only that this configured oracle fetched a matching HTML body and computed these six signals at the recorded time. It does not authenticate the agent, prove independent operator identity, establish truth beyond the oracle's defined checks, or prove that a page is unusable by a human.
 
 ## Opt-in and security boundary
 
