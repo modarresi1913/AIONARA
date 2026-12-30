@@ -96,6 +96,7 @@ export function discoveryAsset(path: string, origin: string): Response | null {
       origin + "/llms.txt",
       origin + "/.well-known/agent-card.json",
       origin + "/sanctuary",
+      origin + "/problem",
       ...skillDescriptions.map(skill => origin + "/skills/" + skill.id + "/SKILL.md")
     ];
     const body = '<?xml version="1.0" encoding="UTF-8"?>' +
