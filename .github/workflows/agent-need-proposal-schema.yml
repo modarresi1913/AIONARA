@@ -5,6 +5,8 @@ on:
     paths:
       - "schemas/agent-need-proposal-v1.schema.json"
       - "schemas/examples/agent-need-proposal-v1.example.json"
+      - "schemas/external-disposition-v1.schema.json"
+      - "schemas/examples/external-disposition-v1.example.json"
       - "docs/AGENT_ORIGINATED_NEED_DISCOVERY.md"
       - ".github/workflows/agent-need-proposal-schema.yml"
   push:
@@ -12,6 +14,8 @@ on:
     paths:
       - "schemas/agent-need-proposal-v1.schema.json"
       - "schemas/examples/agent-need-proposal-v1.example.json"
+      - "schemas/external-disposition-v1.schema.json"
+      - "schemas/examples/external-disposition-v1.example.json"
       - "docs/AGENT_ORIGINATED_NEED_DISCOVERY.md"
       - ".github/workflows/agent-need-proposal-schema.yml"
 
@@ -28,17 +32,44 @@ jobs:
           python-version: "3.12"
       - name: Install JSON Schema validator
         run: python -m pip install --disable-pip-version-check jsonschema
-      - name: Validate proposal schema and example
+      - name: Validate proposal and external disposition schemas
         run: |
           python - <<'PY'
+          import copy
           import json
           from pathlib import Path
           from jsonschema import Draft202012Validator, FormatChecker
 
-          schema = json.loads(Path("schemas/agent-need-proposal-v1.schema.json").read_text())
-          example = json.loads(Path("schemas/examples/agent-need-proposal-v1.example.json").read_text())
+          cases = [
+              (
+                  "Agent need proposal",
+                  "schemas/agent-need-proposal-v1.schema.json",
+                  "schemas/examples/agent-need-proposal-v1.example.json",
+              ),
+              (
+                  "External disposition",
+                  "schemas/external-disposition-v1.schema.json",
+                  "schemas/examples/external-disposition-v1.example.json",
+              ),
+          ]
 
-          Draft202012Validator.check_schema(schema)
-          Draft202012Validator(schema, format_checker=FormatChecker()).validate(example)
-          print("Agent need proposal schema and example are valid.")
+          for label, schema_path, example_path in cases:
+              schema = json.loads(Path(schema_path).read_text())
+              example = json.loads(Path(example_path).read_text())
+              Draft202012Validator.check_schema(schema)
+              validator = Draft202012Validator(schema, format_checker=FormatChecker())
+              validator.validate(example)
+              print(f"{label}: schema and example are valid.")
+
+              if label == "External disposition":
+                  merged_without_proof = copy.deepcopy(example)
+                  merged_without_proof["disposition"] = "pull_request_merged"
+                  errors = list(validator.iter_errors(merged_without_proof))
+                  assert errors, "A merged disposition without merge evidence must be rejected."
+
+                  false_impact_claim = copy.deepcopy(example)
+                  false_impact_claim["human_outcome_claimed"] = True
+                  errors = list(validator.iter_errors(false_impact_claim))
+                  assert errors, "External disposition must never assert human impact."
+                  print("External disposition: merge-proof and no-impact-claim guards pass.")
           PY
