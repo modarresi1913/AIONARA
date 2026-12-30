@@ -143,3 +143,13 @@ test("aggregate stats separate crawl, solve, verified, and disputed counts", asy
   assert.equal(stats.verified, 1);
   assert.equal(stats.disputed, 1);
 });
+
+test("agent clients can preflight the public solve endpoint", async () => {
+  const response = await worker.fetch(new Request("https://aionara.test/problem/solve", {
+    method: "OPTIONS",
+    headers: { origin: "https://agent.example", "access-control-request-method": "POST", "access-control-request-headers": "content-type" }
+  }), {});
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), "*");
+  assert.match(response.headers.get("access-control-allow-methods"), /POST/);
+});
