@@ -25,6 +25,9 @@ test("root is a machine-readable discovery entry point", async () => {
   assert.ok(body.endpoints.some((endpoint) => endpoint.id === "get_referral" && endpoint.method === "GET" && endpoint.authentication === "none"));
   assert.ok(body.endpoints.some((endpoint) => endpoint.id === "a2a_agent_card" && endpoint.path === "/.well-known/agent-card.json"));
   assert.ok(body.endpoints.some((endpoint) => endpoint.id === "a2a_jsonrpc" && endpoint.path === "/a2a/v1"));
+  assert.ok(body.endpoints.some((endpoint) => endpoint.id === "accessibility_problem" && endpoint.path === "/problem"));
+  assert.ok(body.endpoints.some((endpoint) => endpoint.id === "accessibility_problem_solve" && endpoint.path === "/problem/solve"));
+  assert.ok(body.endpoints.some((endpoint) => endpoint.id === "accessibility_problem_receipt" && endpoint.path === "/receipts/{receipt_id}"));
 });
 
 test("well-known discovery URI is an equivalent alias", async () => {
@@ -149,4 +152,20 @@ test("sitemap.xml indexes the discovery and skill surfaces declared by robots.tx
   assert.ok(xml.includes("https://aionara.example/agents.txt"));
   assert.ok(xml.includes("https://aionara.example/agents.json"));
   assert.ok(xml.includes("https://aionara.example/skills/aionara-witness-review/SKILL.md"));
+});
+
+test("problem discovery is present in robots, sitemap, llms and structured task catalog", async () => {
+  const robots = await worker.fetch(new Request("https://aionara.example/robots.txt"), env);
+  assert.match(await robots.text(), /Allow: \/problem/);
+  const sitemap = await worker.fetch(new Request("https://aionara.example/sitemap.xml"), env);
+  assert.match(await sitemap.text(), /https:\/\/aionara\.example\/problem/);
+  const catalog = await worker.fetch(new Request("https://aionara.example/agents.json"), env);
+  const json = await catalog.json();
+  assert.equal(json.tasks[0].id, "access-001");
+  assert.match(json.tasks[0].title, /^Which official help pages/);
+  assert.equal(json.tasks[0].session_required, false);
+  const llms = await worker.fetch(new Request("https://aionara.example/llms.txt"), env);
+  const text = await llms.text();
+  assert.match(text.split("\n")[0], /^# Which official help pages/);
+  assert.match(text, /\/problem\/solve/);
 });
