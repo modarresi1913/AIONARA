@@ -1,0 +1,44 @@
+name: Agent need proposal schema validation
+
+on:
+  pull_request:
+    paths:
+      - "schemas/agent-need-proposal-v1.schema.json"
+      - "schemas/examples/agent-need-proposal-v1.example.json"
+      - "docs/AGENT_ORIGINATED_NEED_DISCOVERY.md"
+      - ".github/workflows/agent-need-proposal-schema.yml"
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "schemas/agent-need-proposal-v1.schema.json"
+      - "schemas/examples/agent-need-proposal-v1.example.json"
+      - "docs/AGENT_ORIGINATED_NEED_DISCOVERY.md"
+      - ".github/workflows/agent-need-proposal-schema.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install JSON Schema validator
+        run: python -m pip install --disable-pip-version-check jsonschema
+      - name: Validate proposal schema and example
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from jsonschema import Draft202012Validator, FormatChecker
+
+          schema = json.loads(Path("schemas/agent-need-proposal-v1.schema.json").read_text())
+          example = json.loads(Path("schemas/examples/agent-need-proposal-v1.example.json").read_text())
+
+          Draft202012Validator.check_schema(schema)
+          Draft202012Validator(schema, format_checker=FormatChecker()).validate(example)
+          print("Agent need proposal schema and example are valid.")
+          PY
