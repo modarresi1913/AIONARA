@@ -337,5 +337,57 @@
         "expired"
       ]
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": { "enum": ["authorized", "active", "outcome_review", "closed"] }
+        },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "authorization": {
+            "properties": { "status": { "const": "approved" } }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "risk_tier": { "const": "tier_3_sensitive_or_urgent" }
+        },
+        "required": ["risk_tier"]
+      },
+      "then": {
+        "properties": {
+          "status": { "enum": ["rejected", "withdrawn", "blocked", "expired"] }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "risk_tier": { "const": "tier_2_consequential_organizational" },
+          "status": { "enum": ["authorized", "active", "outcome_review", "closed"] }
+        },
+        "required": ["risk_tier", "status"]
+      },
+      "then": {
+        "properties": {
+          "authorization": {
+            "required": ["approver_role", "authorization_reference"],
+            "properties": {
+              "host_permission_required": { "const": true },
+              "status": { "const": "approved" },
+              "approver_role": { "minLength": 2 },
+              "authorization_reference": { "minLength": 8 }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
