@@ -46,6 +46,10 @@ async function digest(value: string): Promise<string> {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
+async function digestBytes(value: Uint8Array): Promise<string> {
+  const bytes = await crypto.subtle.digest("SHA-256", value);
+  return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
 function json(value: unknown, status = 200): Response {
   return new Response(canonical(value), { status, headers: {
     "content-type": "application/json; charset=utf-8",
@@ -151,7 +155,7 @@ function parseSubmitted(value: unknown): Finding[] {
   if (new Set(normalized.map(item => item.check)).size !== MAX_FINDINGS) throw new Error("each check must appear exactly once");
   return normalized.sort((a, b) => a.check.localeCompare(b.check));
 }
-async function fetchPage(url: URL): Promise<string> {
+async function fetchPage(url: URL): Promise<{ html: string; bodyHash: string }> {
   const response = await fetch(url.toString(), {
     method: "GET", redirect: "manual", signal: AbortSignal.timeout(8000),
     headers: { "accept": "text/html,application/xhtml+xml;q=0.9", "user-agent": "AIONARA-Accessibility-Oracle/0.1 (+https://github.com/modarresi1913/AIONARA)" }
@@ -159,7 +163,9 @@ async function fetchPage(url: URL): Promise<string> {
   if (response.status >= 300 && response.status < 400) throw new Error("redirects are not followed; submit the final HTTPS URL");
   if (!response.ok) throw new Error("target returned HTTP " + response.status);
   const type = response.headers.get("content-type") || "";
-  if (!/text\/html|application\/xhtml\+xml/i.test(type)) throw new Error("target is not an HTML document");
+  if (!/text\\/html|application\\/xhtml\\+xml/i.test(type)) throw new Error("target is not an HTML document");
+  const charset = /charset\\s*=\\s*["']?([^;"']+)/i.exec(type)?.[1]?.trim().toLowerCase();
+  if (charset && !["utf-8", "utf8"].includes(charset)) throw new Error("only UTF-8 HTML responses are supported");
   const declared = Number(response.headers.get("content-length") || 0);
   if (declared > MAX_HTML_BYTES) throw new Error("HTML document exceeds the 1 MB limit");
   const reader = response.body?.getReader();
@@ -179,7 +185,9 @@ async function fetchPage(url: URL): Promise<string> {
   const bytes = new Uint8Array(total);
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-  return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  const bodyHash = await digestBytes(bytes);
+  const html = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  return { html, bodyHash };
 }
 function uaClass(request: Request): string {
   const ua = request.headers.get("user-agent") || "";
@@ -257,9 +265,8 @@ export async function handleAccessProblem(request: Request, env: ProblemEnv): Pr
     const window = Math.floor(Date.now() / 60000) * 60;
     const rate = await env.DB.prepare("INSERT INTO rate_limits(bucket_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET request_count=CASE WHEN rate_limits.window_start=excluded.window_start THEN rate_limits.request_count+1 ELSE 1 END,window_start=excluded.window_start RETURNING request_count").bind(bucket, window).first<{ request_count: number }>();
     if (!rate || Number(rate.request_count) > 5) return json({ error: "rate_limit_exceeded", retry_after_seconds: 60 }, 429);
-    let html: string;
-    try { html = await fetchPage(target); } catch (error) { return json({ error: error instanceof Error ? error.message : "target_fetch_failed" }, 422); }
-    const actualHash = await digest(html);
+    let html: string, actualHash: string;
+    try { const fetched = await fetchPage(target); html = fetched.html; actualHash = fetched.bodyHash; } catch (error) { return json({ error: error instanceof Error ? error.message : "target_fetch_failed" }, 422); }
     if (actualHash !== bodyHash) return json({ error: "stale_body_hash", expected_body_sha256: actualHash, message: "The page changed or the submitted hash does not match the oracle's current HTML body. Re-fetch and retry." }, 409);
     const computed = oracle(html).sort((a, b) => a.check.localeCompare(b.check));
     const verdict = canonical(submitted) === canonical(computed) ? "verified" : "disputed";
