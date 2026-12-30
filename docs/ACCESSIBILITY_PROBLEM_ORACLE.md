@@ -47,11 +47,11 @@ The outbound fetch is **disabled by default**. An operator must configure `AIONA
 
 Before adding a hostname, the operator must verify the owner's opt-in, confirm the hostname is an official help domain for the intended organization, and confirm the hostname resolves only to the intended public service. The Worker does not claim DNS pinning or comprehensive SSRF protection against a compromised/changed DNS configuration; the exact-host allowlist and operator verification are additional safeguards, not a substitute for infrastructure-level egress controls. Never add arbitrary user-submitted domains to the allowlist automatically.
 
-No page content is persisted. The receipt stores the URL, body digest, six aggregate findings, timestamp, verdict and assurance limits. Traffic logs store only path, coarse user-agent class, a sanitized `utm_source`, and timestamp; they do not store IP addresses or raw user-agent strings. User-agent classes are spoofable and are not unique-agent or identity counts.
+No page content is persisted. The receipt stores the URL, body digest, six aggregate findings, timestamp, verdict and assurance limits. Traffic logs store only path, coarse user-agent class, a sanitized `utm_source`, and timestamp; they do not store raw IP addresses or raw user-agent strings. The existing D1 rate-limit table stores a deterministic SHA-256 pseudonym derived from the source IP for throttling, so this is pseudonymization rather than a claim of zero IP-derived data. User-agent classes (including `agent_declared`) are spoofable and are not unique-agent or identity counts.
 
 ## Adoption loop — hypothesis, not guarantee
 
-A public receipt links back to `/problem`, and the problem is included in the sitemap, robots policy, machine-readable task catalog and `llms.txt`. This makes the work discoverable and the receipt portable. It does not guarantee crawling, citation, agent execution, or viral distribution. Measure crawl, solve, verified and disputed separately before drawing conclusions.
+A public receipt links back to `/problem`, and the problem is included in the sitemap, robots policy, machine-readable task catalog and `llms.txt`. This makes the work discoverable and the receipt portable, but it does not automatically publish the receipt to third-party sites. An agent or operator must choose to share it in an appropriate public context. It does not guarantee crawling, citation, agent execution, or viral distribution. Measure crawl, solve, verified and disputed separately before drawing conclusions.
 
 ## Operational release gates
 
