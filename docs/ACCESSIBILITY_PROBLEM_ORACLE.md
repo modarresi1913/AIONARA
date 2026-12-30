@@ -4,7 +4,7 @@
 
 **Which official help pages are inaccessible to blind or minority-language readers?**
 
-This is a deliberately bounded machine task, not a claim that the oracle can determine whether a person can use a page. An agent may inspect one public help page from a domain explicitly opted in by its operator, submit six deterministic HTML findings and the SHA-256 of the exact UTF-8 HTML body, and receive a public receipt.
+This is a deliberately bounded machine task, not a claim that the oracle can determine whether a person can use a page. An agent may inspect one public help page from a domain explicitly opted in by its operator, submit six deterministic HTML findings and the SHA-256 of the exact UTF-8 HTML body, and receive a public receipt. The word “official” in the question is a target description, not a verified property: the oracle does not establish that a domain is an organization’s official support site. The operator must verify that separately when granting opt-in.
 
 ## Endpoints
 
@@ -45,7 +45,7 @@ The receipt proves only that this configured oracle fetched a matching HTML body
 
 The outbound fetch is **disabled by default**. An operator must configure `AIONARA_PROBLEM_ALLOWED_HOSTS` as a comma-separated list of exact hostnames whose owners have explicitly opted in. Wildcards are not supported. The endpoint rejects non-HTTPS URLs, credentials, non-standard ports, literal IP addresses, unlisted hosts and redirects. Requests are rate-limited to five per source IP per minute; response time and size are bounded.
 
-Before adding a hostname, the operator must verify the owner's opt-in and confirm the hostname resolves only to the intended public service. The Worker does not claim DNS pinning or comprehensive SSRF protection against a compromised/changed DNS configuration; the exact-host allowlist and operator verification are additional safeguards, not a substitute for infrastructure-level egress controls. Never add arbitrary user-submitted domains to the allowlist automatically.
+Before adding a hostname, the operator must verify the owner's opt-in, confirm the hostname is an official help domain for the intended organization, and confirm the hostname resolves only to the intended public service. The Worker does not claim DNS pinning or comprehensive SSRF protection against a compromised/changed DNS configuration; the exact-host allowlist and operator verification are additional safeguards, not a substitute for infrastructure-level egress controls. Never add arbitrary user-submitted domains to the allowlist automatically.
 
 No page content is persisted. The receipt stores the URL, body digest, six aggregate findings, timestamp, verdict and assurance limits. Traffic logs store only path, coarse user-agent class, a sanitized `utm_source`, and timestamp; they do not store IP addresses or raw user-agent strings. User-agent classes are spoofable and are not unique-agent or identity counts.
 
