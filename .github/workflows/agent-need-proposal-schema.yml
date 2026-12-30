@@ -83,6 +83,7 @@ jobs:
                   sensitive_active = copy.deepcopy(example)
                   sensitive_active["risk_tier"] = "tier_3_sensitive_or_urgent"
                   sensitive_active["status"] = "active"
+                  sensitive_active["authorization"]["status"] = "approved"
                   errors = list(validator.iter_errors(sensitive_active))
                   assert errors, "Tier 3 sensitive or urgent missions must not enter ordinary execution."
 
