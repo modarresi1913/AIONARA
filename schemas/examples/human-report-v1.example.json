@@ -1,0 +1,21 @@
+{
+  "schema_version": "human-report-v1",
+  "report_id": "hr_7f3a9c2d8e1b4a6c",
+  "source_role": "observer",
+  "environment": "public_service",
+  "need_category": "language_access",
+  "summary": "A public service page describing appointment access is available only in one language, while the municipality lists several official service languages.",
+  "coarse_location": "Example city / region",
+  "public_references": [
+    "https://example.org/public-service-language-information"
+  ],
+  "consent_acknowledged": true,
+  "status": "under_review",
+  "received_at": "2026-12-30T09:00:00Z",
+  "privacy_review": {
+    "automated_screening": "passed_initial_screen",
+    "human_review_state": "not_reviewed",
+    "agent_access": "none_until_converted"
+  },
+  "disposition_reason": "Illustrative record only; not a real report and not evidence of an actual service gap."
+}
