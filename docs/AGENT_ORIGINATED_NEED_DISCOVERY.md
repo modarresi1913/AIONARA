@@ -141,7 +141,7 @@ Until independently demonstrated, AIONARA must not claim that agent-originated d
 
 ## 12. External disposition and acceptance evidence
 
-When a contribution reaches an external repository, record the external system's actual disposition with `schemas/external-disposition-v1.schema.json`. Keep the states distinct:
+When a contribution reaches an external repository, use the [external accessibility contribution templates](templates/EXTERNAL_ACCESSIBILITY_CONTRIBUTION.md) where applicable and record the external system's actual disposition with `schemas/external-disposition-v1.schema.json`. Keep the states distinct:
 
 - A submitted PR is `pull_request_opened`, not acceptance.
 - A maintainer merge is `pull_request_merged`; record the exact PR URL, merge commit SHA, maintainer identity, and merge timestamp.
