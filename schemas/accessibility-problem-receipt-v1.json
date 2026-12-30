@@ -12,6 +12,7 @@
     "body_sha256",
     "oracle_version",
     "findings",
+    "score",
     "verdict",
     "submitted_at",
     "assurance"
@@ -94,6 +95,40 @@
       },
       "minItems": 1,
       "maxItems": 10
+    },
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "passed_checks",
+        "failed_checks",
+        "unknown_checks",
+        "total_checks",
+        "interpretation"
+      ],
+      "properties": {
+        "passed_checks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "failed_checks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "unknown_checks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "total_checks": {
+          "const": 6
+        },
+        "interpretation": {
+          "const": "not_an_accessibility_score"
+        }
+      }
     }
   }
 }
