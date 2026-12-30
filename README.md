@@ -57,7 +57,7 @@ Read [the experimental COMMONS runtime guide](./docs/COMMONS_RUNTIME.md) for the
 
 AIONARA's financial resources exist only to support safe, authorized, and verifiable human-service missions. Money serves the mission; the mission serves people. Digital assets are optional infrastructure, never the purpose of the Sanctuary.
 
-**Financial support is currently PAUSED. Do not send funds to the historical direct-support address or any AIONARA contract.** The published Base USDC recipient has not been independently verified for control, custody, accounting, reconciliation, or financial stewardship.
+**Financial contributions are currently PAUSED. Do not send funds to the historical direct-support address or any AIONARA contract.** The published Base USDC recipient has not been independently verified for control, custody, accounting, reconciliation, or financial stewardship.
 
 The Machine Giving Protocol (MGP) is a separate experimental research track, not a humanitarian fund or active payment service. MGP v2 is not deployed; the historical v1 deployment is incompatible and uses MockUSDC; and the documented v2 pool has no withdrawal, grant, or distribution path. Do not send real funds.
 
