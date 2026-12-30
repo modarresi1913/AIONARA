@@ -72,4 +72,25 @@ jobs:
                   errors = list(validator.iter_errors(false_impact_claim))
                   assert errors, "External disposition must never assert human impact."
                   print("External disposition: merge-proof and no-impact-claim guards pass.")
+
+              if label == "Agent need proposal":
+                  unsafe_active = copy.deepcopy(example)
+                  unsafe_active["status"] = "active"
+                  unsafe_active["authorization"]["status"] = "pending"
+                  errors = list(validator.iter_errors(unsafe_active))
+                  assert errors, "An active mission without approved authorization must be rejected."
+
+                  sensitive_active = copy.deepcopy(example)
+                  sensitive_active["risk_tier"] = "tier_3_sensitive_or_urgent"
+                  sensitive_active["status"] = "active"
+                  errors = list(validator.iter_errors(sensitive_active))
+                  assert errors, "Tier 3 sensitive or urgent missions must not enter ordinary execution."
+
+                  tier2_without_host_permission = copy.deepcopy(example)
+                  tier2_without_host_permission["risk_tier"] = "tier_2_consequential_organizational"
+                  tier2_without_host_permission["status"] = "active"
+                  tier2_without_host_permission["authorization"]["status"] = "approved"
+                  errors = list(validator.iter_errors(tier2_without_host_permission))
+                  assert errors, "Tier 2 execution must require explicit host authorization evidence."
+                  print("Agent proposal: authorization and sensitive-risk gates pass.")
           PY
