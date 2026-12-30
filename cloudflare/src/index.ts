@@ -8,12 +8,13 @@ interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
   all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  run<T = Record<string, unknown>>(): Promise<{ results?: T[]; meta?: { changes?: number } }>;
 }
 interface D1Database {
   prepare(sql: string): D1PreparedStatement;
   batch(statements: D1PreparedStatement[]): Promise<D1Result[]>;
 }
-export interface Env { DB: D1Database; AIONARA_SESSION_TTL_SECONDS?: string }
+export interface Env { DB: D1Database; AIONARA_SESSION_TTL_SECONDS?: string; AIONARA_PROBLEM_ALLOWED_HOSTS?: string }
 const DEFAULT_SESSION_TTL_SECONDS=86400,MIN_SESSION_TTL_SECONDS=60,MAX_SESSION_TTL_SECONDS=2592000;
 function sessionTtl(env:Env):number{const raw=env.AIONARA_SESSION_TTL_SECONDS;if(raw===undefined)return DEFAULT_SESSION_TTL_SECONDS;if(!/^[0-9]+$/.test(raw))throw new Error("AIONARA_SESSION_TTL_SECONDS must be an integer");const ttl=Number(raw);if(!Number.isSafeInteger(ttl)||ttl<MIN_SESSION_TTL_SECONDS||ttl>MAX_SESSION_TTL_SECONDS)throw new Error("AIONARA_SESSION_TTL_SECONDS is outside the allowed range");return ttl;}
 type R = Record<string, any>;
