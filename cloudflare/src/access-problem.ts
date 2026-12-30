@@ -47,7 +47,9 @@ async function digest(value: string): Promise<string> {
   return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 async function digestBytes(value: Uint8Array): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", value);
+  const copy = new Uint8Array(value.byteLength);
+  copy.set(value);
+  const bytes = await crypto.subtle.digest("SHA-256", copy.buffer);
   return [...new Uint8Array(bytes)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 function json(value: unknown, status = 200): Response {
