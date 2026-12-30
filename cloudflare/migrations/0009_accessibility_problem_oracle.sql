@@ -3,6 +3,7 @@ CREATE TABLE accessibility_problem_receipts (
   receipt_id TEXT PRIMARY KEY,
   receipt_json TEXT NOT NULL,
   receipt_sha256 TEXT NOT NULL CHECK(length(receipt_sha256) = 64),
+  verdict TEXT NOT NULL CHECK(verdict IN ('verified', 'disputed')),
   created_at TEXT NOT NULL
 );
 CREATE INDEX accessibility_problem_receipts_created_at
