@@ -222,7 +222,7 @@ export async function handleAccessProblem(request: Request, env: ProblemEnv): Pr
   if (path === "/problem/stats" && request.method === "GET") {
     const traffic = await env.DB.prepare("SELECT path,ua_class,source,COUNT(*) AS count FROM accessibility_problem_events GROUP BY path,ua_class,source ORDER BY path,ua_class,source").bind().all<{path:string;ua_class:string;source:string;count:number}>();
     const outcomes = await env.DB.prepare("SELECT verdict,COUNT(*) AS count FROM accessibility_problem_receipts GROUP BY verdict").bind().all<{verdict:string;count:number}>();
-    const totals = new Map((outcomes.results || []).map(row => [row.verdict, Number(row.count)]));
+    const totals = new Map<string, number>((outcomes.results || []).map(row => [row.verdict, Number(row.count)] as [string, number]));
     const rows = traffic.results || [];
     return json({
       problem_id: "access-001",
