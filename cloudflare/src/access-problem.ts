@@ -1,7 +1,7 @@
 export interface ProblemEnv {
   DB: {
     prepare(sql: string): {
-      bind(...values: unknown[]): { first<T = Record<string, unknown>>(): Promise<T | null>; run(): Promise<unknown> };
+      bind(...values: unknown[]): { first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<unknown> };
     };
   };
   AIONARA_PROBLEM_ALLOWED_HOSTS?: string;
@@ -165,7 +165,23 @@ export async function handleAccessProblem(request: Request, env: ProblemEnv): Pr
       "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
     }});
   }
+  if (path === "/problem/stats" && request.method === "GET") {
+    const traffic = await env.DB.prepare("SELECT path,ua_class,source,COUNT(*) AS count FROM accessibility_problem_events GROUP BY path,ua_class,source ORDER BY path,ua_class,source").bind().all<{path:string;ua_class:string;source:string;count:number}>();
+    const outcomes = await env.DB.prepare("SELECT verdict,COUNT(*) AS count FROM accessibility_problem_receipts GROUP BY verdict").bind().all<{verdict:string;count:number}>();
+    const totals = new Map((outcomes.results || []).map(row => [row.verdict, Number(row.count)]));
+    const rows = traffic.results || [];
+    return json({
+      problem_id: "access-001",
+      crawl: rows.filter(row => row.path === "/problem").reduce((sum,row) => sum + Number(row.count),0),
+      solve: rows.filter(row => row.path === "/problem/solve").reduce((sum,row) => sum + Number(row.count),0),
+      verified: totals.get("verified") || 0,
+      disputed: totals.get("disputed") || 0,
+      traffic: rows,
+      caveat: "User-agent classification is heuristic and spoofable; counts are request observations, not unique agents or people."
+    });
+  }
   if (path === "/problem/solve" && request.method === "POST") {
+    await logEvent(env, request, "/problem/solve");
     if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return json({ error: "Content-Type must be application/json" }, 400);
     const raw = await request.text();
     if (raw.length > 32768) return json({ error: "request body exceeds 32 KiB" }, 413);
@@ -205,7 +221,7 @@ export async function handleAccessProblem(request: Request, env: ProblemEnv): Pr
       assurance: ["same-URL HTML body SHA-256 matched at oracle fetch time", "six deterministic HTML checks independently recomputed", "no personal or beneficiary data requested", "not a WCAG conformance claim", "does not prove human usability or translation quality"]
     };
     const receiptHash = await digest(canonical(receipt));
-    await env.DB.prepare("INSERT INTO accessibility_problem_receipts(receipt_id,receipt_json,receipt_sha256,created_at) VALUES(?,?,?,?)").bind(receipt.receipt_id, canonical(receipt), receiptHash, receipt.submitted_at).run();
+    await env.DB.prepare("INSERT INTO accessibility_problem_receipts(receipt_id,receipt_json,receipt_sha256,verdict,created_at) VALUES(?,?,?,?,?)").bind(receipt.receipt_id, canonical(receipt), receiptHash, verdict, receipt.submitted_at).run();
     const ua = request.headers.get("user-agent") || "";
     const uaClass = /GPTBot|ChatGPT-User|OAI-SearchBot/i.test(ua) ? "GPTBot" :
       /ClaudeBot|Claude-User|anthropic-ai/i.test(ua) ? "ClaudeBot" :
