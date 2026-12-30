@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://almodarresieh.github.io/schemas/accessibility-problem-solve-v1.json",
+  "title": "AIONARA Accessibility Problem Solve Request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "url",
+    "body_sha256",
+    "findings"
+  ],
+  "properties": {
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://",
+      "maxLength": 2048
+    },
+    "body_sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "findings": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "status",
+          "count"
+        ],
+        "properties": {
+          "check": {
+            "enum": [
+              "html_lang",
+              "document_title",
+              "image_alt",
+              "input_accessible_name",
+              "link_accessible_name",
+              "hreflang_language_availability"
+            ]
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "unknown"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      }
+    }
+  }
+}
