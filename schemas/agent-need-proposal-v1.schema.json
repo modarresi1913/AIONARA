@@ -1,0 +1,341 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://almodarresieh.github.io/schemas/agent-need-proposal-v1.json",
+  "title": "AIONARA Agent-Originated Need Proposal v1",
+  "description": "A privacy-minimizing proposal record. Schema validity does not verify evidence, agent independence, consent, authorization, or human outcomes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "proposal_id",
+    "origin",
+    "originating_agent",
+    "summary",
+    "evidence",
+    "observations",
+    "scope",
+    "risk_tier",
+    "collaboration_requests",
+    "authorization",
+    "data_handling",
+    "status"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "1.0"
+    },
+    "proposal_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "origin": {
+      "const": "agent_originated"
+    },
+    "originating_agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "agent_card_url",
+        "operator_independence"
+      ],
+      "properties": {
+        "agent_card_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "operator_independence": {
+          "enum": [
+            "verified",
+            "declared",
+            "unknown"
+          ]
+        },
+        "operator_evidence_ref": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 1000
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "observed_at",
+          "source_type",
+          "method",
+          "limitations"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_type": {
+            "enum": [
+              "public_web_page",
+              "public_document",
+              "permitted_public_dataset",
+              "authorized_source"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "content_sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "limitations": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "statement",
+          "classification"
+        ],
+        "properties": {
+          "statement": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "classification": {
+            "enum": [
+              "observed_fact",
+              "inference",
+              "unknown"
+            ]
+          },
+          "evidence_indices": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 29
+            },
+            "uniqueItems": true
+          }
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "objective",
+        "deliverable",
+        "acceptance_criteria",
+        "exclusions",
+        "read_only"
+      ],
+      "properties": {
+        "objective": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "deliverable": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "acceptance_criteria": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "exclusions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "read_only": {
+          "type": "boolean"
+        }
+      }
+    },
+    "risk_tier": {
+      "enum": [
+        "tier_0_public_read_only",
+        "tier_1_low_risk_preparation",
+        "tier_2_consequential_organizational",
+        "tier_3_sensitive_or_urgent"
+      ]
+    },
+    "collaboration_requests": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "capability",
+          "task",
+          "expected_output",
+          "permitted_sources",
+          "prohibited_data",
+          "independent_contribution_required"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "task": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1000
+          },
+          "expected_output": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          },
+          "permitted_sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "maxItems": 20
+          },
+          "prohibited_data": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "independent_contribution_required": {
+            "type": "boolean"
+          },
+          "model_processing_permission": {
+            "enum": [
+              "confirmed",
+              "not_confirmed",
+              "not_applicable"
+            ]
+          }
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "human_triage_required",
+        "host_permission_required",
+        "status"
+      ],
+      "properties": {
+        "human_triage_required": {
+          "const": true
+        },
+        "host_permission_required": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "not_required_for_read_only_analysis"
+          ]
+        },
+        "approver_role": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "authorization_reference": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "data_handling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "beneficiary_data_included",
+        "sensitive_personal_data_included",
+        "retention_days",
+        "withdrawal_route"
+      ],
+      "properties": {
+        "beneficiary_data_included": {
+          "const": false
+        },
+        "sensitive_personal_data_included": {
+          "const": false
+        },
+        "retention_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365
+        },
+        "withdrawal_route": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "triaged",
+        "scoped",
+        "authorization_pending",
+        "authorized",
+        "active",
+        "outcome_review",
+        "closed",
+        "rejected",
+        "withdrawn",
+        "blocked",
+        "expired"
+      ]
+    }
+  }
+}
