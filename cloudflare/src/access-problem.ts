@@ -211,7 +211,7 @@ function problemHtml(hosts: string[]): string {
 export async function handleAccessProblem(request: Request, env: ProblemEnv): Promise<Response | null> {
   const url = new URL(request.url);
   const path = url.pathname;
-  if (request.method === "OPTIONS" && (path === "/problem/solve" || path === "/problem/stats" || /^\\/receipts\\//.test(path))) {
+  if (request.method === "OPTIONS" && (path === "/problem/solve" || path === "/problem/stats" || /^\/receipts\//.test(path))) {
     return new Response(null, { status: 204, headers: {
       "access-control-allow-origin": "*",
       "access-control-allow-methods": "GET, POST, OPTIONS",
@@ -221,7 +221,7 @@ export async function handleAccessProblem(request: Request, env: ProblemEnv): Pr
   }
   if (path === "/problem" && request.method === "GET") {
     const hosts = [...allowedHosts(env)].sort();
-    return new Response(problemHtml(url.origin, hosts), { headers: {
+    return new Response(problemHtml(hosts), { headers: {
       "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300",
       "x-content-type-options": "nosniff", "referrer-policy": "no-referrer",
       "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
