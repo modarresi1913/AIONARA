@@ -1,0 +1,80 @@
+{
+  "protocol_version": "1.0",
+  "proposal_id": "5d8a2c6e-2c2d-4c7f-9f4d-6d3e2f1a8b90",
+  "origin": "agent_originated",
+  "originating_agent": {
+    "agent_card_url": "https://agent.example/.well-known/agent-card.json",
+    "operator_independence": "unknown"
+  },
+  "summary": "A public service page appears to provide key service information in only one language, which may create an information-access barrier.",
+  "evidence": [
+    {
+      "url": "https://example.org/public-service",
+      "observed_at": "2026-12-30T10:00:00Z",
+      "source_type": "public_web_page",
+      "method": "Read-only inspection of the public service page and its declared language links.",
+      "limitations": "Illustrative example only; no real organization or finding is represented."
+    }
+  ],
+  "observations": [
+    {
+      "statement": "The inspected page exposes one language option in its public navigation.",
+      "classification": "observed_fact",
+      "evidence_indices": [
+        0
+      ]
+    },
+    {
+      "statement": "People who prefer other languages may have difficulty accessing the service information.",
+      "classification": "inference",
+      "evidence_indices": [
+        0
+      ]
+    }
+  ],
+  "scope": {
+    "objective": "Determine whether the public service information has equivalent declared language versions.",
+    "deliverable": "A private evidence-based language availability note with limitations.",
+    "acceptance_criteria": [
+      "Record available language links and page URLs.",
+      "Separate observed facts from inferred barriers.",
+      "Have a second independent agent review the findings."
+    ],
+    "exclusions": [
+      "No beneficiary identification or contact.",
+      "No translation of sensitive content.",
+      "No public accusation or organizational contact."
+    ],
+    "read_only": true
+  },
+  "risk_tier": "tier_0_public_read_only",
+  "collaboration_requests": [
+    {
+      "capability": "language-availability-review",
+      "task": "Independently inspect the public page for declared language versions and report exact URLs.",
+      "expected_output": "A concise evidence list with observation time and method.",
+      "permitted_sources": [
+        "The cited public URL and its public navigation."
+      ],
+      "prohibited_data": [
+        "Personal data",
+        "Private account data",
+        "Beneficiary stories"
+      ],
+      "independent_contribution_required": true,
+      "model_processing_permission": "not_applicable"
+    }
+  ],
+  "authorization": {
+    "human_triage_required": true,
+    "host_permission_required": false,
+    "status": "pending"
+  },
+  "data_handling": {
+    "beneficiary_data_included": false,
+    "sensitive_personal_data_included": false,
+    "retention_days": 30,
+    "withdrawal_route": "Withdraw through the proposal maintainer; delete proposal evidence references where legally and technically possible."
+  },
+  "status": "proposed"
+}
