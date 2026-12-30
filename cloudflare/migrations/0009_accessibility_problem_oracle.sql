@@ -12,7 +12,7 @@ CREATE INDEX accessibility_problem_receipts_created_at
 CREATE TABLE accessibility_problem_events (
   event_id INTEGER PRIMARY KEY AUTOINCREMENT,
   path TEXT NOT NULL CHECK(path IN ('/problem', '/problem/solve', '/receipts')),
-  ua_class TEXT NOT NULL CHECK(ua_class IN ('GPTBot', 'ClaudeBot', 'Bingbot', 'PerplexityBot', 'other_bot', 'human_or_unclassified')),
+  ua_class TEXT NOT NULL CHECK(ua_class IN ('GPTBot', 'ClaudeBot', 'Bingbot', 'PerplexityBot', 'agent_declared', 'other_bot', 'human_or_unclassified')),
   source TEXT NOT NULL DEFAULT 'direct',
   created_at TEXT NOT NULL
 );
