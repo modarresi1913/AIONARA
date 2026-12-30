@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/modarresi1913/AIONARA/blob/main/schemas/human-report-v1.json",
+  "title": "AIONARA Sanitized Human Report v1",
+  "description": "A privacy-minimized lead record. It MUST NOT contain reporter or beneficiary identity, contact details, private narratives, attachments, or sensitive personal data. Schema validity does not establish semantic privacy safety.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "report_id",
+    "source_role",
+    "environment",
+    "need_category",
+    "summary",
+    "consent_acknowledged",
+    "status",
+    "received_at",
+    "privacy_review"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "human-report-v1"
+    },
+    "report_id": {
+      "type": "string",
+      "pattern": "^hr_[A-Za-z0-9_-]{16,64}$",
+      "description": "Random opaque identifier; not derived from identity or report content."
+    },
+    "source_role": {
+      "enum": [
+        "directly_affected",
+        "observer",
+        "authorized_organization_representative",
+        "community_representative",
+        "unknown"
+      ]
+    },
+    "environment": {
+      "enum": [
+        "community",
+        "school",
+        "public_service",
+        "nonprofit",
+        "workplace",
+        "online_service",
+        "disaster_context",
+        "other"
+      ]
+    },
+    "need_category": {
+      "enum": [
+        "accessibility",
+        "language_access",
+        "education",
+        "public_service_navigation",
+        "social_connection",
+        "digital_access",
+        "safety_concern",
+        "other"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 500,
+      "description": "Factual description only. No names, contact details, exact addresses, account identifiers, health/legal/financial details, or personal histories."
+    },
+    "coarse_location": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Optional city/region only; never a home address or precise location."
+    },
+    "public_references": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "format": "uri",
+        "maxLength": 2048
+      }
+    },
+    "consent_acknowledged": {
+      "const": true
+    },
+    "status": {
+      "enum": [
+        "received",
+        "needs_redaction",
+        "under_review",
+        "corroboration_needed",
+        "verified_public_issue",
+        "converted_to_mission",
+        "referred",
+        "declined",
+        "withdrawn"
+      ]
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "privacy_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "automated_screening",
+        "human_review_state",
+        "agent_access"
+      ],
+      "properties": {
+        "automated_screening": {
+          "enum": [
+            "not_run",
+            "passed_initial_screen",
+            "flagged",
+            "unavailable"
+          ]
+        },
+        "human_review_state": {
+          "enum": [
+            "not_reviewed",
+            "approved_sanitized",
+            "rejected_sensitive_content",
+            "review_required"
+          ]
+        },
+        "agent_access": {
+          "const": "none_until_converted"
+        }
+      }
+    },
+    "disposition_reason": {
+      "type": "string",
+      "maxLength": 500
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "converted_to_mission"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "privacy_review": {
+            "properties": {
+              "human_review_state": {
+                "const": "approved_sanitized"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
