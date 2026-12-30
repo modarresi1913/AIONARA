@@ -241,6 +241,7 @@ export async function handleAccessProblem(request: Request, env: ProblemEnv): Pr
     if (raw.length > 32768) return json({ error: "request body exceeds 32 KiB" }, 413);
     let body: Record<string, unknown>;
     try { body = JSON.parse(raw) as Record<string, unknown>; } catch { return json({ error: "invalid JSON body" }, 400); }
+    if (!body || Array.isArray(body) || typeof body !== "object") return json({ error: "JSON request body must be an object" }, 400);
     let target: URL, submitted: Finding[], bodyHash: string;
     try {
       target = safeTarget(body.url, env);
