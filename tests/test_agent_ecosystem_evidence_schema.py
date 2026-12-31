@@ -141,7 +141,7 @@ class AgentEcosystemEvidenceSchemaTests(unittest.TestCase):
 
     def test_invalid_uri_and_missing_limitations_are_rejected(self):
         record = base_record()
-        record["subject"]["canonical_uri"] = "not-a-uri"
+        record["subject"]["canonical_uri"] = "https://[invalid"
         record["limitations"] = []
         self.assertGreaterEqual(len(self.errors(record)), 2)
 
