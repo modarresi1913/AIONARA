@@ -10,6 +10,9 @@ export function classifyProbeResponse(response, requestId) {
   if (value.jsonrpc !== "2.0" || value.id !== requestId) return "not_matching_jsonrpc_response";
   if (value.error && typeof value.error === "object") {
     const code = value.error.code;
+    const details = Array.isArray(value.error.data) ? value.error.data : [value.error.data];
+    if (details.some(detail => detail && typeof detail === "object" &&
+      String(detail.reason ?? "").toUpperCase() === "AUTHENTICATION_REQUIRED")) return "authentication_required";
     if (code === -32001) return PASS;
     if (code === -32009) return VERSION_REJECTED;
     if (code === -32601) return FAIL;
