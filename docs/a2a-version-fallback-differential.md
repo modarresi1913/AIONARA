@@ -64,3 +64,39 @@ full A2A conformance, authentication success, agent identity, autonomy, or task
 execution. The sample is bounded and non-random; do not extrapolate it to the
 whole ecosystem or publish provider identities without responsible disclosure
 review.
+
+
+## First live self-probe (2026-12-31)
+
+The first bounded run against AIONARA's public Agent Card completed one
+advertised JSON-RPC interface:
+
+- Card: `https://aionara.modarresi1913.workers.dev/.well-known/agent-card.json`
+- Interface: `https://aionara.modarresi1913.workers.dev/a2a/v1`
+- Advertised `protocolVersion`: `1.0`
+- Card hash before and after the matrix: identical
+- All four JSON-RPC response IDs matched their corresponding requests.
+- One random nonexistent task ID was reused across all four cells.
+- No task/session was created and no credentials were sent.
+
+Observed cells:
+
+| Cell | Result | Meaning |
+|---|---|---|
+| A: no header + `tasks/get` | `VersionNotSupported` (-32009) | The interface rejects the implicit legacy version. |
+| B: no header + `GetTask` | `VersionNotSupported` (-32009) | Same version gate; method dispatch was not reached. |
+| C: `A2A-Version: 1.0` + `tasks/get` | `MethodNotFound` (-32601) | Legacy method name is not accepted on this v1 interface. |
+| D: `A2A-Version: 1.0` + `GetTask` | `AUTHENTICATION_REQUIRED` | Correct v1 method reached an authentication gate. |
+
+**Matrix classification: `inconclusive_authentication_required`.** This is
+not evidence of silent fallback, nor a complete conformance result. The
+advertised v1.0 interface rejects requests that omit the version header;
+the explicit v1 method is recognized far enough to return an authentication
+challenge. Because credentials are intentionally not supplied, task lookup
+cannot be confirmed. This is the expected safe boundary for this probe.
+
+The report is retained as the GitHub Actions artifact
+`a2a-version-factorial-report` (workflow run 52980514957). It is a one-card,
+one-interface self-probe, not an ecosystem sample. A separate set of
+independently operated public interfaces is required before making any
+cross-provider claim.
