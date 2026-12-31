@@ -4,6 +4,7 @@ on:
     branches:
       - feat/active-agent-discovery-inventory
       - feat/a2a-readonly-protocol-probe
+      - feat/a2a-version-fallback-differential
   workflow_dispatch:
     inputs:
       limit:
@@ -29,8 +30,12 @@ jobs:
           node-version: "22"
       - name: Test Agent Card and probe classification logic
         run: node --test agent-card-check/test/lib.test.mjs
+      - name: Test A2A version fallback differential classification
+        run: node --test scripts/a2a-version-fallback.test.mjs
       - name: Build read-only external agent inventory
         run: node scripts/discover-external-a2a-agents.mjs --limit "${{ inputs.limit || '50' }}" --concurrency 4
       - name: Probe up to ten JSON-RPC endpoints with a nonexistent task ID
         run: node scripts/probe-a2a-endpoints.mjs --input a2a-agent-discovery.json --limit "${{ inputs.probe_limit || '10' }}"
+      - name: Differentially probe version fallback on up to two v1.0 endpoints
+        run: node scripts/probe-a2a-version-fallback.mjs --input a2a-agent-discovery.json --limit 2
       # Named discovery/probe outputs stay on the ephemeral runner.\n      # Public artifact publication is handled by the aggregate-only reporting layer.
