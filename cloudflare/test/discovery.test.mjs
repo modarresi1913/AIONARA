@@ -119,6 +119,10 @@ test("A2A Agent Card exposes six task-shaped skills and the COMMONS task-action 
   assert.ok((response.headers.get("content-type") || "").includes("application/a2a+json"));
   assert.equal(body.supportedInterfaces[0].protocolVersion, "1.0");
   assert.ok(body.capabilities.extensions.some(extension => extension.uri.includes("a2a-commons-task-actions-v1")));
+  const registryIdentity = body.capabilities.extensions.find(extension => extension.uri === "https://a2a-registry.org/extensions/registry/v1");
+  assert.ok(registryIdentity);
+  assert.equal(registryIdentity.required, false);
+  assert.deepEqual(registryIdentity.params.identity, { provider: "github", username: "modarresi1913", packageName: "dev.workers.aionara" });
   assert.deepEqual(body.skills.map(skill => skill.id), [
     "aionara-task-discovery",
     "aionara-task-publishing",
