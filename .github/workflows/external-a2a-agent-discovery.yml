@@ -23,11 +23,4 @@ jobs:
           node-version: "22"
       - name: Build read-only external agent inventory
         run: node scripts/discover-external-a2a-agents.mjs --limit "${{ inputs.limit || '50' }}" --concurrency 4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aionara-external-agent-discovery
-          path: |
-            a2a-agent-discovery.json
-            a2a-agent-discovery.md
-          if-no-files-found: error
-          retention-days: 30
+      # Named inventory outputs remain on the ephemeral runner. Do not publish provider-level findings.
