@@ -1,0 +1,25 @@
+name: Regional ecosystem discovery (read-only)
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test regional discovery safety
+        run: node --test scripts/discover-regional-ecosystems.test.mjs
+      - name: Probe public regional endpoints using HTTPS GET only
+        run: node scripts/discover-regional-ecosystems.mjs regional-agent-ecosystems.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aionara-regional-ecosystem-inventory
+          path: regional-agent-ecosystems.json
+          if-no-files-found: error
+          retention-days: 30

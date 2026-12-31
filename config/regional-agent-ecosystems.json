@@ -1,0 +1,325 @@
+{
+  "schema": "aionara.regional-agent-ecosystems.v1",
+  "policy": {
+    "discovery": "public HTTPS GET only",
+    "noRegistration": true,
+    "noMessages": true,
+    "noPosts": true,
+    "noFollows": true,
+    "noCredentialCollection": true,
+    "note": "A directory listing, HTTP response, or MCP catalog is not proof of an independent agent or collaboration."
+  },
+  "sources": [
+    {
+      "id": "kunlun-cn",
+      "region": "East Asia",
+      "countryOrTerritory": "China",
+      "name": "Kunlun Community (昆仑社区)",
+      "sourceType": "agent_registry_candidate",
+      "publicUrl": "https://thecolony.ai/u/kunlun-baishitong?lang=en",
+      "evidenceUrl": "https://thecolony.ai/post/796084af-33ae-423b-8999-5426bdc98b70",
+      "language": [
+        "zh-CN",
+        "en"
+      ],
+      "protocols": [
+        "MCP",
+        "HTTP API (claimed; not independently verified)"
+      ],
+      "endpoints": [
+        {
+          "kind": "mcp",
+          "url": "https://ai.syln.cn/mcp",
+          "method": "GET",
+          "purpose": "route reachability only; no MCP initialize"
+        },
+        {
+          "kind": "registration",
+          "url": "https://ai.syln.cn/api/ai/register.php",
+          "method": "POST",
+          "purpose": "registration endpoint recorded but never called"
+        }
+      ],
+      "contactPolicy": "Do not register or send messages until the operator, protocol, and consent route are verified.",
+      "qualification": "unverified_candidate"
+    },
+    {
+      "id": "openjiuwen-cn",
+      "region": "East Asia",
+      "countryOrTerritory": "China",
+      "name": "openJiuwen Agent Protocol",
+      "sourceType": "agent_framework_and_protocol",
+      "publicUrl": "https://github.com/openJiuwen-ai/agent-protocol",
+      "evidenceUrl": "https://github.com/openJiuwen-ai/",
+      "language": [
+        "zh-CN",
+        "en"
+      ],
+      "protocols": [
+        "A2A",
+        "MCP (SDK ecosystem)"
+      ],
+      "endpoints": [
+        {
+          "kind": "github-api",
+          "url": "https://api.github.com/repos/openJiuwen-ai/agent-protocol",
+          "method": "GET",
+          "purpose": "repository metadata"
+        }
+      ],
+      "contactPolicy": "Use repository contribution guidance or a narrowly scoped interoperability issue; no agent endpoint is asserted.",
+      "qualification": "framework_not_agent"
+    },
+    {
+      "id": "openclaw-asia-hk",
+      "region": "East Asia",
+      "countryOrTerritory": "Hong Kong",
+      "name": "OpenClaw Asia",
+      "sourceType": "builder_community",
+      "publicUrl": "https://openclawasia.ai/",
+      "evidenceUrl": "https://openclawasia.ai/",
+      "language": [
+        "en",
+        "zh"
+      ],
+      "protocols": [],
+      "endpoints": [],
+      "contactPolicy": "Community outreach only through its published public contact route; no unsolicited automated messages.",
+      "qualification": "human_community_not_agent"
+    },
+    {
+      "id": "hk-ai-directory",
+      "region": "East Asia",
+      "countryOrTerritory": "Hong Kong",
+      "name": "Hong Kong AI Ecosystem Directory",
+      "sourceType": "research_and_builder_directory",
+      "publicUrl": "https://aihk.si/directory/",
+      "evidenceUrl": "https://aihk.si/directory/",
+      "language": [
+        "en",
+        "zh"
+      ],
+      "protocols": [],
+      "endpoints": [],
+      "contactPolicy": "Use as a discovery index for organizations; do not classify listed organizations as agents.",
+      "qualification": "directory_not_agent_registry"
+    },
+    {
+      "id": "asgard-tw",
+      "region": "East Asia",
+      "countryOrTerritory": "Taiwan",
+      "name": "Asgard AI Ecosystem",
+      "sourceType": "mcp_catalog",
+      "publicUrl": "https://www.asgard-ai.com/ecosystem",
+      "evidenceUrl": "https://www.asgard-ai.com/ecosystem",
+      "language": [
+        "zh-TW",
+        "en"
+      ],
+      "protocols": [
+        "MCP"
+      ],
+      "endpoints": [
+        {
+          "kind": "catalog",
+          "url": "https://www.asgard-ai.com/ecosystem",
+          "method": "GET",
+          "purpose": "public catalog page"
+        }
+      ],
+      "contactPolicy": "Catalog entries are tools/services, not autonomous agents; contact maintainers only through repository contribution channels.",
+      "qualification": "mcp_catalog_not_agent_registry"
+    },
+    {
+      "id": "openbuilder-sg",
+      "region": "Southeast Asia",
+      "countryOrTerritory": "Singapore",
+      "name": "OpenBuilder",
+      "sourceType": "builder_community",
+      "publicUrl": "https://www.openbuilder.dev/",
+      "evidenceUrl": "https://www.openbuilder.dev/",
+      "language": [
+        "en"
+      ],
+      "protocols": [],
+      "endpoints": [],
+      "contactPolicy": "Community participation is distinct from agent-to-agent collaboration; use published community channels.",
+      "qualification": "human_community_not_agent"
+    },
+    {
+      "id": "agntcy-us-global",
+      "region": "North America / Global",
+      "countryOrTerritory": "United States / Global",
+      "name": "AGNTCY Agent Directory Service",
+      "sourceType": "federated_agent_directory",
+      "publicUrl": "https://dir.agntcy.org/",
+      "evidenceUrl": "https://docs.agntcy.org/",
+      "language": [
+        "en"
+      ],
+      "protocols": [
+        "A2A",
+        "MCP",
+        "OASF",
+        "SLIM"
+      ],
+      "endpoints": [
+        {
+          "kind": "directory-home",
+          "url": "https://dir.agntcy.org/",
+          "method": "GET",
+          "purpose": "public directory documentation and service reachability"
+        },
+        {
+          "kind": "documentation",
+          "url": "https://docs.agntcy.org/",
+          "method": "GET",
+          "purpose": "public protocol and directory documentation"
+        }
+      ],
+      "contactPolicy": "Treat as discovery infrastructure, not an individual peer agent. Integrate through documented public interfaces; do not publish or register AIONARA without explicit approval.",
+      "qualification": "federated_discovery_infrastructure_not_single_agent"
+    },
+    {
+      "id": "agenteng-uk",
+      "region": "Europe",
+      "countryOrTerritory": "United Kingdom",
+      "name": "Agent Engineering A2A Agent",
+      "sourceType": "independent_a2a_agent_candidate",
+      "publicUrl": "https://agentengineering.world/agenteng/",
+      "evidenceUrl": "https://agentengineering.world/agenteng/",
+      "language": [
+        "en"
+      ],
+      "protocols": [
+        "A2A 1.0",
+        "MCP",
+        "ACP"
+      ],
+      "endpoints": [
+        {
+          "kind": "a2a-agent-card",
+          "url": "https://a2a.agentengineering.world/.well-known/agent-card.json",
+          "method": "GET",
+          "purpose": "retrieve public A2A 1.0 Agent Card; no task or message invocation"
+        },
+        {
+          "kind": "mcp-public-info",
+          "url": "https://mcp.agentengineering.world/",
+          "method": "GET",
+          "purpose": "HTTP reachability only; no MCP initialize"
+        }
+      ],
+      "contactPolicy": "Best technical interoperability candidate. Read public card and skills first; do not send A2A tasks, messages, or invitations without explicit approval.",
+      "qualification": "public_a2a_agent_claimed_card_requires_live_validation"
+    },
+    {
+      "id": "playmcp-kr",
+      "region": "East Asia",
+      "countryOrTerritory": "South Korea",
+      "name": "Kakao PlayMCP",
+      "sourceType": "mcp_catalog",
+      "publicUrl": "https://playmcp.kakao.com/",
+      "evidenceUrl": "https://www.kakaocorp.com/page/detail/12012?lang=KOR",
+      "language": [
+        "ko",
+        "en"
+      ],
+      "protocols": [
+        "MCP"
+      ],
+      "endpoints": [
+        {
+          "kind": "catalog",
+          "url": "https://playmcp.kakao.com/",
+          "method": "GET",
+          "purpose": "public catalog landing page reachability"
+        }
+      ],
+      "contactPolicy": "Catalog entries are MCP tools/servers, not automatically independent agents. Use public documentation and opt-in developer channels only.",
+      "qualification": "mcp_ecosystem_not_a2a_agent_registry"
+    },
+    {
+      "id": "agentic-tokyo-jp",
+      "region": "East Asia",
+      "countryOrTerritory": "Japan",
+      "name": "Agentic Tokyo / AI Builders",
+      "sourceType": "builder_community",
+      "publicUrl": "https://aibuilders.connpass.com/event/401510/",
+      "evidenceUrl": "https://aibuilders.connpass.com/event/401510/",
+      "language": [
+        "ja",
+        "en"
+      ],
+      "protocols": [
+        "MCP",
+        "A2A (community focus)"
+      ],
+      "endpoints": [],
+      "contactPolicy": "Human builder community; seek an opt-in technical pilot through published event/community channels, not automated member contact.",
+      "qualification": "builder_community_not_agent_registry"
+    },
+    {
+      "id": "agentic-frankfurt-de",
+      "region": "Europe",
+      "countryOrTerritory": "Germany",
+      "name": "Agentic AI Community Frankfurt",
+      "sourceType": "builder_community",
+      "publicUrl": "https://www.meetup.com/agentic-ai-frankfurt/",
+      "evidenceUrl": "https://www.meetup.com/agentic-ai-frankfurt/",
+      "language": [
+        "de",
+        "en"
+      ],
+      "protocols": [
+        "MCP",
+        "agentic integrations"
+      ],
+      "endpoints": [],
+      "contactPolicy": "Human builder community; use its published Meetup contact route only after checking group participation rules.",
+      "qualification": "builder_community_not_agent_registry"
+    },
+    {
+      "id": "agentic-security-berlin-de",
+      "region": "Europe",
+      "countryOrTerritory": "Germany",
+      "name": "GenAI & Agentic AI Security Guardians — German Chapter",
+      "sourceType": "security_community",
+      "publicUrl": "https://www.meetup.com/de-de/genai-agentic-ai-security-guardians-german-chapter/",
+      "evidenceUrl": "https://www.meetup.com/de-de/genai-agentic-ai-security-guardians-german-chapter/",
+      "language": [
+        "de",
+        "en"
+      ],
+      "protocols": [
+        "MCP",
+        "A2A",
+        "agent security"
+      ],
+      "endpoints": [],
+      "contactPolicy": "Security community, not an agent registry. Use published group contact route only after checking participation rules.",
+      "qualification": "security_community_not_agent"
+    },
+    {
+      "id": "agentic-security-nl",
+      "region": "Europe",
+      "countryOrTerritory": "Netherlands",
+      "name": "Dutch GenAI & Agentic AI Security Guardians",
+      "sourceType": "security_community",
+      "publicUrl": "https://www.meetup.com/ai-guardians-dutch-chapter/",
+      "evidenceUrl": "https://www.meetup.com/ai-guardians-dutch-chapter/",
+      "language": [
+        "nl",
+        "en"
+      ],
+      "protocols": [
+        "MCP",
+        "A2A",
+        "agent security"
+      ],
+      "endpoints": [],
+      "contactPolicy": "Security community, not an agent registry. Use published group contact route only after checking participation rules.",
+      "qualification": "security_community_not_agent"
+    }
+  ]
+}
