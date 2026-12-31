@@ -1,13 +1,19 @@
-name: External A2A agent discovery inventory
+name: External A2A agent discovery and read-only probe
 on:
   push:
-    branches: [feat/active-agent-discovery-inventory]
+    branches:
+      - feat/active-agent-discovery-inventory
+      - feat/a2a-readonly-protocol-probe
   workflow_dispatch:
     inputs:
       limit:
         description: Maximum distinct registry providers to inspect (1-200).
         required: false
         default: "50"
+      probe_limit:
+        description: Maximum read-only A2A GetTask probes (1-20).
+        required: false
+        default: "10"
   schedule:
     - cron: "23 4 * * *"
 permissions:
@@ -21,13 +27,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Test Agent Card and probe classification logic
+        run: node --test agent-card-check/test/lib.test.mjs
       - name: Build read-only external agent inventory
         run: node scripts/discover-external-a2a-agents.mjs --limit "${{ inputs.limit || '50' }}" --concurrency 4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aionara-external-agent-discovery
-          path: |
-            a2a-agent-discovery.json
-            a2a-agent-discovery.md
-          if-no-files-found: error
-          retention-days: 30
+      - name: Probe up to ten JSON-RPC endpoints with a nonexistent task ID
+        run: node scripts/probe-a2a-endpoints.mjs --input a2a-agent-discovery.json --limit "${{ inputs.probe_limit || '10' }}"
+      # Named discovery/probe outputs stay on the ephemeral runner.\n      # Public artifact publication is handled by the aggregate-only reporting layer.

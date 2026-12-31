@@ -64,13 +64,14 @@ async function requestOnce(url, options = {}) {
       else callback(null, addresses[0].address, addresses[0].family);
     };
     const req = https.request(parsed, {
-      method: "GET",
+      method: options.method ?? "GET",
       headers: {
         "accept": "application/json",
         "accept-encoding": "identity",
         "cache-control": "no-cache, no-store",
         "pragma": "no-cache",
-        "user-agent": "AIONARA-Agent-Card-Check/1.0"
+        "user-agent": "AIONARA-AIC/1.0 (+https://github.com/modarresi1913/AIONARA; contact: https://almodarresieh.github.io/)",
+        ...(options.headers ?? {})
       },
       lookup,
       servername: net.isIP(parsed.hostname.replace(/^\[|\]$/g, "")) ? undefined : parsed.hostname
@@ -94,8 +95,50 @@ async function requestOnce(url, options = {}) {
     });
     req.setTimeout(timeoutMs, () => req.destroy(new Error("request_timeout")));
     req.on("error", reject);
-    req.end();
+    req.end(options.body);
   });
+}
+
+export async function safePostJson(inputUrl, payload, options = {}) {
+  const url = new URL(inputUrl);
+  if (url.protocol !== "https:" || url.username || url.password)
+    throw new Error("only_public_https_urls_are_allowed");
+  const body = JSON.stringify(payload);
+  const response = await requestOnce(url.toString(), {
+    ...options,
+    method: "POST",
+    body,
+    headers: {
+      "content-type": "application/json",
+      "content-length": String(Buffer.byteLength(body)),
+      ...(options.headers ?? {})
+    }
+  });
+  if (REDIRECT_STATUSES.has(response.status))
+    throw new Error("post_redirect_not_followed");
+  let value = null;
+  try { value = JSON.parse(response.body); } catch { /* retain non-JSON response for classification */ }
+  return { status: response.status, headers: response.headers, value, body: response.body };
+}
+
+export function classifyA2aJsonRpcProbe(response, requestId) {
+  if (!response || typeof response !== "object") return "invalid_probe_response";
+  if (response.status === 401 || response.status === 403) return "authentication_required";
+  const value = response.value;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "non_json_response";
+  if (value.jsonrpc !== "2.0" || value.id !== requestId) return "not_matching_jsonrpc_response";
+  if (value.error && typeof value.error === "object") {
+    const code = value.error.code;
+    if (code === -32001) return "a2a_task_lookup_confirmed";
+    if (code === -32009) return "a2a_version_not_supported";
+    if (code === -32601) return "jsonrpc_method_not_found";
+    if (code === -32602) return "jsonrpc_method_recognized_invalid_params";
+    if (code === -32600 || code === -32700) return "jsonrpc_request_rejected";
+    if (Number.isInteger(code) && code <= -32000 && code >= -32099) return "a2a_error_response_observed";
+    return "jsonrpc_error_response_observed";
+  }
+  if (Object.hasOwn(value, "result")) return "jsonrpc_result_observed";
+  return "jsonrpc_shape_invalid";
 }
 
 export async function safeGetJson(inputUrl, options = {}) {

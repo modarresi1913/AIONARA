@@ -4,6 +4,7 @@ import { generateKeyPairSync, sign as cryptoSign } from "node:crypto";
 import {
   auditCardDocuments,
   canonicalizeJcs,
+  classifyA2aJsonRpcProbe,
   isPublicAddress,
   payloadSha256,
   unsignedCardPayload,
@@ -276,4 +277,32 @@ test("public-address guard blocks private and link-local IPs", () => {
   assert.equal(isPublicAddress("192.168.1.1"), false);
   assert.equal(isPublicAddress("8.8.8.8"), true);
   assert.equal(isPublicAddress("2606:4700:4700::1111"), true);
+});
+
+test("read-only A2A probe classification requires a matching JSON-RPC response", () => {
+  const requestId = "aionara-probe-1";
+  assert.equal(classifyA2aJsonRpcProbe({
+    status: 404,
+    value: { jsonrpc: "2.0", id: requestId, error: { code: -32001, message: "Task not found" } }
+  }, requestId), "a2a_task_lookup_confirmed");
+  assert.equal(classifyA2aJsonRpcProbe({
+    status: 200,
+    value: { jsonrpc: "2.0", id: requestId, error: { code: -32601, message: "Method not found" } }
+  }, requestId), "jsonrpc_method_not_found");
+  assert.equal(classifyA2aJsonRpcProbe({
+    status: 400,
+    value: { jsonrpc: "2.0", id: requestId, error: { code: -32009, message: "Version not supported" } }
+  }, requestId), "a2a_version_not_supported");
+  assert.equal(classifyA2aJsonRpcProbe({
+    status: 401,
+    value: { error: "unauthorized" }
+  }, requestId), "authentication_required");
+  assert.equal(classifyA2aJsonRpcProbe({
+    status: 200,
+    value: { jsonrpc: "2.0", id: "different-id", result: {} }
+  }, requestId), "not_matching_jsonrpc_response");
+  assert.equal(classifyA2aJsonRpcProbe({
+    status: 200,
+    value: { jsonrpc: "2.0", id: requestId, result: { id: "unexpected" } }
+  }, requestId), "jsonrpc_result_observed");
 });
