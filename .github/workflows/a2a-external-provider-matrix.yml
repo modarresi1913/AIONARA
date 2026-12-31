@@ -1,0 +1,43 @@
+name: a2a-external-provider-matrix
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/a2a-external-provider-matrix.yml"
+      - "scripts/probe-a2a-version-fallback.mjs"
+      - "scripts/a2a-version-fallback-lib.mjs"
+      - "agent-card-check/lib.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-independent-provider-matrix:
+    if: github.event.pull_request.head.ref == 'feat/a2a-external-provider-matrix'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax and classifier tests
+        run: |
+          node --check scripts/probe-a2a-version-fallback.mjs
+          node --test scripts/a2a-version-fallback.test.mjs
+      - name: Run bounded read-only factorial matrix against two independent public providers
+        run: |
+          node scripts/probe-a2a-version-fallback.mjs \
+            --card https://duami.ai/.well-known/agent-card.json \
+            --card2 https://allagents.app/.well-known/agent-card.json \
+            --limit 2 \
+            --output a2a-external-provider-matrix.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aionara-independent-provider-matrix
+          path: a2a-external-provider-matrix.json
+          if-no-files-found: error
+          retention-days: 30
