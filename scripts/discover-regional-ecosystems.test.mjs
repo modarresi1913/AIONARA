@@ -29,7 +29,7 @@ test("only explicit public HTTPS host allowlists are accepted", () => {
   assert.equal(isAllowedProbeUrl("http://example.org/", ["example.org"]), false);
   assert.equal(isAllowedProbeUrl("https://example.org.evil.test/", ["example.org"]), false);
   assert.equal(isAllowedProbeUrl("https://user:pass@example.org/", ["example.org"]), false);
-  assert.equal(isAllowedProbeUrl("https://127.0.0.1/", ["127.0.0.1"]), true);
+  assert.equal(isAllowedProbeUrl("https://127.0.0.1/", ["127.0.0.1"]), false);
 });
 
 test("HTTP outcomes are not promoted to protocol or collaboration claims", () => {
