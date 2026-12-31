@@ -50,6 +50,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
+      - name: Syntax-check bounded live A2A matrix probe
+        run: node --check scripts/probe-a2a-version-fallback.mjs
       - name: Test A2A version fallback differential logic
         run: node --test scripts/a2a-version-fallback.test.mjs
       - name: Install
