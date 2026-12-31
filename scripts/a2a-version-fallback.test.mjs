@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyMatrix, classifyProbeResponse } from "./a2a-version-fallback-lib.mjs";
+import { safePostJson } from "../agent-card-check/lib.mjs";
 
 const cell = classification => ({ classification });
 const matrix = (a, b, c, d) => ({ A: cell(a), B: cell(b), C: cell(c), D: cell(d) });
@@ -55,4 +56,15 @@ test("classifies VersionNotSupportedError separately", () => {
   assert.equal(classifyProbeResponse({
     status: 200, value: { jsonrpc: "2.0", id: "v", error: { code: -32009 } }
   }, "v"), "version_not_supported");
+});
+
+test("safePostJson rejects non-HTTPS targets before any network request", async () => {
+  await assert.rejects(
+    safePostJson("http://127.0.0.1/a2a", { jsonrpc: "2.0", id: "x", method: "GetTask", params: { id: "missing" } }),
+    /only_public_https_urls_are_allowed/
+  );
+});
+
+test("safePostJson rejects non-object JSON-RPC payloads", async () => {
+  await assert.rejects(safePostJson("https://example.com/a2a", []), /json_rpc_payload_must_be_object/);
 });
