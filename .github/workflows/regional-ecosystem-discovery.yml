@@ -1,5 +1,6 @@
 name: Regional ecosystem discovery (read-only)
 on:
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
