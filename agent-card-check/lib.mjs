@@ -64,13 +64,14 @@ async function requestOnce(url, options = {}) {
       else callback(null, addresses[0].address, addresses[0].family);
     };
     const req = https.request(parsed, {
-      method: "GET",
+      method: options.method ?? "GET",
       headers: {
         "accept": "application/json",
         "accept-encoding": "identity",
         "cache-control": "no-cache, no-store",
         "pragma": "no-cache",
-        "user-agent": "AIONARA-Agent-Card-Check/1.0"
+        "user-agent": "AIONARA-Agent-Card-Check/1.0",
+        ...(options.headers ?? {})
       },
       lookup,
       servername: net.isIP(parsed.hostname.replace(/^\[|\]$/g, "")) ? undefined : parsed.hostname
@@ -94,7 +95,7 @@ async function requestOnce(url, options = {}) {
     });
     req.setTimeout(timeoutMs, () => req.destroy(new Error("request_timeout")));
     req.on("error", reject);
-    req.end();
+    req.end(options.body);
   });
 }
 
@@ -118,6 +119,40 @@ export async function safeGetJson(inputUrl, options = {}) {
     return { value, finalUrl: current, status: response.status };
   }
   throw new Error("too_many_redirects");
+}
+
+
+/**
+ * Send one bounded JSON-RPC POST to a public HTTPS endpoint.
+ * Unlike safeGetJson, POST redirects are never followed: credentials or
+ * protocol requests must not be replayed to a different origin.
+ */
+export async function safePostJson(inputUrl, payload, options = {}) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload))
+    throw new Error("json_rpc_payload_must_be_object");
+  const parsed = new URL(inputUrl);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+    throw new Error("only_public_https_urls_are_allowed");
+  const body = JSON.stringify(payload);
+  const maxRequestBytes = options.maxRequestBytes ?? 64 * 1024;
+  if (Buffer.byteLength(body, "utf8") > maxRequestBytes)
+    throw new Error("request_exceeds_size_limit");
+  const response = await requestOnce(inputUrl, {
+    ...options,
+    method: "POST",
+    body,
+    headers: {
+      "content-type": "application/json",
+      "content-length": String(Buffer.byteLength(body, "utf8")),
+      ...(options.headers ?? {})
+    }
+  });
+  let value = null;
+  try { value = JSON.parse(response.body); } catch { /* retain raw bounded body */ }
+  if (REDIRECT_STATUSES.has(response.status)) {
+    return { status: response.status, headers: response.headers, body: response.body, value };
+  }
+  return { status: response.status, headers: response.headers, body: response.body, value };
 }
 
 function assertWellFormedUnicode(value) {
