@@ -113,7 +113,6 @@ export async function buildInventory(config, { probe = probeGet } = {}) {
         probes.push({ kind: endpoint.kind, url: endpoint.url, classification: "not_probed_non_get_method" });
         continue;
       }
-      const host = new URL(endpoint.url).hostname.toLowerCase();
       const result = await probe(endpoint.url, APPROVED_PROBE_HOSTS);
       probes.push({ kind: endpoint.kind, url: endpoint.url, ...result });
     }
