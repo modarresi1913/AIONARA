@@ -40,11 +40,24 @@ async function collect() {
 }
 function advertised(card) {
   const interfaces = Array.isArray(card?.supportedInterfaces) ? card.supportedInterfaces : [];
+  const protocolVersion = card?.protocolVersion ?? interfaces.map(x => x?.protocolVersion).find(Boolean) ?? "unknown";
   const endpoints = interfaces.filter(x => x && typeof x.url === "string" && x.url.startsWith("https://"))
     .map(x => ({ url: x.url, protocolBinding: x.protocolBinding ?? null, protocolVersion: x.protocolVersion ?? null }));
+  // A2A 0.3 uses the Agent Card's top-level url + preferredTransport.
+  // Preserve that default endpoint in the inventory when no v1-style
+  // supportedInterfaces entry is present; otherwise the summary and table
+  // disagree with the actual endpoint used by the legacy probe.
+  if (endpoints.length === 0 && /^0\./.test(protocolVersion) &&
+      typeof card?.url === "string" && card.url.startsWith("https://")) {
+    endpoints.push({
+      url: card.url,
+      protocolBinding: card.preferredTransport ?? null,
+      protocolVersion
+    });
+  }
   const extensions = Array.isArray(card?.capabilities?.extensions) ? card.capabilities.extensions : [];
   return {
-    protocolVersion: card?.protocolVersion ?? interfaces.map(x => x?.protocolVersion).find(Boolean) ?? "unknown",
+    protocolVersion,
     endpoints,
     extensions: extensions.map(x => typeof x === "string" ? x : x?.uri ?? x?.url ?? null).filter(Boolean),
     skills: Array.isArray(card?.skills) ? card.skills.map(x => ({ id: x?.id ?? null, name: x?.name ?? null, tags: x?.tags ?? [] })) : []
@@ -60,7 +73,7 @@ async function inspect(row) {
     cardFetch = "reachable";
   } catch (error) { cardFetch = error instanceof Error ? error.message : "fetch_failed"; }
   const ad = advertised(card);
-  const a2a = ad.endpoints.length > 0 || (typeof card?.url === "string" && card.url.startsWith("https://"));
+  const a2a = ad.endpoints.length > 0;
   const status = audit.status === "error" ? "card_invalid_or_unreachable" : a2a ? "a2a_endpoint_declared" : "card_only_no_endpoint";
   return {
     registryId: row.id ?? null, name: row.name ?? audit.name ?? null,
