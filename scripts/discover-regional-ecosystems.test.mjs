@@ -39,7 +39,7 @@ test("only explicit public HTTPS host allowlists are accepted", () => {
   assert.equal(isAllowedProbeUrl("https://user:pass@example.org/", ["example.org"]), false);
   assert.equal(isAllowedProbeUrl("https://127.0.0.1/", ["127.0.0.1"]), false);
   assert.equal(isAllowedProbeUrl("https://attacker.example/", APPROVED_PROBE_HOSTS), false);
-  assert.equal(isAllowedProbeUrl("https://a2a.agentengineering.world/", APPROVED_PROBE_HOSTS), false);
+  assert.equal(isAllowedProbeUrl("https://evil.a2a.agentengineering.world/", APPROVED_PROBE_HOSTS), false);
 });
 
 test("HTTP outcomes are not promoted to protocol or collaboration claims", () => {
