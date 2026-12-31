@@ -70,16 +70,3 @@ export function classifyMatrix(cells) {
   }
   return { classification: "mixed_or_ambiguous", interpretation: "The observed pass/fail pattern does not match a defined matrix signature." };
 }
-
-export function classifyDifferential(withoutHeader, withV1Header, legacyInterfaceAdvertised) {
-  // Retained only as a compatibility shim for callers of the original two-cell helper.
-  const a = withoutHeader?.classification;
-  const b = withV1Header?.classification;
-  if (a === "authentication_required" || b === "authentication_required") return "authentication_required";
-  if (a === VERSION_REJECTED || b === VERSION_REJECTED) return "version_not_supported_observed";
-  if (a === FAIL && b === PASS) {
-    return legacyInterfaceAdvertised ? "declared_v0_3_fallback_observed" : "undeclared_v0_3_fallback_observed";
-  }
-  if (a === PASS && b === PASS) return "same_method_behavior_with_and_without_header";
-  return "inconclusive";
-}
