@@ -68,3 +68,17 @@ test("safePostJson rejects non-HTTPS targets before any network request", async 
 test("safePostJson rejects non-object JSON-RPC payloads", async () => {
   await assert.rejects(safePostJson("https://example.com/a2a", []), /json_rpc_payload_must_be_object/);
 });
+
+test("recognizes structured JSON-RPC authentication challenges", () => {
+  assert.equal(classifyProbeResponse({
+    status: 200,
+    value: {
+      jsonrpc: "2.0", id: "auth-id",
+      error: {
+        code: -32000,
+        message: "Bearer session token required",
+        data: [{ "@type": "type.googleapis.com/google.rpc.ErrorInfo", reason: "AUTHENTICATION_REQUIRED" }]
+      }
+    }
+  }, "auth-id"), "authentication_required");
+});
