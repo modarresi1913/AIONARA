@@ -1,0 +1,39 @@
+name: a2a-version-matrix-live
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/a2a-version-fallback-*.mjs"
+      - "scripts/probe-a2a-version-fallback.mjs"
+      - "agent-card-check/lib.mjs"
+      - ".github/workflows/a2a-version-matrix-live.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bounded-live-matrix:
+    if: github.event.pull_request.head.ref == 'feat/a2a-version-fallback-differential-clean'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run bounded read-only A2A 2x2 matrix against public AIONARA interface
+        run: |
+          node scripts/probe-a2a-version-fallback.mjs \
+            --card https://aionara.modarresi1913.workers.dev/.well-known/agent-card.json \
+            --limit 2 \
+            --output a2a-version-fallback-report.json
+      - name: Upload matrix evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: a2a-version-factorial-report
+          path: a2a-version-fallback-report.json
+          if-no-files-found: error
+          retention-days: 14
