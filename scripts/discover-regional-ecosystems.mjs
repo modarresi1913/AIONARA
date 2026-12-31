@@ -7,6 +7,18 @@ import net from "node:net";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CONFIG = resolve(ROOT, "config/regional-agent-ecosystems.json");
 
+// Deliberate code-reviewed probe allowlist. Config entries cannot authorize arbitrary hosts.
+export const APPROVED_PROBE_HOSTS = Object.freeze([
+  "ai.syln.cn",
+  "api.github.com",
+  "www.asgard-ai.com",
+  "dir.agntcy.org",
+  "docs.agntcy.org",
+  "a2a.agentengineering.world",
+  "mcp.agentengineering.world",
+  "playmcp.kakao.com"
+]);
+
 export function classifyProbe(status, error = null) {
   if (error) return "probe_error";
   if (status >= 200 && status < 300) return "http_reachable";
@@ -102,7 +114,7 @@ export async function buildInventory(config, { probe = probeGet } = {}) {
         continue;
       }
       const host = new URL(endpoint.url).hostname.toLowerCase();
-      const result = await probe(endpoint.url, [host]);
+      const result = await probe(endpoint.url, APPROVED_PROBE_HOSTS);
       probes.push({ kind: endpoint.kind, url: endpoint.url, ...result });
     }
     sources.push({
