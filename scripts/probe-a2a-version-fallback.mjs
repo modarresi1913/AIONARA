@@ -113,9 +113,9 @@ async function probeInterface(item, iface) {
 }
 
 const results = [];
-let attemptedInterfaces = 0;
+let attemptedProviders = 0;
 for (const item of candidates) {
-  if (attemptedInterfaces >= limit) break;
+  if (attemptedProviders >= limit) break;
   try {
     const { value: card } = await safeGetJson(item.cardUrl, { timeoutMs: 10000, maxBytes: 1024 * 1024 });
     if (payloadSha256(card) !== item.payloadSha256) {
@@ -127,15 +127,23 @@ for (const item of candidates) {
       typeof iface.protocolVersion === "string" &&
       typeof iface.url === "string" && iface.url.startsWith("https://")
     ) : [];
-    for (const iface of interfaces) {
-      if (attemptedInterfaces >= limit) break;
-      attemptedInterfaces += 1;
+    // One interface per independently operated Agent Card. Prefer v1.0 so
+    // different versions advertised by the same provider cannot consume the
+    // provider budget or masquerade as independent implementations.
+    const iface = interfaces.find(candidate => candidate.protocolVersion === "1.0") ?? interfaces[0];
+    if (!iface) {
       results.push({
         name: item.name, cardUrl: item.cardUrl,
-        ...await probeInterface(item, iface)
+        status: "no_public_https_jsonrpc_interface"
       });
-      await delay(500);
+      continue;
     }
+    attemptedProviders += 1;
+    results.push({
+      name: item.name, cardUrl: item.cardUrl,
+      ...await probeInterface(item, iface)
+    });
+    await delay(500);
   } catch (error) {
     results.push({ name: item.name, cardUrl: item.cardUrl,
       status: error instanceof Error ? error.message : "card_fetch_failed" });
@@ -145,8 +153,8 @@ const report = {
   schema: "aionara.a2a-version-fallback-factorial.v2",
   generatedAt: new Date().toISOString(),
   inventoryInput: directCards.length ? "direct-card-arguments" : input,
-  requestedInterfaceLimit: limit,
-  attemptedInterfaces,
+  requestedProviderLimit: limit,
+  attemptedProviders,
   maxProtocolPosts: limit * 4,
   matrix: {
     A: { versionHeader: "absent", method: "tasks/get" },
@@ -158,7 +166,7 @@ const report = {
 };
 writeFileSync(output, JSON.stringify(report, null, 2) + "\n");
 process.stdout.write(JSON.stringify({
-  output, attemptedInterfaces,
+  output, attemptedProviders,
   classifications: results.map(x => ({
     name: x.name, interface: x.interface, differential: x.differential ?? x.status
   }))
