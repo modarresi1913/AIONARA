@@ -11,7 +11,23 @@ function arg(name, fallback) {
 const input = arg("input", "a2a-agent-discovery.json");
 const output = arg("output", "a2a-version-fallback-report.json");
 const limit = Math.max(1, Math.min(2, Number(arg("limit", "2")) || 2));
-const inventory = JSON.parse(readFileSync(input, "utf8"));
+const directCards = [arg("card"), arg("card2")].filter(Boolean).slice(0, limit);
+let inventory;
+if (directCards.length) {
+  const results = [];
+  for (const cardUrl of directCards) {
+    const { value: card } = await safeGetJson(cardUrl, { timeoutMs: 10000, maxBytes: 1024 * 1024 });
+    results.push({
+      name: typeof card.name === "string" ? card.name : cardUrl,
+      cardStatus: "pass",
+      cardUrl,
+      payloadSha256: payloadSha256(card)
+    });
+  }
+  inventory = { results };
+} else {
+  inventory = JSON.parse(readFileSync(input, "utf8"));
+}
 const candidates = (inventory.results ?? []).filter(x =>
   ["pass", "warning"].includes(x.cardStatus) && x.cardUrl && x.payloadSha256
 );
@@ -128,7 +144,7 @@ for (const item of candidates) {
 const report = {
   schema: "aionara.a2a-version-fallback-factorial.v2",
   generatedAt: new Date().toISOString(),
-  inventoryInput: input,
+  inventoryInput: directCards.length ? "direct-card-arguments" : input,
   requestedInterfaceLimit: limit,
   attemptedInterfaces,
   maxProtocolPosts: limit * 4,
