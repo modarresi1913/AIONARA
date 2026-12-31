@@ -265,8 +265,8 @@
       "countryOrTerritory": "Germany",
       "name": "Agentic AI Community Frankfurt",
       "sourceType": "builder_community",
-      "publicUrl": "https://www.meetup.com/",
-      "evidenceUrl": "https://www.meetup.com/",
+      "publicUrl": "https://www.meetup.com/agentic-ai-frankfurt/",
+      "evidenceUrl": "https://www.meetup.com/agentic-ai-frankfurt/",
       "language": [
         "de",
         "en"
@@ -276,8 +276,8 @@
         "agentic integrations"
       ],
       "endpoints": [],
-      "contactPolicy": "Community discovery only; identify its exact official group page before any outreach.",
-      "qualification": "community_lead_requires_exact_group_validation"
+      "contactPolicy": "Human builder community; use its published Meetup contact route only after checking group participation rules.",
+      "qualification": "builder_community_not_agent_registry"
     },
     {
       "id": "agentic-security-berlin-de",
