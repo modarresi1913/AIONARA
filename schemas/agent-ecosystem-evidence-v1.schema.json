@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/modarresi1913/AIONARA/blob/main/schemas/agent-ecosystem-evidence-v1.schema.json",
+  "title": "AIONARA Agent Ecosystem Claim Evidence Record v1",
+  "description": "One claim-level evidence record. A record describes the strongest evidence for one specific claim, not a global trust score.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "subject",
+    "claim",
+    "evidence_level",
+    "sources",
+    "observed_at",
+    "independence_status",
+    "visibility",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": { "const": "aionara.agent-ecosystem-evidence/1.0" },
+    "record_id": { "type": "string", "pattern": "^AEI-[A-Z0-9][A-Z0-9._-]{2,63}$" },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "type", "canonical_uri"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "type": {
+          "enum": ["organization", "project", "platform", "framework", "registry", "agent_endpoint", "community", "deployment", "research"]
+        },
+        "canonical_uri": { "type": "string", "format": "uri" }
+      }
+    },
+    "claim": { "type": "string", "minLength": 12, "maxLength": 1200 },
+    "evidence_level": { "enum": ["E0", "E1", "E2", "E3", "E4", "E5", "E6"] },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["uri", "source_type", "publisher", "observed_at"],
+        "properties": {
+          "uri": { "type": "string", "format": "uri" },
+          "source_type": {
+            "enum": ["first_party_documentation", "standards_repository", "public_registry", "academic_paper", "security_report", "public_agent_card", "public_endpoint", "independent_review", "other"]
+          },
+          "publisher": { "type": "string", "minLength": 1, "maxLength": 160 },
+          "published_at": { "type": "string", "format": "date" },
+          "observed_at": { "type": "string", "format": "date-time" },
+          "source_note": { "type": "string", "maxLength": 600 }
+        }
+      }
+    },
+    "observed_at": { "type": "string", "format": "date-time" },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "enum": ["a2a", "mcp", "http_openapi", "other"] },
+        "version": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "response_classification", "scope"],
+      "properties": {
+        "method": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "response_classification": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "scope": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "result_uri": { "type": "string", "format": "uri" },
+        "reproducible": { "type": "boolean" }
+      }
+    },
+    "semantic_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["test_case", "outcome"],
+      "properties": {
+        "test_case": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "outcome": { "enum": ["pass", "fail", "inconclusive"] },
+        "notes": { "type": "string", "maxLength": 800 }
+      }
+    },
+    "operational_test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operator_consent", "authorization_checked", "side_effects", "independent_review"],
+      "properties": {
+        "operator_consent": { "const": true },
+        "authorization_checked": { "const": true },
+        "side_effects": { "enum": ["none", "bounded_and_documented"] },
+        "independent_review": { "type": "boolean" },
+        "task_scope": { "type": "string", "minLength": 1, "maxLength": 800 }
+      }
+    },
+    "independent_pilot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["separate_operators_corroborated", "consent_recorded", "evidence_reviewed"],
+      "properties": {
+        "separate_operators_corroborated": { "const": true },
+        "consent_recorded": { "const": true },
+        "evidence_reviewed": { "const": true },
+        "review_note": { "type": "string", "maxLength": 800 }
+      }
+    },
+    "independence_status": {
+      "enum": ["unknown", "self_asserted", "corroborated", "independently_verified"]
+    },
+    "visibility": { "enum": ["public", "aggregate_only", "maintainer_private"] },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1, "maxLength": 600 }
+    },
+    "counter_evidence": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 600 }
+    },
+    "recheck_after": { "type": "string", "format": "date" },
+    "reviewer": { "type": "string", "maxLength": 120 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "evidence_level": { "enum": ["E2", "E3", "E4", "E5", "E6"] } }, "required": ["evidence_level"] },
+      "then": { "required": ["test"] }
+    },
+    {
+      "if": { "properties": { "evidence_level": { "enum": ["E3", "E4", "E5", "E6"] } }, "required": ["evidence_level"] },
+      "then": { "required": ["protocol"] }
+    },
+    {
+      "if": { "properties": { "evidence_level": { "enum": ["E4", "E5", "E6"] } }, "required": ["evidence_level"] },
+      "then": { "required": ["semantic_check"] }
+    },
+    {
+      "if": { "properties": { "evidence_level": { "enum": ["E5", "E6"] } }, "required": ["evidence_level"] },
+      "then": { "required": ["operational_test"] }
+    },
+    {
+      "if": { "properties": { "evidence_level": { "const": "E6" } }, "required": ["evidence_level"] },
+      "then": {
+        "required": ["independent_pilot"],
+        "properties": {
+          "independence_status": { "const": "independently_verified" },
+          "operational_test": {
+            "properties": { "independent_review": { "const": true } }
+          }
+        }
+      }
+    }
+  ]
+}
