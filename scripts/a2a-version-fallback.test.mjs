@@ -1,40 +1,58 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyDifferential, classifyProbeResponse } from "./a2a-version-fallback-lib.mjs";
+import { classifyMatrix, classifyProbeResponse } from "./a2a-version-fallback-lib.mjs";
 
-test("identifies declared v0.3 fallback plus successful v1.0 method dispatch", () => {
-  assert.equal(classifyDifferential(
-    { classification: "jsonrpc_method_not_found" },
-    { classification: "task_not_found_method_confirmed" }, true
-  ), "declared_v0_3_fallback_observed");
+const cell = classification => ({ classification });
+const matrix = (a, b, c, d) => ({ A: cell(a), B: cell(b), C: cell(c), D: cell(d) });
+const pass = "task_not_found_method_confirmed";
+const fail = "jsonrpc_method_not_found";
+
+const cases = [
+  ["header selects method namespace", [pass, fail, fail, pass], "header_selects_versioned_method_namespace"],
+  ["legacy only; header ignored", [pass, fail, pass, fail], "legacy_only_header_ignored"],
+  ["method name selects namespace", [fail, pass, fail, pass], "method_name_selects_namespace_header_ineffective"],
+  ["v1 only; explicit header required", [fail, fail, fail, pass], "v1_only_header_required"],
+  ["lenient server accepts all combinations", [pass, pass, pass, pass], "lenient_accepts_all_combinations"],
+  ["no tested method dispatch", [fail, fail, fail, fail], "no_tested_method_dispatch_observed"]
+];
+
+for (const [name, values, expected] of cases) {
+  test(name, () => {
+    const result = classifyMatrix(matrix(...values));
+    assert.equal(result.classification, expected);
+  });
+}
+
+test("authentication in any cell makes the entire matrix inconclusive", () => {
+  const result = classifyMatrix(matrix(pass, "authentication_required", fail, pass));
+  assert.equal(result.classification, "inconclusive_authentication_required");
 });
 
-test("does not hide an undeclared legacy fallback", () => {
-  assert.equal(classifyDifferential(
-    { classification: "jsonrpc_method_not_found" },
-    { classification: "task_not_found_method_confirmed" }, false
-  ), "undeclared_v0_3_fallback_observed");
+test("VersionNotSupported is distinct from MethodNotFound", () => {
+  const result = classifyMatrix(matrix(pass, fail, "version_not_supported", pass));
+  assert.equal(result.classification, "version_not_supported_observed");
 });
 
-test("distinguishes strict v1.0 version enforcement", () => {
-  assert.equal(classifyDifferential(
-    { classification: "version_not_supported" },
-    { classification: "task_not_found_method_confirmed" }, false
-  ), "strict_version_enforcement");
+test("incomplete matrices are not interpreted", () => {
+  assert.equal(classifyMatrix({ A: cell(pass) }).classification, "inconclusive_incomplete_matrix");
 });
 
-test("authentication challenges remain inconclusive", () => {
-  assert.equal(classifyDifferential(
-    { classification: "authentication_required" },
-    { classification: "task_not_found_method_confirmed" }, false
-  ), "authentication_required");
+test("non-method responses are inconclusive", () => {
+  assert.equal(classifyMatrix(matrix(pass, "transport_or_probe_error", fail, pass)).classification,
+    "inconclusive_non_method_response");
 });
 
-test("requires a matching JSON-RPC response id", () => {
+test("requires a fresh matching JSON-RPC response id", () => {
   assert.equal(classifyProbeResponse({
-    status: 200, value: { jsonrpc: "2.0", id: "x", error: { code: -32001 } }
-  }, "x"), "task_not_found_method_confirmed");
+    status: 200, value: { jsonrpc: "2.0", id: "fresh-id", error: { code: -32001 } }
+  }, "fresh-id"), pass);
   assert.equal(classifyProbeResponse({
-    status: 200, value: { jsonrpc: "2.0", id: "wrong", error: { code: -32001 } }
-  }, "x"), "not_matching_jsonrpc_response");
+    status: 200, value: { jsonrpc: "2.0", id: "stale-id", error: { code: -32001 } }
+  }, "fresh-id"), "not_matching_jsonrpc_response");
+});
+
+test("classifies VersionNotSupportedError separately", () => {
+  assert.equal(classifyProbeResponse({
+    status: 200, value: { jsonrpc: "2.0", id: "v", error: { code: -32009 } }
+  }, "v"), "version_not_supported");
 });
