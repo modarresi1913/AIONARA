@@ -62,11 +62,11 @@ export function classifyMatrix(cells) {
   if (ordered.some(cell => cell.classification === VERSION_REJECTED)) {
     return { classification: "version_not_supported_observed", interpretation: "The server explicitly rejected a requested protocol version; this is distinct from MethodNotFound." };
   }
-  const pass = ordered.map(cell => cell.classification === PASS);
-  const pattern = PATTERNS.find(item => item.pass.every((value, index) => value === pass[index]));
-  if (pattern) return { classification: pattern.classification, interpretation: pattern.interpretation };
   if (ordered.some(cell => ![PASS, FAIL].includes(cell.classification))) {
     return { classification: "inconclusive_non_method_response", interpretation: "At least one cell did not yield a classifiable method-level response." };
   }
+  const pass = ordered.map(cell => cell.classification === PASS);
+  const pattern = PATTERNS.find(item => item.pass.every((value, index) => value === pass[index]));
+  if (pattern) return { classification: pattern.classification, interpretation: pattern.interpretation };
   return { classification: "mixed_or_ambiguous", interpretation: "The observed pass/fail pattern does not match a defined matrix signature." };
 }
