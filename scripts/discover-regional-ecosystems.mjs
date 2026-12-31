@@ -18,8 +18,10 @@ export function classifyProbe(status, error = null) {
 export function isAllowedProbeUrl(rawUrl, allowedHosts) {
   try {
     const url = new URL(rawUrl);
+    const host = url.hostname.toLowerCase();
     return url.protocol === "https:" && !url.username && !url.password &&
-      allowedHosts.includes(url.hostname.toLowerCase());
+      !net.isIP(host) && host !== "localhost" && !host.endsWith(".localhost") &&
+      !host.endsWith(".local") && !host.endsWith(".internal") && allowedHosts.includes(host);
   } catch {
     return false;
   }
