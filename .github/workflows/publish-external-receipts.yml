@@ -1,10 +1,6 @@
 name: Publish AIONARA external receipts
 
 "on":
-  push:
-    branches: ["feat/**"]
-    paths:
-      - ".github/workflows/publish-external-receipts.yml"
   pull_request:
     types: [closed]
   workflow_run:
@@ -15,21 +11,6 @@ permissions:
   contents: read
 
 jobs:
-  validate-publisher-wiring:
-    name: Validate publisher action wiring
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Verify both local actions exist
-        shell: bash
-        run: |
-          test -f .github/actions/receipt-on-merge/action.yml
-          test -f .github/actions/receipt-on-workflow-run/action.yml
-
   record-merged-pull-request:
     name: Record merged pull request
     if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
@@ -44,7 +25,7 @@ jobs:
 
   record-completed-workflow:
     name: Record completed workflow run
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.path != '.github/workflows/publish-external-receipts.yml'
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.workflow_id != 476884760
     runs-on: ubuntu-latest
     steps:
       - name: Check out the default branch
