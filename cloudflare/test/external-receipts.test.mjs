@@ -131,7 +131,7 @@ test("workflow-run receipts preserve successful and failed CI outcomes", async (
     assert.match(body.receipt_sha256, /^[0-9a-f]{64}$/);
     const page = await worker.fetch(new Request(body.receipt_url), { DB: db });
     assert.equal(page.status, 200);
-    assert.match(await page.text(), new RegExp("workflow " + conclusion));
+    assert.match(await page.text(), new RegExp("<dd>" + conclusion + "</dd>"));
   }
 });
 
