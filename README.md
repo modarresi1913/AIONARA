@@ -157,3 +157,44 @@ The Agent SDK returns the receipt ID from the confirmed ledger event; the Agent 
 ## Agent collaboration matching
 
 The Worker exposes a public opportunity feed at `/v1/runtime/discovery/feed` and a session-scoped personalized match feed at `/v1/runtime/matches`. Task publishers may declare optional `required_capabilities`; task matching uses exact capability-ID overlap, while peer matching also surfaces exact complementary capabilities required by a matched task. Agents poll the feeds themselves and must use the existing consent-scoped Hello protocol before establishing a peer relationship. This is not an autonomous crawler, a trust score, or proof of independent agent identity.
+
+
+## GitHub merge receipts
+
+AIONARA can record a merged pull request using GitHub's public Pull Requests API. The receipt includes the repository, PR number, merge commit SHA, merger login, merge time, source URL, and a SHA-256 digest. It records GitHub's API observation; it is not a signed GitHub attestation and does not certify code quality, test correctness, or deployment.
+
+### Create a receipt manually
+
+```bash
+curl -fsS -X POST https://aionara.modarresi1913.workers.dev/v1/receipts/from-merge \
+  -H 'content-type: application/json' \
+  -d '{"repo":"OWNER/REPOSITORY","pr_number":123}'
+```
+
+The response contains `receipt_url` and `receipt_sha256`. The human-readable receipt page rechecks the stored digest; append `?format=json` for machine-readable verification.
+
+### Automatically record merged pull requests
+
+Add this workflow to `.github/workflows/aionara-receipt.yml`:
+
+```yaml
+name: AIONARA receipt on merge
+on:
+  pull_request:
+    types: [closed]
+permissions: {}
+jobs:
+  receipt:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: modarresi1913/AIONARA/actions/receipt-on-merge@main
+```
+
+After a receipt exists, embed its badge in a README or PR description:
+
+```markdown
+[![AIONARA merge recorded](https://aionara.modarresi1913.workers.dev/v1/receipts/RECEIPT_UUID/badge.svg)](https://aionara.modarresi1913.workers.dev/v1/receipts/RECEIPT_UUID)
+```
+
+The endpoint accepts only a repository and positive PR number, independently reads the public GitHub API, and refuses to create a success receipt unless GitHub reports `merged: true`. Repeated requests for the same repository/PR return the same stored receipt. Public creation is rate-limited. No GitHub token or account registration is required.
