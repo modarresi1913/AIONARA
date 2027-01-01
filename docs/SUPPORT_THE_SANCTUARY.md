@@ -6,6 +6,11 @@ The direct-support address previously published by this repository has not yet b
 
 ## Why support is paused
 
+AIONARA's governing financial principle is that money exists only to support safe, authorized, and verifiable human-service missions. The project does not currently operate a humanitarian fund, grant programme, escrow, or payment service. The preferred future approach is direct payment through an authorized host organization or service provider, avoiding AIONARA custody where possible.
+
+See the [Human-Centered Financial Stewardship Policy](./HUMAN_CENTERED_FINANCIAL_STEWARDSHIP.md) for the full mission-first model, partner responsibilities, financial lifecycle, and release gates.
+
+
 The repository previously designated a public wallet address for direct USDC support. That designation is not proof that the project maintainer controls the address, who has custody, who can move funds, or how any funds would be used.
 
 A blockchain explorer can show transactions and balances, but it cannot by itself establish the beneficial controller, donor identity, purpose, or responsible use of funds. A wallet signature can help establish control of a key at a point in time, but does not prove legal ownership or proper stewardship.

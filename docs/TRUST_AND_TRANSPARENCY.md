@@ -67,6 +67,10 @@ For each release, publish a dated evidence record containing:
 
 ## 5. Financial stewardship and donation release gates
 
+The human purpose, funding hierarchy, mission finance lifecycle, partner roles, and future release criteria are defined in the canonical [AIONARA Human-Centered Financial Stewardship Policy](./HUMAN_CENTERED_FINANCIAL_STEWARDSHIP.md). That policy governs how any future financial channel must serve an authorized human mission. This section records the immediate security gates and current pause.
+
+**AIONARA does not currently operate a humanitarian fund, grant programme, escrow, or payment service.** The preferred future model is direct payment through an authorized host organization or service provider, avoiding AIONARA custody wherever possible.
+
 ### 5.1 Current rule
 
 All direct support and MGP real-funds activity remain **PAUSED**. The published direct-support address must be treated as an unverified historical designation, not an invitation to transfer. Do not send funds.
