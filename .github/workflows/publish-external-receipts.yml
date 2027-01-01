@@ -1,0 +1,32 @@
+name: Publish AIONARA external receipts
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_run:
+    types: [completed]
+
+# These jobs only read public GitHub metadata and POST it to AIONARA.
+# No repository token, secrets, or write permissions are required.
+permissions: {}
+
+jobs:
+  record-merged-pull-request:
+    name: Record merged pull request
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@v4
+      - name: Publish merge receipt
+        uses: ./.github/actions/receipt-on-merge
+
+  record-completed-workflow:
+    name: Record completed workflow run
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.name != 'Publish AIONARA external receipts'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@v4
+      - name: Publish workflow-run receipt
+        uses: ./.github/actions/receipt-on-workflow-run
