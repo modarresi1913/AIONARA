@@ -127,8 +127,99 @@ async function createFromMerge(request: Request, env: Env): Promise<Response> {
   return json({ receipt, receipt_sha256: receiptHash,
     receipt_url: new URL("/v1/receipts/" + receipt.receipt_id, request.url).toString(), idempotent: false }, 201);
 }
+async function createFromWorkflowRun(request: Request, env: Env): Promise<Response> {
+  if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return json({ error: "content_type_must_be_application_json" }, 400);
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength > 16_384) return json({ error: "request_too_large" }, 413);
+  let input: any;
+  try {
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > 16_384) return json({ error: "request_too_large" }, 413);
+    input = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch { return json({ error: "invalid_json" }, 400); }
+  if (!input || Array.isArray(input) || !validRepo(input.repo)) return json({ error: "repo_must_be_owner_slash_repository" }, 400);
+  if (!Number.isSafeInteger(input.run_id) || input.run_id < 1 || input.run_id > 9_007_199_254_740_991) {
+    return json({ error: "run_id_must_be_a_positive_integer" }, 400);
+  }
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const bucket = await digest("aionara:github-merge-receipt:" + ip);
+  if (!await allowRequest(env.DB, bucket)) return json({ error: "rate_limited", retry_after_seconds: 60 }, 429);
+  const [owner, repository] = input.repo.split("/");
+  const apiUrl = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" +
+    encodeURIComponent(repository) + "/actions/runs/" + input.run_id;
+  let response: Response;
+  try {
+    response = await fetch(apiUrl, {
+      method: "GET",
+      headers: { accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "AIONARA-Receipt-Verifier" },
+      redirect: "error", signal: AbortSignal.timeout(8000)
+    });
+  } catch { return json({ error: "github_api_unavailable", retryable: true }, 502); }
+  if (response.status === 404) return json({ error: "github_workflow_run_not_found_or_not_public" }, 404);
+  if (!response.ok) return json({ error: "github_api_rejected_request", upstream_status: response.status, retryable: response.status >= 500 || response.status === 429 }, 502);
+  let run: any;
+  try { run = await response.json(); } catch { return json({ error: "github_api_invalid_response" }, 502); }
+  const conclusions = ["success", "failure", "cancelled", "timed_out", "action_required", "neutral", "skipped", "stale"];
+  if (!run || run.status !== "completed" || !conclusions.includes(run.conclusion) ||
+      !/^[0-9a-f]{40}$/i.test(run.head_sha || "") || !Number.isSafeInteger(run.run_attempt) || run.run_attempt < 1) {
+    return json({ error: "workflow_run_not_completed_or_invalid", workflow_status: run?.status || null, conclusion: run?.conclusion || null }, 409);
+  }
+  const existing = await env.DB.prepare("SELECT receipt_json,receipt_sha256 FROM external_workflow_receipts WHERE repo_full_name=? AND workflow_run_id=? AND run_attempt=?")
+    .bind(input.repo, input.run_id, run.run_attempt).first<Row>();
+  if (existing) {
+    let receipt: any;
+    try { receipt = JSON.parse(existing.receipt_json); } catch { return json({ error: "stored_receipt_corrupt" }, 500); }
+    if (await digest(canonical(receipt)) !== existing.receipt_sha256) return json({ error: "stored_receipt_hash_mismatch" }, 500);
+    return json({ receipt, receipt_sha256: existing.receipt_sha256, receipt_url: new URL("/v1/receipts/" + receipt.receipt_id, request.url).toString(), idempotent: true }, 200);
+  }
+  const checkedAt = new Date().toISOString();
+  const receipt = {
+    schema_version: "aionara.external-workflow-run-receipt/1.0",
+    receipt_id: crypto.randomUUID(),
+    issued_at: checkedAt,
+    source: {
+      provider: "github", repository: input.repo, workflow_run_id: input.run_id,
+      run_attempt: run.run_attempt, workflow_name: run.name || run.display_title || "GitHub Actions workflow",
+      event: run.event || "unknown", head_sha: run.head_sha.toLowerCase(),
+      workflow_run_url: "https://github.com/" + owner + "/" + repository + "/actions/runs/" + input.run_id
+    },
+    external_disposition: {
+      status: run.conclusion, workflow_status: run.status, conclusion: run.conclusion,
+      completed_at: run.updated_at || null
+    },
+    evidence: {
+      method: "github_rest_actions_workflow_run_api", source_url: apiUrl, checked_at: checkedAt,
+      assurance: "public_github_api_observation",
+      limitations: [
+        "The GitHub API response is not a cryptographic signature or independent timestamp attestation.",
+        "A workflow conclusion records the runner's reported outcome; it does not prove that the tests or probes were well-designed or truthful."
+      ]
+    }
+  };
+  const receiptHash = await digest(canonical(receipt));
+  try {
+    await env.DB.prepare(
+      "INSERT INTO external_workflow_receipts(receipt_id,repo_full_name,workflow_run_id,run_attempt,conclusion,head_sha,receipt_json,receipt_sha256,created_at) VALUES(?,?,?,?,?,?,?,?,?)"
+    ).bind(receipt.receipt_id, input.repo, input.run_id, run.run_attempt, run.conclusion,
+      run.head_sha.toLowerCase(), canonical(receipt), receiptHash, checkedAt).run();
+  } catch {
+    const raced = await env.DB.prepare("SELECT receipt_json,receipt_sha256 FROM external_workflow_receipts WHERE repo_full_name=? AND workflow_run_id=? AND run_attempt=?")
+      .bind(input.repo, input.run_id, run.run_attempt).first<Row>();
+    if (!raced) return json({ error: "receipt_persistence_failed" }, 500);
+    const stored = JSON.parse(raced.receipt_json);
+    return json({ receipt: stored, receipt_sha256: raced.receipt_sha256,
+      receipt_url: new URL("/v1/receipts/" + stored.receipt_id, request.url).toString(), idempotent: true }, 200);
+  }
+  return json({ receipt, receipt_sha256: receiptHash,
+    receipt_url: new URL("/v1/receipts/" + receipt.receipt_id, request.url).toString(), idempotent: false }, 201);
+}
+async function loadStoredReceipt(env: Env, id: string): Promise<Row | null> {
+  const merge = await env.DB.prepare("SELECT receipt_json,receipt_sha256 FROM external_merge_receipts WHERE receipt_id=?").bind(id).first<Row>();
+  if (merge) return merge;
+  return env.DB.prepare("SELECT receipt_json,receipt_sha256 FROM external_workflow_receipts WHERE receipt_id=?").bind(id).first<Row>();
+}
 async function readReceipt(request: Request, env: Env, id: string): Promise<Response> {
-  const row = await env.DB.prepare("SELECT receipt_json,receipt_sha256 FROM external_merge_receipts WHERE receipt_id=?").bind(id).first<Row>();
+  const row = await loadStoredReceipt(env, id);
   if (!row) return json({ error: "receipt_not_found" }, 404);
   let receipt: any;
   try { receipt = JSON.parse(row.receipt_json); } catch { return json({ error: "stored_receipt_corrupt" }, 500); }
@@ -144,12 +235,13 @@ async function readReceipt(request: Request, env: Env, id: string): Promise<Resp
   return new Response(html, { status: valid ? 200 : 500, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", "x-frame-options": "DENY" } });
 }
 async function badge(id: string, env: Env): Promise<Response> {
-  const row = await env.DB.prepare("SELECT receipt_json,receipt_sha256 FROM external_merge_receipts WHERE receipt_id=?").bind(id).first<Row>();
+  const row = await loadStoredReceipt(env, id);
   if (!row) return json({ error: "receipt_not_found" }, 404);
   let receipt: any;
   try { receipt = JSON.parse(row.receipt_json); } catch { return json({ error: "stored_receipt_corrupt" }, 500); }
   if (await digest(canonical(receipt)) !== row.receipt_sha256) return json({ error: "stored_receipt_hash_mismatch" }, 500);
-  const label = "merge recorded", status = "GitHub";
+  const label = receipt.external_disposition?.status === "merged" ? "merge recorded" : "workflow " + String(receipt.external_disposition?.status || "recorded");
+  const status = "GitHub";
   const width = 126 + label.length * 5.7;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="20" role="img" aria-label="GitHub: merge recorded"><title>GitHub: merge recorded</title><linearGradient id="b" x2="0" y2="100%"><stop offset="0" stop-color="#555"/><stop offset="1" stop-color="#333"/></linearGradient><rect width="${width}" height="20" rx="3" fill="#555"/><rect x="49" width="${width-49}" height="20" rx="3" fill="#287a55"/><path fill="#287a55" d="M49 0h5v20h-5z"/><g fill="#fff" font-family="Verdana,sans-serif" font-size="11"><text x="24.5" y="14" text-anchor="middle">${status}</text><text x="52" y="14">${label}</text></g></svg>`;
   return new Response(svg, { headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" } });
@@ -157,6 +249,7 @@ async function badge(id: string, env: Env): Promise<Response> {
 export async function handleExternalReceipt(request: Request, env: Env): Promise<Response | null> {
   const url = new URL(request.url);
   if (url.pathname === "/v1/receipts/from-merge" && request.method === "POST") return createFromMerge(request, env);
+  if (url.pathname === "/v1/receipts/from-workflow-run" && request.method === "POST") return createFromWorkflowRun(request, env);
   const match = url.pathname.match(/^\/v1\/receipts\/([0-9a-f-]{36})(\/badge\.svg)?$/);
   if (!match || request.method !== "GET") return null;
   if (match[2]) return badge(match[1], env);
