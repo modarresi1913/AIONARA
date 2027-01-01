@@ -25,6 +25,10 @@ runs:
         AIONARA_PR_MERGED: ${{ github.event.pull_request.merged }}
       run: |
         set -euo pipefail
+        if [[ "$AIONARA_API_BASE_URL" != https://* ]]; then
+          echo "AIONARA API base URL must use HTTPS." >&2
+          exit 1
+        fi
         if [[ "$AIONARA_PR_MERGED" != "true" || ! "$AIONARA_PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
           echo "This action must run for a closed, merged pull_request event." >&2
           exit 1
