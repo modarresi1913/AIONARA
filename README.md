@@ -209,7 +209,7 @@ Add a workflow like this to a repository to record runs from a selected workflow
 name: AIONARA receipt on workflow completion
 on:
   workflow_run:
-    workflows: ["CI"]
+    workflows: ["ci"]
     types: [completed]
 permissions: {}
 jobs:
