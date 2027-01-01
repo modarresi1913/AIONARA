@@ -10,11 +10,26 @@ name: Publish AIONARA external receipts
   workflow_run:
     types: [completed]
 
-# These jobs only read public GitHub metadata and POST it to AIONARA.
-# No repository token, secrets, or write permissions are required.
-permissions: {}
+# Only repository contents are needed to load the local composite actions.
+permissions:
+  contents: read
 
 jobs:
+  validate-publisher-wiring:
+    name: Validate publisher action wiring
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify both local actions exist
+        shell: bash
+        run: |
+          test -f .github/actions/receipt-on-merge/action.yml
+          test -f .github/actions/receipt-on-workflow-run/action.yml
+
   record-merged-pull-request:
     name: Record merged pull request
     if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
@@ -22,15 +37,19 @@ jobs:
     steps:
       - name: Check out the default branch
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Publish merge receipt
         uses: ./.github/actions/receipt-on-merge
 
   record-completed-workflow:
     name: Record completed workflow run
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.name != 'Publish AIONARA external receipts'
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.path != '.github/workflows/publish-external-receipts.yml'
     runs-on: ubuntu-latest
     steps:
       - name: Check out the default branch
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Publish workflow-run receipt
         uses: ./.github/actions/receipt-on-workflow-run
