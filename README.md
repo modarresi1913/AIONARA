@@ -188,7 +188,7 @@ jobs:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
-      - uses: modarresi1913/AIONARA/actions/receipt-on-merge@main
+      - uses: modarresi1913/AIONARA/.github/actions/receipt-on-merge@main
 ```
 
 After a receipt exists, embed its badge in a README or PR description:
@@ -216,7 +216,7 @@ jobs:
   receipt:
     runs-on: ubuntu-latest
     steps:
-      - uses: modarresi1913/AIONARA/actions/receipt-on-workflow-run@main
+      - uses: modarresi1913/AIONARA/.github/actions/receipt-on-workflow-run@main
 ```
 
 This captures the runner-reported outcome, not proof that the test suite was correctly designed or that a probe's interpretation was true.
