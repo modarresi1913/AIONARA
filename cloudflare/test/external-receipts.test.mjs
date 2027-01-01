@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.ts";
+
+function mockDb() {
+  const receipts = new Map(), byPr = new Map();
+  return {
+    receipts,
+    prepare(sql) {
+      return {
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.includes("INSERT INTO rate_limits")) return { request_count: 1 };
+          if (sql.includes("FROM external_merge_receipts WHERE repo_full_name")) {
+            const row = byPr.get(this.values[0] + "#" + this.values[1]); return row || null;
+          }
+          if (sql.includes("FROM external_merge_receipts WHERE receipt_id")) return receipts.get(this.values[0]) || null;
+          if (sql.includes("INSERT INTO external_merge_receipts")) {
+            const [id, repo, number, sha, payload, hash] = this.values;
+            const key = repo + "#" + number;
+            if (byPr.has(key)) throw new Error("unique constraint");
+            const row = { receipt_json: payload, receipt_sha256: hash };
+            receipts.set(id, row); byPr.set(key, row); return { success: true };
+          }
+          throw new Error("unexpected SQL: " + sql);
+        }
+      };
+    }
+  };
+}
+const pr = {
+  merged: true, merged_at: "2026-12-31T12:00:00Z", merged_by: { login: "maintainer" },
+  merge_commit_sha: "a".repeat(40), html_url: "https://github.com/acme/demo/pull/7"
+};
+const originalFetch = globalThis.fetch;
+test.afterEach(() => { globalThis.fetch = originalFetch; });
+
+test("from-merge records only GitHub-confirmed merged pull requests", async () => {
+  const db = mockDb();
+  globalThis.fetch = async () => new Response(JSON.stringify(pr), { status: 200 });
+  const response = await worker.fetch(new Request("https://aionara.test/v1/receipts/from-merge", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ repo: "acme/demo", pr_number: 7 })
+  }), { DB: db });
+  assert.equal(response.status, 201);
+  const body = await response.json();
+  assert.equal(body.receipt.external_disposition.merged, true);
+  assert.equal(body.receipt.external_disposition.merged_by, "maintainer");
+  assert.match(body.receipt_sha256, /^[0-9a-f]{64}$/);
+  assert.match(body.receipt_url, /\/v1\/receipts\/[0-9a-f-]{36}$/);
+});
+
+test("from-merge rejects a pull request not marked merged by GitHub", async () => {
+  const db = mockDb();
+  globalThis.fetch = async () => new Response(JSON.stringify({ ...pr, merged: false, merged_at: null }), { status: 200 });
+  const response = await worker.fetch(new Request("https://aionara.test/v1/receipts/from-merge", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ repo: "acme/demo", pr_number: 7 })
+  }), { DB: db });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, "pull_request_not_confirmed_merged");
+});
+
+test("from-merge rejects malformed repositories and PR numbers before upstream fetch", async () => {
+  const db = mockDb();
+  globalThis.fetch = async () => { throw new Error("must not fetch"); };
+  const response = await worker.fetch(new Request("https://aionara.test/v1/receipts/from-merge", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ repo: "../evil", pr_number: 7 })
+  }), { DB: db });
+  assert.equal(response.status, 400);
+});
+
+test("receipt page and JSON verification recompute the stored digest", async () => {
+  const db = mockDb();
+  globalThis.fetch = async () => new Response(JSON.stringify(pr), { status: 200 });
+  const created = await worker.fetch(new Request("https://aionara.test/v1/receipts/from-merge", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ repo: "acme/demo", pr_number: 7 })
+  }), { DB: db });
+  const createdBody = await created.json();
+  const id = createdBody.receipt.receipt_id;
+  const page = await worker.fetch(new Request("https://aionara.test/v1/receipts/" + id), { DB: db });
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /AIONARA external merge receipt/);
+  const machine = await worker.fetch(new Request("https://aionara.test/v1/receipts/" + id + "?format=json"), { DB: db });
+  assert.equal(machine.status, 200);
+  assert.equal((await machine.json()).integrity, "valid");
+  const svg = await worker.fetch(new Request("https://aionara.test/v1/receipts/" + id + "/badge.svg"), { DB: db });
+  assert.equal(svg.headers.get("content-type"), "image/svg+xml; charset=utf-8");
+  assert.match(await svg.text(), /merge recorded/);
+});
