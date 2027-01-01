@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://almodarresieh.github.io/schemas/external-disposition-v1.schema.json",
+  "title": "AIONARA External Disposition v1",
+  "description": "Records what an external maintainer or repository actually did with a contribution. It does not establish human impact.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "disposition_id",
+    "mission_id",
+    "external_project",
+    "external_reference",
+    "disposition",
+    "evidence",
+    "verification",
+    "human_outcome_claimed",
+    "recorded_at"
+  ],
+  "properties": {
+    "protocol_version": {
+      "const": "1.0"
+    },
+    "disposition_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "mission_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 100
+    },
+    "external_project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "repository"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+$",
+          "maxLength": 100
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "maxLength": 100
+        }
+      }
+    },
+    "external_reference": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://github\\.com/"
+    },
+    "disposition": {
+      "enum": [
+        "pending",
+        "pull_request_opened",
+        "pull_request_merged",
+        "issue_closed_fixed",
+        "upstream_fix_released",
+        "maintainer_declined",
+        "duplicate",
+        "no_change",
+        "unresolved"
+      ]
+    },
+    "pull_request_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://github\\.com/"
+    },
+    "merge_commit_sha": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{40}$"
+    },
+    "merged_by": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "merged_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "maintainer_confirmation_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://github\\.com/"
+    },
+    "release_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://github\\.com/"
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "url",
+          "observed_at",
+          "description"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "issue",
+              "pull_request",
+              "commit",
+              "release",
+              "maintainer_comment",
+              "test_record"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{64}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "scope"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "not_tested",
+            "maintainer_confirmed",
+            "reporter_confirmed",
+            "independent_retest_passed",
+            "retest_failed"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "test_evidence_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "human_outcome_claimed": {
+      "const": false
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "pull_request_opened"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "required": [
+          "pull_request_url"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "pull_request_merged"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "required": [
+          "pull_request_url",
+          "merge_commit_sha",
+          "merged_by",
+          "merged_at"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "issue_closed_fixed"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "required": [
+          "maintainer_confirmation_url"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "disposition": {
+            "const": "upstream_fix_released"
+          }
+        },
+        "required": [
+          "disposition"
+        ]
+      },
+      "then": {
+        "required": [
+          "release_url"
+        ]
+      }
+    }
+  ]
+}

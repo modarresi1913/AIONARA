@@ -1,0 +1,31 @@
+{
+  "protocol_version": "1.0",
+  "disposition_id": "7c3c4c9a-3c11-4a43-9c4a-0d8c3d6c6d01",
+  "mission_id": "A11Y-001",
+  "external_project": {
+    "owner": "Community-Access",
+    "repository": "git-going-with-github"
+  },
+  "external_reference": "https://github.com/Community-Access/git-going-with-github/issues/175",
+  "disposition": "pending",
+  "evidence": [
+    {
+      "kind": "issue",
+      "url": "https://github.com/Community-Access/git-going-with-github/issues/175",
+      "observed_at": "2026-12-30T06:30:00Z",
+      "description": "Public human-reported VoiceOver issue is open, unassigned, and labeled accessibility and help wanted; the reporter offered to help test."
+    },
+    {
+      "kind": "issue",
+      "url": "https://github.com/microsoft/vscode/issues/345026",
+      "observed_at": "2026-12-30T06:30:00Z",
+      "description": "Related upstream VS Code issue is open and assigned; no AIONARA fix or external disposition is recorded."
+    }
+  ],
+  "verification": {
+    "status": "not_tested",
+    "scope": "No native macOS VoiceOver test has been performed by AIONARA; the related editor.editContext workaround remains an unverified hypothesis for this report."
+  },
+  "human_outcome_claimed": false,
+  "recorded_at": "2026-12-30T06:30:00Z"
+}

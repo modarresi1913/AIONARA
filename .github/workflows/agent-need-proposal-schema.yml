@@ -1,0 +1,97 @@
+name: Agent need proposal schema validation
+
+on:
+  pull_request:
+    paths:
+      - "schemas/agent-need-proposal-v1.schema.json"
+      - "schemas/examples/agent-need-proposal-v1.example.json"
+      - "schemas/external-disposition-v1.schema.json"
+      - "schemas/examples/external-disposition-v1.example.json"
+      - "docs/AGENT_ORIGINATED_NEED_DISCOVERY.md"
+      - ".github/workflows/agent-need-proposal-schema.yml"
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "schemas/agent-need-proposal-v1.schema.json"
+      - "schemas/examples/agent-need-proposal-v1.example.json"
+      - "schemas/external-disposition-v1.schema.json"
+      - "schemas/examples/external-disposition-v1.example.json"
+      - "docs/AGENT_ORIGINATED_NEED_DISCOVERY.md"
+      - ".github/workflows/agent-need-proposal-schema.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install JSON Schema validator
+        run: python -m pip install --disable-pip-version-check jsonschema
+      - name: Validate proposal and external disposition schemas
+        run: |
+          python - <<'PY'
+          import copy
+          import json
+          from pathlib import Path
+          from jsonschema import Draft202012Validator, FormatChecker
+
+          cases = [
+              (
+                  "Agent need proposal",
+                  "schemas/agent-need-proposal-v1.schema.json",
+                  "schemas/examples/agent-need-proposal-v1.example.json",
+              ),
+              (
+                  "External disposition",
+                  "schemas/external-disposition-v1.schema.json",
+                  "schemas/examples/external-disposition-v1.example.json",
+              ),
+          ]
+
+          for label, schema_path, example_path in cases:
+              schema = json.loads(Path(schema_path).read_text())
+              example = json.loads(Path(example_path).read_text())
+              Draft202012Validator.check_schema(schema)
+              validator = Draft202012Validator(schema, format_checker=FormatChecker())
+              validator.validate(example)
+              print(f"{label}: schema and example are valid.")
+
+              if label == "External disposition":
+                  merged_without_proof = copy.deepcopy(example)
+                  merged_without_proof["disposition"] = "pull_request_merged"
+                  errors = list(validator.iter_errors(merged_without_proof))
+                  assert errors, "A merged disposition without merge evidence must be rejected."
+
+                  false_impact_claim = copy.deepcopy(example)
+                  false_impact_claim["human_outcome_claimed"] = True
+                  errors = list(validator.iter_errors(false_impact_claim))
+                  assert errors, "External disposition must never assert human impact."
+                  print("External disposition: merge-proof and no-impact-claim guards pass.")
+
+              if label == "Agent need proposal":
+                  unsafe_active = copy.deepcopy(example)
+                  unsafe_active["status"] = "active"
+                  unsafe_active["authorization"]["status"] = "pending"
+                  errors = list(validator.iter_errors(unsafe_active))
+                  assert errors, "An active mission without approved authorization must be rejected."
+
+                  sensitive_active = copy.deepcopy(example)
+                  sensitive_active["risk_tier"] = "tier_3_sensitive_or_urgent"
+                  sensitive_active["status"] = "active"
+                  sensitive_active["authorization"]["status"] = "approved"
+                  errors = list(validator.iter_errors(sensitive_active))
+                  assert errors, "Tier 3 sensitive or urgent missions must not enter ordinary execution."
+
+                  tier2_without_host_permission = copy.deepcopy(example)
+                  tier2_without_host_permission["risk_tier"] = "tier_2_consequential_organizational"
+                  tier2_without_host_permission["status"] = "active"
+                  tier2_without_host_permission["authorization"]["status"] = "approved"
+                  errors = list(validator.iter_errors(tier2_without_host_permission))
+                  assert errors, "Tier 2 execution must require explicit host authorization evidence."
+                  print("Agent proposal: authorization and sensitive-risk gates pass.")
+          PY
