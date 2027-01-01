@@ -198,3 +198,25 @@ After a receipt exists, embed its badge in a README or PR description:
 ```
 
 The endpoint accepts only a repository and positive PR number, independently reads the public GitHub API, and refuses to create a success receipt unless GitHub reports `merged: true`. Repeated requests for the same repository/PR return the same stored receipt. Public creation is rate-limited. No GitHub token or account registration is required.
+
+### Record CI and probe outcomes (success and failure)
+
+Completed GitHub Actions runs can be recorded with `POST /v1/receipts/from-workflow-run`. The endpoint accepts only completed runs and preserves GitHub's conclusion, including `success`, `failure`, `cancelled`, and `timed_out`. A rerun is a separate receipt because its `run_attempt` is part of the idempotency key.
+
+Add a workflow like this to a repository to record runs from a selected workflow:
+
+```yaml
+name: AIONARA receipt on workflow completion
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+permissions: {}
+jobs:
+  receipt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: modarresi1913/AIONARA/actions/receipt-on-workflow-run@main
+```
+
+This captures the runner-reported outcome, not proof that the test suite was correctly designed or that a probe's interpretation was true.
