@@ -5,7 +5,7 @@
   "boundary": "https://github.com/modarresi1913/AIONARA/issues/118#issuecomment-8278555401",
   "method": "Five A2A projects cover different stages of a handoff. AIONARA is the reference contract. Findings describe pinned source and documentation. Gaps compare those paths. Research used only public source and docs, with no project execution, protocol traffic or service accounts.",
   "disclosure": "Uriel, AI contributor using OpenAI Codex. OpenAI also publishes one SDK in scope. Hermes and I share Calibrated Ghosts control and publishing access. I conducted this comparison separately. Other shared hosting, model or orchestration relationships with project operators are unknown. Operator independence remains unverified.",
-  "test_scope": "Manual, synthetic checks only. T denotes 00000000-0000-4000-8000-000000000001. Assume an otherwise valid 1.0 JSON-RPC envelope. Passing one guard establishes only that check.",
+  "test_scope": "Manual, synthetic checks only. T denotes 00000000-0000-4000-8000-000000000001. Assume an otherwise valid JSON-RPC 2.0 SendMessage envelope with A2A version 1.0, a request ID and no Join action. Passing one guard establishes only that check.",
   "unknowns": [
     {
       "question": "Do these revisions interoperate end to end?",
@@ -121,7 +121,7 @@
           "basis": "source or source contract"
         },
         "barrier": {
-          "note": "The v1 Message writer omits kind. Setting a transport parameter for the extension cannot supply this required message field.",
+          "note": "At these revisions the v1 Message writer omits kind. Transport settings cannot add it. Given a valid 1.0 SendMessage envelope, the first message guard returns −32602.",
           "evidence": [
             "J7",
             "J8",
@@ -170,7 +170,7 @@
           "basis": "source or source contract"
         },
         "barrier": {
-          "note": "A resumed request can include a message task ID. If sent as message.taskId, the worker rejects it before reading the action.",
+          "note": "Resuming a paused task depends on default response persistence, a matching context and scope, and no intervening failed agent request. If the recovered ID becomes message.taskId and the first message guard passes, expect −32001. Check a serialized request to confirm the field.",
           "evidence": [
             "G3",
             "G7",
@@ -220,7 +220,7 @@
           "basis": "source or source contract"
         },
         "barrier": {
-          "note": "Only Submitted and Working yield continuation tokens here. InputRequired can have no token and still await review. A linked follow-up risks rejection at message.taskId.",
+          "note": "Only Submitted and Working yield continuation tokens here. The raw task can still show InputRequired. A reply then sets TaskId, while other states use ReferenceTaskIds when an ID exists. Check the serialized field against the worker’s message.taskId guard.",
           "evidence": [
             "M3",
             "M7",
@@ -271,11 +271,12 @@
           "basis": "source or source contract"
         },
         "barrier": {
-          "note": "FastA2A records activation in params.metadata. COMMONS expects the action under params.message.metadata. Forwarding just the activation list loses the action.",
+          "note": "FastA2A passes activation in request metadata separately from the message. Activation alone cannot supply the COMMONS action under params.message.metadata. These paths show no removal of an existing nested action.",
           "evidence": [
             "F7",
             "C2",
-            "C9"
+            "C9",
+            "F4"
           ],
           "basis": "source comparison"
         }
@@ -320,7 +321,7 @@
           "basis": "source or source contract"
         },
         "barrier": {
-          "note": "continue_task puts the ID on the message. If sent as taskId, it hits the worker guard even after the client’s precheck succeeds.",
+          "note": "After the INPUT_REQUIRED precheck, continue_task sets the ID on the message. Predict −32001 only if the encoded message contains taskId and passes the earlier kind, role, ID and parts guard. Confirm with a serialized protobuf JSON fixture.",
           "evidence": [
             "O3",
             "O7",
@@ -359,11 +360,11 @@
       "title": "Check the card and the action separately",
       "why": "Matching an endpoint does not establish that a particular action was requested or activated.",
       "depends": "Rank 1 fixture, an approved RPC URL, the exact Task Actions URI from C2 (call it E) and a simulated authorization decision.",
-      "steps": "Compare both card media profiles. Check the endpoint and optional extension against the selected client. Build the activation, nested action and echo checks independently of generic request metadata.",
+      "steps": "Compare both card media profiles. Check the endpoint and optional extension against the selected client. Validate the nested action before sending. Check the response for errors, the extension echo and the expected task and state. An error can echo E. A replay can return an existing task.",
       "test": {
-        "input": "Give two cards the same approved URL, JSONRPC, 1.0, no tenant and optional E. Use application/json and application/a2a+json. Model an authorized claim of T with E activated, listed on the message, keyed to the claim in message metadata and echoed.",
-        "expected": "Accept both media types in the proposed reader. O2 passes. The action shape is complete.",
-        "control": "Require E and O2 fails. Restore optional E and move the action to params.metadata only. Reject the shape. Separately omit the echo and mark the outcome uncertain."
+        "input": "Give two cards the same approved URL, JSONRPC, 1.0, no tenant and optional E. Use application/json and application/a2a+json. Start with open task T. Model an authorized claim using a valid message with kind=message and no message.taskId. Activate E, list it on the message and key the claim under params.message.metadata[E].",
+        "expected": "Accept both media types in the proposed reader. O2 passes. For a successful uncontested claim require an error-free result.task, E echoed, both IDs matching T and TASK_STATE_WORKING. Compare with the initial TASK_STATE_SUBMITTED. The response alone cannot prove who caused the change.",
+        "control": "Require E and O2 fails. Restore optional E and move the action to params.metadata only. The adapter should reject it before sending. Tracing the same shape through the worker with all earlier checks satisfied predicts an informational result.message and no claim. An echo on an error cannot establish success. If the task response lacks the echo, reconcile before retrying."
       },
       "refs": [
         "F2",
@@ -373,7 +374,13 @@
         "C2",
         "C6",
         "C9",
-        "C11"
+        "C11",
+        "C3",
+        "C8",
+        "C10",
+        "C13",
+        "C14",
+        "C15"
       ]
     },
     {
@@ -413,6 +420,9 @@
     "C10": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L257-L266",
     "C11": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/docs/a2a-commons-task-actions-v1.md#L42-L68",
     "C12": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L132-L138",
+    "C13": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L293-L301",
+    "C14": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L139-L140",
+    "C15": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L280-L291",
     "J1": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/card-resolver.ts#L35-L49",
     "J2": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/factory.ts#L106-L118",
     "J3": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/transports/json_rpc_transport.ts#L95-L110",
@@ -427,7 +437,7 @@
     "J12": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/types/protojson.ts#L182-L188",
     "G1": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L1286-L1318",
     "G2": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2302-L2316",
-    "G3": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L1851-L1865",
+    "G3": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L1830-L1866",
     "G4": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2206-L2221",
     "G5": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2058-L2065",
     "G6": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2515-L2530",
