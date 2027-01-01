@@ -1,6 +1,8 @@
 name: Publish AIONARA external receipts
 
 "on":
+  push:
+    branches: [main]
   pull_request:
     types: [closed]
   workflow_run:
@@ -11,6 +13,14 @@ permissions:
   contents: read
 
 jobs:
+  acknowledge-default-branch-push:
+    name: Acknowledge default-branch push
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm push event is intentionally non-publishing
+        run: echo "Default-branch push observed. Merge and completed-workflow events publish receipts."
+
   record-merged-pull-request:
     name: Record merged pull request
     if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
