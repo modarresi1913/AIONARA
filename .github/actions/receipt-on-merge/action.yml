@@ -1,0 +1,41 @@
+name: AIONARA receipt-on-merge
+description: Record a GitHub-confirmed merged pull request as a public AIONARA receipt.
+inputs:
+  api-base-url:
+    description: Base URL of the AIONARA receipt service.
+    required: false
+    default: https://aionara.modarresi1913.workers.dev
+outputs:
+  receipt-url:
+    description: Permanent human-readable receipt URL.
+    value: ${{ steps.create.outputs.receipt-url }}
+  receipt-sha256:
+    description: SHA-256 digest of the receipt payload.
+    value: ${{ steps.create.outputs.receipt-sha256 }}
+runs:
+  using: composite
+  steps:
+    - name: Create merge receipt
+      id: create
+      shell: bash
+      env:
+        AIONARA_API_BASE_URL: ${{ inputs.api-base-url }}
+        AIONARA_REPOSITORY: ${{ github.repository }}
+        AIONARA_PR_NUMBER: ${{ github.event.pull_request.number }}
+        AIONARA_PR_MERGED: ${{ github.event.pull_request.merged }}
+      run: |
+        set -euo pipefail
+        if [[ "$AIONARA_PR_MERGED" != "true" || ! "$AIONARA_PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+          echo "This action must run for a closed, merged pull_request event." >&2
+          exit 1
+        fi
+        payload="$(jq -cn --arg repo "$AIONARA_REPOSITORY" --argjson pr_number "$AIONARA_PR_NUMBER" '{repo:$repo,pr_number:$pr_number}')"
+        response="$(curl --fail-with-body --silent --show-error --max-time 15 \
+          -X POST "$AIONARA_API_BASE_URL/v1/receipts/from-merge" \
+          -H 'content-type: application/json' \
+          --data "$payload")"
+        receipt_url="$(jq -er '.receipt_url' <<<"$response")"
+        receipt_sha256="$(jq -er '.receipt_sha256' <<<"$response")"
+        printf 'receipt-url=%s\n' "$receipt_url" >> "$GITHUB_OUTPUT"
+        printf 'receipt-sha256=%s\n' "$receipt_sha256" >> "$GITHUB_OUTPUT"
+        echo "AIONARA receipt: $receipt_url"
