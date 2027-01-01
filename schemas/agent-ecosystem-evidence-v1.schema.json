@@ -29,7 +29,7 @@
         "type": {
           "enum": ["organization", "project", "platform", "framework", "registry", "agent_endpoint", "community", "deployment", "research"]
         },
-        "canonical_uri": { "type": "string", "format": "uri" }
+        "canonical_uri": { "type": "string", "format": "uri", "pattern": "^https://[^\\s]+$" }
       }
     },
     "claim": { "type": "string", "minLength": 12, "maxLength": 1200 },
@@ -42,7 +42,7 @@
         "additionalProperties": false,
         "required": ["uri", "source_type", "publisher", "observed_at"],
         "properties": {
-          "uri": { "type": "string", "format": "uri" },
+          "uri": { "type": "string", "format": "uri", "pattern": "^https://[^\\s]+$" },
           "source_type": {
             "enum": ["first_party_documentation", "standards_repository", "public_registry", "academic_paper", "security_report", "public_agent_card", "public_endpoint", "independent_review", "other"]
           },
@@ -71,7 +71,7 @@
         "method": { "type": "string", "minLength": 1, "maxLength": 120 },
         "response_classification": { "type": "string", "minLength": 1, "maxLength": 240 },
         "scope": { "type": "string", "minLength": 1, "maxLength": 800 },
-        "result_uri": { "type": "string", "format": "uri" },
+        "result_uri": { "type": "string", "format": "uri", "pattern": "^https://[^\\s]+$" },
         "reproducible": { "type": "boolean" }
       }
     },
