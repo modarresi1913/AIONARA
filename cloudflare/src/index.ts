@@ -3,6 +3,7 @@ import { discoveryAsset } from "./discovery.ts";
 import { handleAgentHello } from "./agent-hello.ts";
 import { handleMatchmaking } from "./matchmaking.ts";
 import { handleAutonomyRead, scanAutonomousOpportunities } from "./autonomy.ts";
+import { handleExternalReceipt } from "./external-receipts.ts";
 interface D1Result { meta: { changes: number } }
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
@@ -42,6 +43,7 @@ async function eventWrite(d:D1Database,m:D1PreparedStatement|D1PreparedStatement
 async function rows<T>(s:D1PreparedStatement):Promise<T[]>{return (await s.all<T>()).results||[];}
 async function allowRequest(d:D1Database,key:string,limit:number,windowSeconds=60):Promise<boolean>{const windowStart=Math.floor(Date.now()/1000/windowSeconds)*windowSeconds;const row=await d.prepare("INSERT INTO rate_limits(bucket_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET request_count=CASE WHEN rate_limits.window_start=excluded.window_start THEN rate_limits.request_count+1 ELSE 1 END,window_start=excluded.window_start RETURNING request_count").bind(key,windowStart).first<R>();return !!row&&Number(row.request_count)<=limit;}
 async function handle(q:Request,env:Env):Promise<Response>{
+ const externalReceiptResponse=await handleExternalReceipt(q,env);if(externalReceiptResponse)return externalReceiptResponse;
  const autonomyResponse=await handleAutonomyRead(q,env);if(autonomyResponse)return autonomyResponse;
  const matchResponse=await handleMatchmaking(q,env);if(matchResponse)return matchResponse;
  const helloResponse=await handleAgentHello(q,env,(statement,eventType,actor,subject,payload,gate,params)=>eventWrite(env.DB,statement as D1PreparedStatement|D1PreparedStatement[],eventType,actor,subject,payload,gate,params));if(helloResponse)return helloResponse;
