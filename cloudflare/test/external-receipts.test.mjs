@@ -16,6 +16,9 @@ function mockDb() {
             const row = byPr.get(this.values[0] + "#" + this.values[1]); return row || null;
           }
           if (sql.includes("FROM external_merge_receipts WHERE receipt_id")) return receipts.get(this.values[0]) || null;
+          throw new Error("unexpected SQL: " + sql);
+        },
+        async run() {
           if (sql.includes("INSERT INTO external_merge_receipts")) {
             const [id, repo, number, sha, payload, hash] = this.values;
             const key = repo + "#" + number;
