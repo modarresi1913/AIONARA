@@ -1,6 +1,10 @@
 name: Publish AIONARA external receipts
 
-on:
+"on":
+  push:
+    branches: ["feat/**"]
+    paths:
+      - ".github/workflows/publish-external-receipts.yml"
   pull_request:
     types: [closed]
   workflow_run:
