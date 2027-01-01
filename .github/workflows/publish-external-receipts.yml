@@ -1,0 +1,36 @@
+name: Publish AIONARA external receipts
+
+"on":
+  pull_request:
+    types: [closed]
+  workflow_run:
+    types: [completed]
+
+# Only repository contents are needed to load the local composite actions.
+permissions:
+  contents: read
+
+jobs:
+  record-merged-pull-request:
+    name: Record merged pull request
+    if: github.event_name == 'pull_request' && github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish merge receipt
+        uses: ./.github/actions/receipt-on-merge
+
+  record-completed-workflow:
+    name: Record completed workflow run
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.workflow_id != 476884760
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish workflow-run receipt
+        uses: ./.github/actions/receipt-on-workflow-run
