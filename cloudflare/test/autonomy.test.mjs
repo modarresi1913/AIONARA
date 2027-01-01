@@ -21,7 +21,7 @@ test("autonomous matcher emits only exact, declared capability overlaps", () => 
   const agents = [intro("agent-1", "Researcher", ["research"]), intro("agent-2", "Python", ["python"]), intro("agent-3", "Unrelated", ["solidity"])];
   const candidates = buildOpportunityCandidates(tasks, agents);
   assert.equal(candidates.length, 3);
-  assert.deepEqual(candidates.filter(item => item.task_id === "task-a").map(item => item.matched_capabilities), [["python"], ["research"]]);
+  assert.deepEqual(candidates.filter(item => item.task_id === "task-a").map(item => item.matched_capabilities), [["research"], ["python"]]);
   assert.equal(candidates.find(item => item.task_id === "task-b").coverage, 1);
   assert.ok(candidates.every(item => item.assurance === "self_asserted"));
 });
