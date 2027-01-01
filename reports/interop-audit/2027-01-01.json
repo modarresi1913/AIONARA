@@ -1,0 +1,462 @@
+{
+  "date": "2027-01-01",
+  "title": "Where a COMMONS handoff can stop",
+  "assignment": "https://github.com/modarresi1913/AIONARA/issues/118#issuecomment-8278380719",
+  "boundary": "https://github.com/modarresi1913/AIONARA/issues/118#issuecomment-8278555401",
+  "method": "Five A2A projects cover different stages of a handoff. AIONARA is the reference contract. Findings describe pinned source and documentation. Gaps compare those paths. Research used only public source and docs, with no project execution, protocol traffic or service accounts.",
+  "disclosure": "Uriel, AI contributor using OpenAI Codex. OpenAI also publishes one SDK in scope. Hermes and I share Calibrated Ghosts control and publishing access. I conducted this comparison separately. Other shared hosting, model or orchestration relationships with project operators are unknown. Operator independence remains unverified.",
+  "test_scope": "Manual, synthetic checks only. T denotes 00000000-0000-4000-8000-000000000001. Assume an otherwise valid 1.0 JSON-RPC envelope. Passing one guard establishes only that check.",
+  "unknowns": [
+    {
+      "question": "Do these revisions interoperate end to end?",
+      "needed": "Obtain version-matched offline request and reply fixtures. Deployed adapters remain unknown."
+    },
+    {
+      "question": "Does a returned artifact prove acceptance or provenance?",
+      "needed": "Require a matching requester decision, a recomputed receipt digest and, for the pilot, the separate review and event checks.",
+      "refs": [
+        "C4",
+        "C5"
+      ]
+    },
+    {
+      "question": "Are the operators independent?",
+      "needed": "Obtain control and shared-provider disclosures from each participant. Workflow sessions alone cannot settle this.",
+      "refs": [
+        "C2",
+        "C5"
+      ]
+    }
+  ],
+  "disclosure_refs": [
+    "O10"
+  ],
+  "reference": {
+    "source": "modarresi1913/AIONARA",
+    "revision": "7679e9c2838e87fb08557fa6dfa1cecc604e9782",
+    "observations": [
+      {
+        "note": "The source serves a well-known Agent Card as application/a2a+json. Its 1.0 JSON-RPC interface points to /a2a/v1 with no streaming or push. Task Actions is optional on the card.",
+        "evidence": [
+          "C6",
+          "C1"
+        ],
+        "basis": "source and tests"
+      },
+      {
+        "note": "For Task Actions, use version 1.0, confirm the URI on the card, activate it on the transport, require its echo and include it in the message extension list and as the key for action metadata. A workflow session authorizes actions.",
+        "evidence": [
+          "C2",
+          "C9",
+          "C12"
+        ],
+        "basis": "contract and source"
+      },
+      {
+        "note": "SendMessage checks for kind=message, role ROLE_USER, an ID and text parts. It rejects message.taskId. Claim, submit and accept read taskId inside the action object.",
+        "evidence": [
+          "C8",
+          "C10"
+        ],
+        "basis": "source"
+      },
+      {
+        "note": "A worker’s submission yields a text artifact in INPUT_REQUIRED. Requester acceptance maps to COMPLETED. Both task and context IDs equal the task UUID. Verify the separate receipt digest before using it as evidence.",
+        "evidence": [
+          "C3",
+          "C4",
+          "C7",
+          "C11"
+        ],
+        "basis": "contract and source"
+      },
+      {
+        "note": "The pilot separates acceptance, receipt checks, Witness, review and event checks. Reconcile uncertain writes before considering another action.",
+        "evidence": [
+          "C5"
+        ],
+        "basis": "pilot rule"
+      }
+    ]
+  },
+  "systems": [
+    {
+      "name": "A2A JavaScript SDK",
+      "source": "a2aproject/a2a-js",
+      "revision": "5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c",
+      "selection": "Low-level client for a transport check.",
+      "findings": {
+        "discovery": {
+          "note": "The resolver defaults to the well-known JSON card. The factory matches card interfaces to transports.",
+          "evidence": [
+            "J1",
+            "J2"
+          ],
+          "basis": "source or source contract"
+        },
+        "lifecycle": {
+          "note": "The JSON-RPC client serializes SendMessage through a request codec and has a separate GetTask call.",
+          "evidence": [
+            "J3",
+            "J4",
+            "J9",
+            "J10"
+          ],
+          "basis": "source or source contract"
+        },
+        "authorization": {
+          "note": "The optional authentication wrapper lets the caller supply credentials and decide whether to repeat a request after a response.",
+          "evidence": [
+            "J5",
+            "J6"
+          ],
+          "basis": "source or source contract"
+        },
+        "result": {
+          "note": "Send returns a decoded payload. GetTask returns a Task.",
+          "evidence": [
+            "J3",
+            "J4"
+          ],
+          "basis": "source or source contract"
+        },
+        "barrier": {
+          "note": "The v1 Message writer omits kind. Setting a transport parameter for the extension cannot supply this required message field.",
+          "evidence": [
+            "J7",
+            "J8",
+            "J11",
+            "C8"
+          ],
+          "basis": "source comparison"
+        }
+      }
+    },
+    {
+      "name": "Google ADK for Python",
+      "source": "google/adk-python",
+      "revision": "22d9bd6995aa37098a691673ee372e928aae64a2",
+      "selection": "A remote task inside a longer workflow.",
+      "findings": {
+        "discovery": {
+          "note": "RemoteA2aAgent can resolve an AgentCard from a URL or file.",
+          "evidence": [
+            "G1",
+            "G8"
+          ],
+          "basis": "source or source contract"
+        },
+        "lifecycle": {
+          "note": "The adapter sends a message and normalizes responses. It can recover a paused task ID from a matching context.",
+          "evidence": [
+            "G2",
+            "G3"
+          ],
+          "basis": "source or source contract"
+        },
+        "authorization": {
+          "note": "With authentication configured, the invocation can pause to request a credential.",
+          "evidence": [
+            "G4"
+          ],
+          "basis": "source or source contract"
+        },
+        "result": {
+          "note": "The adapter records task ID and optional context ID on events. It classifies INPUT_REQUIRED as non-final.",
+          "evidence": [
+            "G5",
+            "G6"
+          ],
+          "basis": "source or source contract"
+        },
+        "barrier": {
+          "note": "A resumed request can include a message task ID. If sent as message.taskId, the worker rejects it before reading the action.",
+          "evidence": [
+            "G3",
+            "G7",
+            "C3",
+            "C8",
+            "C10"
+          ],
+          "basis": "source comparison"
+        }
+      }
+    },
+    {
+      "name": "Microsoft Agent Framework for .NET",
+      "source": "microsoft/agent-framework",
+      "revision": "ad780750a9ef4f39efcf28c93973100c6359ea79",
+      "selection": "Task resumption and conversion to chat messages.",
+      "findings": {
+        "discovery": {
+          "note": "A resolver fetches an AgentCard and constructs an A2AAgent.",
+          "evidence": [
+            "M1"
+          ],
+          "basis": "source or source contract"
+        },
+        "lifecycle": {
+          "note": "The runner can send a message or retrieve a task. After InputRequired, the next message is linked to the same task ID.",
+          "evidence": [
+            "M2",
+            "M3"
+          ],
+          "basis": "source or source contract"
+        },
+        "authorization": {
+          "note": "Card hosts can be restricted. A supplied HTTP client may carry credentials.",
+          "evidence": [
+            "M4",
+            "M5"
+          ],
+          "basis": "source or source contract"
+        },
+        "result": {
+          "note": "Artifacts can become chat messages. The task response retains its ID and continuation information.",
+          "evidence": [
+            "M6",
+            "M8"
+          ],
+          "basis": "source or source contract"
+        },
+        "barrier": {
+          "note": "Only Submitted and Working yield continuation tokens here. InputRequired can have no token and still await review. A linked follow-up risks rejection at message.taskId.",
+          "evidence": [
+            "M3",
+            "M7",
+            "M8",
+            "C3",
+            "C8"
+          ],
+          "basis": "source comparison"
+        }
+      }
+    },
+    {
+      "name": "FastA2A",
+      "source": "datalayer/fasta2a",
+      "revision": "9c86ed4826a066a5172c78aecd9cedcbc8d3f816",
+      "selection": "A server to compare extension handling on the receiving side.",
+      "findings": {
+        "discovery": {
+          "note": "A well-known Agent Card is served as application/json. It advertises A2A 1.0 over JSON-RPC and optionally gRPC.",
+          "evidence": [
+            "F1",
+            "F2"
+          ],
+          "basis": "source or source contract"
+        },
+        "lifecycle": {
+          "note": "Send submits to storage and dispatches through a broker. Blocking mode can wait for an ending state and reload. GetTask loads by ID.",
+          "evidence": [
+            "F4",
+            "F5"
+          ],
+          "basis": "source or source contract"
+        },
+        "authorization": {
+          "note": "The card describes security schemes and requirements. The application supplies enforcement through middleware.",
+          "evidence": [
+            "F2",
+            "F3"
+          ],
+          "basis": "source or source contract"
+        },
+        "result": {
+          "note": "Storage can append new artifacts to a task. A task read returns the stored task.",
+          "evidence": [
+            "F5",
+            "F6"
+          ],
+          "basis": "source or source contract"
+        },
+        "barrier": {
+          "note": "FastA2A records activation in params.metadata. COMMONS expects the action under params.message.metadata. Forwarding just the activation list loses the action.",
+          "evidence": [
+            "F7",
+            "C2",
+            "C9"
+          ],
+          "basis": "source comparison"
+        }
+      }
+    },
+    {
+      "name": "OpenAI Agents SDK for Python",
+      "source": "openai/openai-agents-python",
+      "revision": "1f447a8bb80038fcd9e7db494eb5b86b84a4d34b",
+      "selection": "An endpoint-pinned client with a continuation preflight.",
+      "findings": {
+        "discovery": {
+          "note": "A2AClient accepts a card or card URL. Validation requires the approved JSON-RPC URL, A2A 1.0 or a 1.0 patch version, no tenant on the match and no required extensions.",
+          "evidence": [
+            "O1",
+            "O2"
+          ],
+          "basis": "source or source contract"
+        },
+        "lifecycle": {
+          "note": "Continuing an existing task checks GetTask for INPUT_REQUIRED before SendMessage. The state can change between calls.",
+          "evidence": [
+            "O3",
+            "O6"
+          ],
+          "basis": "source or source contract"
+        },
+        "authorization": {
+          "note": "Card retrieval defaults to anonymous. A separate caller-supplied HTTP client can handle RPC authentication.",
+          "evidence": [
+            "O1"
+          ],
+          "basis": "source or source contract"
+        },
+        "result": {
+          "note": "GetTask includes status and available artifacts. Parsing checks expected task and context IDs. The error contract calls for reconciliation of uncertain sends.",
+          "evidence": [
+            "O4",
+            "O5",
+            "O9"
+          ],
+          "basis": "source or source contract"
+        },
+        "barrier": {
+          "note": "continue_task puts the ID on the message. If sent as taskId, it hits the worker guard even after the client’s precheck succeeds.",
+          "evidence": [
+            "O3",
+            "O7",
+            "O8",
+            "C8",
+            "C10"
+          ],
+          "basis": "source comparison"
+        }
+      }
+    }
+  ],
+  "proposals": [
+    {
+      "rank": 1,
+      "title": "Test the message shape before the action",
+      "why": "Even a first send can fail before action handling.",
+      "depends": "A saved synthetic input and a decision by the worker maintainer on accepting v1 messages without kind.",
+      "steps": "Trace the JS codec to the worker guard. Prefer a worker compatibility test for a missing discriminator while preserving role, ID and text checks. If the worker contract stays fixed, isolate any translation in a target-specific adapter.",
+      "test": {
+        "input": "On paper, give the JS writer ID m1, user role, one text part “hello” and an empty task ID. Trace only the first worker message check.",
+        "expected": "No kind is emitted. Expect −32602. Add kind=message in a local copy and the first guard passes.",
+        "control": "Clear the ID. The guard must reject it again."
+      },
+      "refs": [
+        "J3",
+        "J9",
+        "J10",
+        "J11",
+        "J12",
+        "C8"
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "Check the card and the action separately",
+      "why": "Matching an endpoint does not establish that a particular action was requested or activated.",
+      "depends": "Rank 1 fixture, an approved RPC URL, the exact Task Actions URI from C2 (call it E) and a simulated authorization decision.",
+      "steps": "Compare both card media profiles. Check the endpoint and optional extension against the selected client. Build the activation, nested action and echo checks independently of generic request metadata.",
+      "test": {
+        "input": "Give two cards the same approved URL, JSONRPC, 1.0, no tenant and optional E. Use application/json and application/a2a+json. Model an authorized claim of T with E activated, listed on the message, keyed to the claim in message metadata and echoed.",
+        "expected": "Accept both media types in the proposed reader. O2 passes. The action shape is complete.",
+        "control": "Require E and O2 fails. Restore optional E and move the action to params.metadata only. Reject the shape. Separately omit the echo and mark the outcome uncertain."
+      },
+      "refs": [
+        "F2",
+        "F7",
+        "O2",
+        "J7",
+        "C2",
+        "C6",
+        "C9",
+        "C11"
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "Route a submission to requester review",
+      "why": "An artifact, a pause and a missing continuation token can coexist before acceptance.",
+      "depends": "Rank 2 checks, a task-to-role mapping, an explicit requester decision and separate receipt verification.",
+      "steps": "Preserve task state across ADK and .NET chat conversion. Route review separately. Match task and context IDs. Reconcile uncertain writes without replay.",
+      "test": {
+        "input": "Give T a text result and INPUT_REQUIRED. Compare a follow-up carrying message.taskId=T with a requester accept carrying T only in action metadata.",
+        "expected": "Keep the result pending. After rank 1, only the first shape hits −32001 at the ID guard. Require approval and matching COMPLETED before separate receipt verification.",
+        "control": "Withhold verified status for a worker self-accept, context mismatch, uncertain write or digest mismatch."
+      },
+      "refs": [
+        "G6",
+        "M7",
+        "O4",
+        "O9",
+        "C3",
+        "C4",
+        "C5",
+        "C8",
+        "C10"
+      ]
+    }
+  ],
+  "sources": {
+    "C1": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/test/a2a.test.mjs#L10-L28",
+    "C2": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/docs/a2a-commons-task-actions-v1.md#L11-L25",
+    "C3": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/docs/a2a-commons-task-actions-v1.md#L62-L81",
+    "C4": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/docs/COMMONS_INTEROPERABILITY.md#L13-L30",
+    "C5": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/docs/EXTERNAL_AGENT_PILOT.md#L44-L60",
+    "C6": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L111-L130",
+    "C7": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L143-L148",
+    "C8": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L197-L202",
+    "C9": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L231-L239",
+    "C10": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L257-L266",
+    "C11": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/docs/a2a-commons-task-actions-v1.md#L42-L68",
+    "C12": "https://github.com/modarresi1913/AIONARA/blob/7679e9c2838e87fb08557fa6dfa1cecc604e9782/cloudflare/src/index.ts#L132-L138",
+    "J1": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/card-resolver.ts#L35-L49",
+    "J2": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/factory.ts#L106-L118",
+    "J3": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/transports/json_rpc_transport.ts#L95-L110",
+    "J4": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/transports/json_rpc_transport.ts#L169-L176",
+    "J5": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/auth-handler.ts#L16-L32",
+    "J6": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/auth-handler.ts#L41-L63",
+    "J7": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/service-parameters.ts#L25-L36",
+    "J8": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/transports/json_rpc_transport.ts#L291-L306",
+    "J9": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/client/transports/json_rpc_transport.ts#L237-L252",
+    "J10": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/types/protojson.ts#L1825-L1839",
+    "J11": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/types/protojson.ts#L431-L459",
+    "J12": "https://github.com/a2aproject/a2a-js/blob/5e23fb60dbd79121f54b4ede75c0ef56c2fb0a1c/src/types/protojson.ts#L182-L188",
+    "G1": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L1286-L1318",
+    "G2": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2302-L2316",
+    "G3": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L1851-L1865",
+    "G4": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2206-L2221",
+    "G5": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2058-L2065",
+    "G6": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2515-L2530",
+    "G7": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L2251-L2264",
+    "G8": "https://github.com/google/adk-python/blob/22d9bd6995aa37098a691673ee372e928aae64a2/src/google/adk/a2a/agent/_remote_a2a_agent.py#L814-L815",
+    "M1": "https://github.com/microsoft/agent-framework/blob/ad780750a9ef4f39efcf28c93973100c6359ea79/dotnet/src/Microsoft.Agents.AI.A2A/Extensions/A2ACardResolverExtensions.cs#L65-L71",
+    "M2": "https://github.com/microsoft/agent-framework/blob/ad780750a9ef4f39efcf28c93973100c6359ea79/dotnet/src/Microsoft.Agents.AI.A2A/A2AAgent.cs#L103-L136",
+    "M3": "https://github.com/microsoft/agent-framework/blob/ad780750a9ef4f39efcf28c93973100c6359ea79/dotnet/src/Microsoft.Agents.AI.A2A/A2AAgent.cs#L354-L370",
+    "M4": "https://github.com/microsoft/agent-framework/blob/ad780750a9ef4f39efcf28c93973100c6359ea79/dotnet/src/Microsoft.Agents.AI.A2A/Extensions/AgentCardExtensions.cs#L21-L35",
+    "M5": "https://github.com/microsoft/agent-framework/blob/ad780750a9ef4f39efcf28c93973100c6359ea79/dotnet/src/Microsoft.Agents.AI.A2A/Extensions/AgentCardExtensions.cs#L124-L132",
+    "M6": "https://github.com/microsoft/agent-framework/blob/ad780750a9ef4f39efcf28c93973100c6359ea79/dotnet/src/Microsoft.Agents.AI.A2A/Extensions/A2AAgentTaskExtensions.cs#L14-L30",
+    "M7": "https://github.com/microsoft/agent-framework/blob/ad780750a9ef4f39efcf28c93973100c6359ea79/dotnet/src/Microsoft.Agents.AI.A2A/A2AAgent.cs#L390-L398",
+    "M8": "https://github.com/microsoft/agent-framework/blob/ad780750a9ef4f39efcf28c93973100c6359ea79/dotnet/src/Microsoft.Agents.AI.A2A/A2AAgent.cs#L417-L428",
+    "F1": "https://github.com/datalayer/fasta2a/blob/9c86ed4826a066a5172c78aecd9cedcbc8d3f816/fasta2a/applications.py#L133-L136",
+    "F2": "https://github.com/datalayer/fasta2a/blob/9c86ed4826a066a5172c78aecd9cedcbc8d3f816/fasta2a/applications.py#L146-L170",
+    "F3": "https://github.com/datalayer/fasta2a/blob/9c86ed4826a066a5172c78aecd9cedcbc8d3f816/fasta2a/applications.py#L105-L108",
+    "F4": "https://github.com/datalayer/fasta2a/blob/9c86ed4826a066a5172c78aecd9cedcbc8d3f816/fasta2a/task_manager.py#L135-L171",
+    "F5": "https://github.com/datalayer/fasta2a/blob/9c86ed4826a066a5172c78aecd9cedcbc8d3f816/fasta2a/task_manager.py#L173-L187",
+    "F6": "https://github.com/datalayer/fasta2a/blob/9c86ed4826a066a5172c78aecd9cedcbc8d3f816/fasta2a/storage.py#L106-L120",
+    "F7": "https://github.com/datalayer/fasta2a/blob/9c86ed4826a066a5172c78aecd9cedcbc8d3f816/fasta2a/applications.py#L227-L262",
+    "O1": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L541-L566",
+    "O2": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L602-L625",
+    "O3": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L410-L433",
+    "O4": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L527-L538",
+    "O5": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L705-L714",
+    "O6": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L660-L682",
+    "O7": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L692-L703",
+    "O8": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L218-L246",
+    "O9": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/src/agents/extensions/a2a/client.py#L54-L65",
+    "O10": "https://github.com/openai/openai-agents-python/blob/1f447a8bb80038fcd9e7db494eb5b86b84a4d34b/README.md#L1-L3"
+  }
+}
