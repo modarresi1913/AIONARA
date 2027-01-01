@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://almodarresieh.github.io/schemas/accessibility-problem-receipt-v1.json",
+  "title": "AIONARA Accessibility Problem Receipt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "receipt_id",
+    "problem_id",
+    "url",
+    "body_sha256",
+    "oracle_version",
+    "findings",
+    "score",
+    "verdict",
+    "submitted_at",
+    "assurance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "aionara.accessibility-problem-receipt/0.1"
+    },
+    "receipt_id": {
+      "type": "string",
+      "pattern": "^apr_[0-9a-f-]{36}$"
+    },
+    "problem_id": {
+      "const": "access-001"
+    },
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "body_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "oracle_version": {
+      "const": "aionara-access-oracle/0.1"
+    },
+    "findings": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check",
+          "status",
+          "count"
+        ],
+        "properties": {
+          "check": {
+            "enum": [
+              "html_lang",
+              "document_title",
+              "image_alt",
+              "input_accessible_name",
+              "link_accessible_name",
+              "hreflang_language_availability"
+            ]
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "unknown"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      }
+    },
+    "verdict": {
+      "enum": [
+        "verified",
+        "disputed"
+      ]
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "assurance": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
+    "score": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "passed_checks",
+        "failed_checks",
+        "unknown_checks",
+        "total_checks",
+        "interpretation"
+      ],
+      "properties": {
+        "passed_checks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "failed_checks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "unknown_checks": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "total_checks": {
+          "const": 6
+        },
+        "interpretation": {
+          "const": "not_an_accessibility_score"
+        }
+      }
+    }
+  }
+}

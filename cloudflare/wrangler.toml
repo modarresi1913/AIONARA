@@ -14,6 +14,9 @@ crons = ["* * * * *"]
 
 [vars]
 AIONARA_SESSION_TTL_SECONDS = "86400"
+# Exact comma-separated hostnames explicitly opted in to the public accessibility oracle.
+# Empty by default: no external page is fetched until an operator verifies and opts in a domain.
+AIONARA_PROBLEM_ALLOWED_HOSTS = ""
 
 [observability]
 enabled = true
