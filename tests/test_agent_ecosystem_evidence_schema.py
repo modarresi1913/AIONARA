@@ -140,10 +140,19 @@ class AgentEcosystemEvidenceSchemaTests(unittest.TestCase):
         self.assertTrue(self.errors(record))
 
     def test_invalid_uri_and_missing_limitations_are_rejected(self):
-        record = base_record()
-        record["subject"]["canonical_uri"] = "https://[invalid"
-        record["limitations"] = []
-        self.assertGreaterEqual(len(self.errors(record)), 2)
+        invalid_uri_record = base_record()
+        invalid_uri_record["subject"]["canonical_uri"] = "https://example.org/has space"
+        self.assertTrue(
+            self.errors(invalid_uri_record),
+            "A URI containing an unescaped space must be rejected."
+        )
+
+        missing_limitations_record = base_record()
+        missing_limitations_record["limitations"] = []
+        self.assertTrue(
+            self.errors(missing_limitations_record),
+            "An evidence record must state at least one limitation."
+        )
 
 
 if __name__ == "__main__":
