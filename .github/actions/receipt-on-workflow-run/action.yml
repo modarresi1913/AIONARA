@@ -1,0 +1,39 @@
+name: AIONARA receipt-on-workflow-run
+description: Record a completed GitHub Actions workflow run, including failed runs, as a public AIONARA receipt.
+inputs:
+  api-base-url:
+    description: Base URL of the AIONARA receipt service.
+    required: false
+    default: https://aionara.modarresi1913.workers.dev
+outputs:
+  receipt-url:
+    description: Permanent human-readable receipt URL.
+    value: ${{ steps.create.outputs.receipt-url }}
+  receipt-sha256:
+    description: SHA-256 digest of the receipt payload.
+    value: ${{ steps.create.outputs.receipt-sha256 }}
+runs:
+  using: composite
+  steps:
+    - name: Create workflow-run receipt
+      id: create
+      shell: bash
+      env:
+        AIONARA_API_BASE_URL: ${{ inputs.api-base-url }}
+        AIONARA_REPOSITORY: ${{ github.repository }}
+        AIONARA_RUN_ID: ${{ github.event.workflow_run.id }}
+      run: |
+        set -euo pipefail
+        if [[ "$AIONARA_API_BASE_URL" != https://* || ! "$AIONARA_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
+          echo "AIONARA API must use HTTPS and workflow_run.id must be positive." >&2
+          exit 1
+        fi
+        payload="$(jq -cn --arg repo "$AIONARA_REPOSITORY" --argjson run_id "$AIONARA_RUN_ID" '{repo:$repo,run_id:$run_id}')"
+        response="$(curl --fail-with-body --silent --show-error --max-time 15 \
+          -X POST "$AIONARA_API_BASE_URL/v1/receipts/from-workflow-run" \
+          -H 'content-type: application/json' --data "$payload")"
+        receipt_url="$(jq -er '.receipt_url' <<<"$response")"
+        receipt_sha256="$(jq -er '.receipt_sha256' <<<"$response")"
+        printf 'receipt-url=%s\n' "$receipt_url" >> "$GITHUB_OUTPUT"
+        printf 'receipt-sha256=%s\n' "$receipt_sha256" >> "$GITHUB_OUTPUT"
+        echo "AIONARA workflow receipt: $receipt_url"
