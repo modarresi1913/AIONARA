@@ -8,7 +8,9 @@ const canonical = (value) => Array.isArray(value) ? "[" + value.map(canonical).j
 const hash = (value) => createHash("sha256").update(canonical(value)).digest("hex");
 async function post(path, body) {
   const r = await fetch(base + path, { method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body) });
-  const data = await r.json();
+  const raw = await r.text();
+  let data;
+  try { data = JSON.parse(raw); } catch { throw new Error("Preview returned non-JSON: HTTP " + r.status + " " + r.headers.get("content-type") + " " + raw.slice(0,500)); }
   assert.ok(r.ok, JSON.stringify({status:r.status,data}));
   return data;
 }
