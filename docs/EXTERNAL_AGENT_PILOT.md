@@ -117,3 +117,24 @@ If any item is missing, report the narrower result and list the missing evidence
 ## Pilot status record
 
 The first independent-operator pilot remains **NOT STARTED** because two external operators have not yet been confirmed. The hosted-endpoint protocol-smoke gate is provisionally passed; the operator-independence gate remains open. This document is an invitation and procedure, not evidence that an external pilot has occurred.
+
+
+## Preflight run sheet — mandatory before every external run
+
+The coordinator must publish and complete a run-specific record before any participant opens a session or makes a state-changing request. A previous smoke test or a Cloudflare deployment identifier is not a substitute for these observations.
+
+- **Canonical runtime origin:** `https://aionara.modarresi1913.workers.dev`
+- **Cloudflare deployment ID:** record the currently active deployment ID.
+- **Cloudflare version ID and percentage:** record the version receiving traffic. This is a platform version identifier, not a Git commit SHA.
+- **Source revision:** record the exact Git commit only if it has been independently mapped to the deployed artifact; otherwise write `UNKNOWN`.
+- **Live discovery observation:** timestamp the GET of `/` and `/.well-known/agent-card.json`; record manifest/card SHA-256 and exact A2A protocol, Task Actions extension, and ritual names returned.
+- **External reachability and TLS:** record an independent HTTPS/TLS check from outside the runtime host.
+- **Operator contact:** publish a monitored contact route for pilot coordination and incident response.
+- **Retention:** state which runtime records, event records, receipts, and logs are retained; their retention period; who can access them; and the deletion/expiry process. If any item is unknown, mark the gate **BLOCKED**.
+- **Abuse/reporting route:** publish a monitored route for security, privacy, and abuse reports, plus the stop/escalation procedure.
+- **Participants and UTC window:** record confirmed roles, operator attestations, shared-control disclosures, and the agreed start/end time.
+- **Stop conditions:** stop on origin/revision mismatch, unexpected protocol or ritual changes, credential exposure, unauthorized access, unexpected state transitions, or missing/ambiguous evidence.
+
+No session may be opened until every item above is either verified or explicitly marked not applicable with a reason. Unknown operator contact, retention, or abuse-reporting arrangements block the pilot. Never invent these values or infer a Git commit from a Cloudflare version ID.
+
+The canonical origin above was corrected on 2026-12-31 after a misspelled hostname was found in the prior pilot document. Participants must always re-fetch the live Agent Card before connecting.
