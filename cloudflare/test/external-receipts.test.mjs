@@ -52,6 +52,12 @@ test("from-merge records only GitHub-confirmed merged pull requests", async () =
   assert.equal(body.receipt.external_disposition.merged_by, "maintainer");
   assert.match(body.receipt_sha256, /^[0-9a-f]{64}$/);
   assert.match(body.receipt_url, /\/v1\/receipts\/[0-9a-f-]{36}$/);
+  const duplicate = await worker.fetch(new Request("https://aionara.test/v1/receipts/from-merge", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ repo: "acme/demo", pr_number: 7 })
+  }), { DB: db });
+  assert.equal(duplicate.status, 200);
+  assert.equal((await duplicate.json()).idempotent, true);
 });
 
 test("from-merge rejects a pull request not marked merged by GitHub", async () => {
