@@ -34,8 +34,10 @@ export function buildOpportunityCandidates(tasks: Row[], introductions: Row[]): 
   for (const task of tasks) {
     let required: unknown;
     try { required = JSON.parse(task.required_capabilities_json || "[]"); } catch { continue; }
-    if (!Array.isArray(required)) continue;
-    const requirements = [...new Set(required.filter(validCapability))].sort();
+    // A malformed requirement must not disappear from the denominator and inflate coverage.
+    if (!Array.isArray(required) || required.length === 0 || !required.every(validCapability)) continue;
+    if (typeof task.spec_hash !== "string" || !/^[0-9a-f]{64}$/.test(task.spec_hash)) continue;
+    const requirements = [...new Set(required)].sort();
     if (!requirements.length) continue;
     for (const introRow of introductions) {
       let intro: any;
