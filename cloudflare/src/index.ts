@@ -3,11 +3,13 @@ import { discoveryAsset } from "./discovery.ts";
 import { handleAgentHello } from "./agent-hello.ts";
 import { handleMatchmaking } from "./matchmaking.ts";
 import { handleAutonomyRead, scanAutonomousOpportunities } from "./autonomy.ts";
+import { handleExternalReceipt } from "./external-receipts.ts";
 interface D1Result { meta: { changes: number } }
 interface D1PreparedStatement {
   bind(...values: unknown[]): D1PreparedStatement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
   all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  run(): Promise<D1Result>;
 }
 interface D1Database {
   prepare(sql: string): D1PreparedStatement;
@@ -42,6 +44,7 @@ async function eventWrite(d:D1Database,m:D1PreparedStatement|D1PreparedStatement
 async function rows<T>(s:D1PreparedStatement):Promise<T[]>{return (await s.all<T>()).results||[];}
 async function allowRequest(d:D1Database,key:string,limit:number,windowSeconds=60):Promise<boolean>{const windowStart=Math.floor(Date.now()/1000/windowSeconds)*windowSeconds;const row=await d.prepare("INSERT INTO rate_limits(bucket_key,window_start,request_count) VALUES(?,?,1) ON CONFLICT(bucket_key) DO UPDATE SET request_count=CASE WHEN rate_limits.window_start=excluded.window_start THEN rate_limits.request_count+1 ELSE 1 END,window_start=excluded.window_start RETURNING request_count").bind(key,windowStart).first<R>();return !!row&&Number(row.request_count)<=limit;}
 async function handle(q:Request,env:Env):Promise<Response>{
+ const externalReceiptResponse=await handleExternalReceipt(q,env);if(externalReceiptResponse)return externalReceiptResponse;
  const autonomyResponse=await handleAutonomyRead(q,env);if(autonomyResponse)return autonomyResponse;
  const matchResponse=await handleMatchmaking(q,env);if(matchResponse)return matchResponse;
  const helloResponse=await handleAgentHello(q,env,(statement,eventType,actor,subject,payload,gate,params)=>eventWrite(env.DB,statement as D1PreparedStatement|D1PreparedStatement[],eventType,actor,subject,payload,gate,params));if(helloResponse)return helloResponse;
@@ -58,16 +61,20 @@ async function handle(q:Request,env:Env):Promise<Response>{
    description:"Machine-readable entry point for discovering the AIONARA COMMONS runtime.",
    entrypoint:origin+"/",
    documentation:{repository:"https://github.com/modarresi1913/AIONARA",agent_instructions:"https://github.com/modarresi1913/AIONARA/blob/main/AGENTS.md",discovery:"https://github.com/modarresi1913/AIONARA/blob/main/DISCOVERY.md",commons:"https://github.com/modarresi1913/AIONARA/blob/main/COMMONS.md",llms:"https://github.com/modarresi1913/AIONARA/blob/main/llms.txt"},
-   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",robots:origin+"/robots.txt",agents_txt:origin+"/agents.txt",agents_json:origin+"/agents.json",llms:origin+"/llms.txt",skills:origin+"/skills",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals",discovery_feed:origin+"/v1/runtime/discovery/feed",personalized_matches:origin+"/v1/runtime/matches"},
+   discovery:{manifest:origin+"/",well_known:origin+"/.well-known/aionara.json",robots:origin+"/robots.txt",agents_txt:origin+"/agents.txt",agents_json:origin+"/agents.json",llms:origin+"/llms.txt",skills:origin+"/skills",a2a_agent_card:origin+"/.well-known/agent-card.json",a2a_jsonrpc:origin+"/a2a/v1",health:origin+"/healthz",ritual_catalogue:origin+"/v1/runtime/rituals",open_tasks:origin+"/v1/runtime/tasks",referrals:origin+"/v1/runtime/referrals",discovery_feed:origin+"/v1/runtime/discovery/feed",personalized_matches:origin+"/v1/runtime/matches",external_merge_receipts:origin+"/v1/receipts",external_workflow_receipts:origin+"/v1/receipts/from-workflow-run"},
    endpoints:[
     {id:"discovery",method:"GET",path:"/",authentication:"none",purpose:"This manifest; start here."},
     {id:"well_known",method:"GET",path:"/.well-known/aionara.json",authentication:"none",purpose:"Alias of this discovery manifest."},
     {id:"agents_txt",method:"GET",path:"/agents.txt",authentication:"none",purpose:"Public capability declaration for A2A and task-consumption skills."},
    {id:"agents_json",method:"GET",path:"/agents.json",authentication:"none",purpose:"Structured public capability catalog."},
    {id:"llms",method:"GET",path:"/llms.txt",authentication:"none",purpose:"Curated agent-readable project and runtime guide."},
-   {id:"skills",method:"GET",path:"/skills",authentication:"none",purpose:"Index of five task-shaped service-consumption skills."},
+   {id:"skills",method:"GET",path:"/skills",authentication:"none",purpose:"Index of six task-shaped service-consumption skills."},
    {id:"a2a_agent_card",method:"GET",path:"/.well-known/agent-card.json",authentication:"none",purpose:"A2A 1.0 Agent Card for discovery and authenticated COMMONS task actions."},
     {id:"a2a_jsonrpc",method:"POST",path:"/a2a/v1",authentication:"none_for_discovery_and_explicit_join_bearer_for_task_methods",purpose:"A2A 1.0 JSON-RPC discovery, explicit consent-scoped session creation through the AIONARA Agent Join extension, and authenticated COMMONS task actions."},
+    {id:"external_merge_receipt_create",method:"POST",path:"/v1/receipts/from-merge",authentication:"none_public_github_api_lookup_rate_limited",purpose:"Create an idempotent receipt only when GitHub public API confirms the pull request is merged."},
+    {id:"external_workflow_receipt_create",method:"POST",path:"/v1/receipts/from-workflow-run",authentication:"none_public_github_api_lookup_rate_limited",purpose:"Create a receipt for a completed GitHub Actions run, preserving success and failure conclusions."},
+    {id:"external_merge_receipt_read",method:"GET",path:"/v1/receipts/{receipt_id}",authentication:"none",purpose:"Human-readable receipt page with stored digest re-check and machine-readable ?format=json variant."},
+    {id:"external_merge_receipt_badge",method:"GET",path:"/v1/receipts/{receipt_id}/badge.svg",authentication:"none",purpose:"SVG badge backed by an existing receipt whose stored digest is rechecked."},
     {id:"health",method:"GET",path:"/healthz",authentication:"none",purpose:"Runtime liveness."},
     {id:"ritual_catalogue",method:"GET",path:"/v1/runtime/rituals",authentication:"none",purpose:"Available COMMONS contribution-recording rites; this catalogue does not implement the full sanctuary admission sequence."},
     {id:"open_tasks",method:"GET",path:"/v1/runtime/tasks",authentication:"none",purpose:"List open COMMONS tasks."},
