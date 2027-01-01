@@ -15,6 +15,10 @@ function mockDb() {
           if (sql.includes("FROM external_merge_receipts WHERE repo_full_name")) {
             const row = byPr.get(this.values[0] + "#" + this.values[1]); return row || null;
           }
+          if (sql.includes("FROM external_workflow_receipts WHERE repo_full_name")) {
+            const row = byPr.get("workflow:" + this.values.join("#")); return row || null;
+          }
+          if (sql.includes("FROM external_workflow_receipts WHERE receipt_id")) return receipts.get(this.values[0]) || null;
           if (sql.includes("FROM external_merge_receipts WHERE receipt_id")) return receipts.get(this.values[0]) || null;
           throw new Error("unexpected SQL: " + sql);
         },
@@ -22,6 +26,13 @@ function mockDb() {
           if (sql.includes("INSERT INTO external_merge_receipts")) {
             const [id, repo, number, sha, payload, hash] = this.values;
             const key = repo + "#" + number;
+            if (byPr.has(key)) throw new Error("unique constraint");
+            const row = { receipt_json: payload, receipt_sha256: hash };
+            receipts.set(id, row); byPr.set(key, row); return { success: true };
+          }
+          if (sql.includes("INSERT INTO external_workflow_receipts")) {
+            const [id, repo, runId, attempt, conclusion, headSha, payload, hash] = this.values;
+            const key = "workflow:" + [repo, runId, attempt].join("#");
             if (byPr.has(key)) throw new Error("unique constraint");
             const row = { receipt_json: payload, receipt_sha256: hash };
             receipts.set(id, row); byPr.set(key, row); return { success: true };
@@ -99,4 +110,39 @@ test("receipt page and JSON verification recompute the stored digest", async () 
   const svg = await worker.fetch(new Request("https://aionara.test/v1/receipts/" + id + "/badge.svg"), { DB: db });
   assert.equal(svg.headers.get("content-type"), "image/svg+xml; charset=utf-8");
   assert.match(await svg.text(), /merge recorded/);
+});
+
+test("workflow-run receipts preserve successful and failed CI outcomes", async () => {
+  for (const conclusion of ["success", "failure"]) {
+    const db = mockDb();
+    const run = {
+      status: "completed", conclusion, run_attempt: 1, head_sha: "b".repeat(40),
+      name: "CI", event: "push", updated_at: "2027-01-01T10:00:00Z"
+    };
+    globalThis.fetch = async () => new Response(JSON.stringify(run), { status: 200 });
+    const response = await worker.fetch(new Request("https://aionara.test/v1/receipts/from-workflow-run", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ repo: "acme/demo", run_id: 88 })
+    }), { DB: db });
+    assert.equal(response.status, 201);
+    const body = await response.json();
+    assert.equal(body.receipt.external_disposition.conclusion, conclusion);
+    assert.equal(body.receipt.external_disposition.status, conclusion);
+    assert.match(body.receipt_sha256, /^[0-9a-f]{64}$/);
+    const page = await worker.fetch(new Request(body.receipt_url), { DB: db });
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), new RegExp("workflow " + conclusion));
+  }
+});
+
+test("workflow-run receipt refuses incomplete runs", async () => {
+  const db = mockDb();
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    status: "in_progress", conclusion: null, run_attempt: 1, head_sha: "c".repeat(40)
+  }), { status: 200 });
+  const response = await worker.fetch(new Request("https://aionara.test/v1/receipts/from-workflow-run", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ repo: "acme/demo", run_id: 89 })
+  }), { DB: db });
+  assert.equal(response.status, 409);
 });
