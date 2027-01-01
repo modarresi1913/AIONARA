@@ -36,6 +36,16 @@ test("malformed declarations and empty requirements fail closed", () => {
   assert.deepEqual(buildOpportunityCandidates(tasks, agents), []);
 });
 
+
+test("malformed capability entries and invalid task hashes cannot inflate coverage", () => {
+  const tasks = [
+    { task_id: "partial-invalid", spec_hash: "a".repeat(64), required_capabilities_json: '["research", 7]' },
+    { task_id: "bad-hash", spec_hash: "not-a-sha256", required_capabilities_json: '["research"]' }
+  ];
+  const agents = [intro("agent-1", "Researcher", ["research"])];
+  assert.deepEqual(buildOpportunityCandidates(tasks, agents), []);
+});
+
 test("scheduled scan persists bounded opportunities idempotently", async () => {
   const batches = [];
   const db = {
