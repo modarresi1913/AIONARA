@@ -1,0 +1,30 @@
+name: Agent ecosystem evidence schema
+
+on:
+  pull_request:
+    paths:
+      - "schemas/agent-ecosystem-evidence-v1.schema.json"
+      - "tests/test_agent_ecosystem_evidence_schema.py"
+      - ".github/workflows/agent-ecosystem-evidence-schema.yml"
+  push:
+    branches: [main, "feat/**", "research/**"]
+    paths:
+      - "schemas/agent-ecosystem-evidence-v1.schema.json"
+      - "tests/test_agent_ecosystem_evidence_schema.py"
+      - ".github/workflows/agent-ecosystem-evidence-schema.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install JSON Schema validator
+        run: python -m pip install --disable-pip-version-check jsonschema
+      - name: Validate schema and evidence-record tests
+        run: python tests/test_agent_ecosystem_evidence_schema.py -v
