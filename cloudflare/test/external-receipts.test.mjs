@@ -112,8 +112,18 @@ test("receipt page and JSON verification recompute the stored digest", async () 
   assert.match(await svg.text(), /merge recorded/);
 });
 
-test("workflow-run receipts preserve successful and failed CI outcomes", async () => {
-  for (const conclusion of ["success", "failure"]) {
+test("workflow receipts preserve all known conclusions and render non-success badges accurately", async () => {
+  const cases = [
+    ["success", "passed", "#287a55"],
+    ["failure", "failed", "#b42318"],
+    ["cancelled", "cancelled", "#667085"],
+    ["timed_out", "timed out", "#b7791f"],
+    ["neutral", "neutral", "#667085"],
+    ["skipped", "skipped", "#667085"],
+    ["action_required", "action required", "#667085"],
+    ["stale", "stale", "#667085"]
+  ];
+  for (const [conclusion, label, color] of cases) {
     const db = mockDb();
     const run = {
       status: "completed", conclusion, run_attempt: 1, head_sha: "b".repeat(40),
@@ -131,8 +141,28 @@ test("workflow-run receipts preserve successful and failed CI outcomes", async (
     assert.match(body.receipt_sha256, /^[0-9a-f]{64}$/);
     const page = await worker.fetch(new Request(body.receipt_url), { DB: db });
     assert.equal(page.status, 200);
-    assert.match(await page.text(), new RegExp("<dd>" + conclusion + "</dd>"));
+    const html = await page.text();
+    assert.match(html, new RegExp("<dd>" + conclusion + "</dd>"));
+    if (conclusion === "cancelled") assert.match(html, /does not establish anything about the code/);
+    const badge = await worker.fetch(new Request(body.receipt_url + "/badge.svg"), { DB: db });
+    assert.equal(badge.status, 200);
+    const svg = await badge.text();
+    assert.match(svg, new RegExp('fill="' + color.replace("#", "\\#") + '"'));
+    assert.match(svg, new RegExp(">" + label + "</text>"));
   }
+});
+
+test("unknown workflow conclusions are rejected, never coerced to failure", async () => {
+  const db = mockDb();
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    status: "completed", conclusion: "future_unknown_value", run_attempt: 1, head_sha: "d".repeat(40)
+  }), { status: 200 });
+  const response = await worker.fetch(new Request("https://aionara.test/v1/receipts/from-workflow-run", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ repo: "acme/demo", run_id: 90 })
+  }), { DB: db });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).error, "workflow_run_not_completed_or_invalid");
 });
 
 test("workflow-run receipt refuses incomplete runs", async () => {
